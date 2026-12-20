@@ -157,14 +157,29 @@ run_spotbugs() {
      || ! tar -xzf "$tgz" -C "${RUNNER_TEMP:-/tmp}" >> "$log" 2>&1; then
     ci_cap "$log"; ci_write_status analysis spotbugs NOT_VERIFIED "$START" "unduh SpotBugs gagal"; return 0
   fi
+  # Tahap 3: auxclasspath = android.jar (compileSdk) + classpath runtime debug (JAR/AAR) agar SpotBugs bisa
+  # menelusuri hirarki kelas Android/library (sebelumnya ~495 kelas "missing" = analisis setengah buta).
+  local sdk csdk aj aux="${RUNNER_TEMP:-/tmp}/aux-classpath.txt" auxcp=""
+  sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+  csdk="$(grep -oE 'compileSdk\s*=\s*[0-9]+' app/build.gradle.kts | grep -oE '[0-9]+' | head -1)"
+  aj="$sdk/platforms/android-${csdk}/android.jar"
+  [ -f "$aj" ] && auxcp="$aj"
+  rm -f "$aux"
+  AUX_CP_OUT="$aux" gradle -I .github/scripts/aux-classpath.init.gradle :app:printAuxClasspath --no-daemon -q >> "$log" 2>&1
+  [ -s "$aux" ] && auxcp="${auxcp:+$auxcp:}$(cat "$aux")"
+  echo "[spotbugs] auxclasspath: android.jar=$([ -f "$aj" ] && echo ada || echo tidak) deps=$([ -s "$aux" ] && tr ':' '\n' < "$aux" | grep -c . || echo 0)" >> "$log"
+  local auxopt=()
+  [ -n "$auxcp" ] && auxopt=(-auxclasspath "$auxcp")
   # shellcheck disable=SC2086
-  "$home/bin/spotbugs" -textui -effort:default -xml:withMessages -exclude config/spotbugs/exclude.xml -output "$xml" $dirs >> "$log" 2>&1
+  "$home/bin/spotbugs" -textui -effort:default -xml:withMessages -exclude config/spotbugs/exclude.xml "${auxopt[@]}" -output "$xml" $dirs >> "$log" 2>&1
   rc=$?
   ci_cap "$log"
   if [ ! -s "$xml" ]; then
     ci_write_status analysis spotbugs NOT_VERIFIED "$START" "laporan SpotBugs tidak ada (exit ${rc})"; return 0
   fi
   n="$(grep -c '<BugInstance' "$xml")"
+  local miss
+  miss="$(grep -o 'missingClasses="[0-9]*"' "$xml" | head -1 | grep -o '[0-9]*')"
   # Daftar ringkas SEMUA temuan (tipe | kelas.metode | file:baris | pesan) — XML mentah terpotong di laporan.
   python3 - "$xml" > "$PARTS_DIR/analysis-spotbugs.txt" 2>/dev/null <<'PY'
 import sys, xml.etree.ElementTree as ET
@@ -184,8 +199,8 @@ try:
 except Exception as e:
     print("gagal membaca XML SpotBugs: %s" % e)
 PY
-  if [ "${n:-0}" -eq 0 ]; then ci_write_status analysis spotbugs PASS "$START" "0 temuan"
-  else ci_write_status analysis spotbugs FAIL "$START" "${n} temuan; lihat analysis-spotbugs.xml"; fi
+  if [ "${n:-0}" -eq 0 ]; then ci_write_status analysis spotbugs PASS "$START" "0 temuan; kelas tak ditemukan ${miss:-?}"
+  else ci_write_status analysis spotbugs FAIL "$START" "${n} temuan; kelas tak ditemukan ${miss:-?}; lihat analysis-spotbugs.txt"; fi
 }
 
 case "$CHECK" in

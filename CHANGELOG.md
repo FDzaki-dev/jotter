@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [v2_Batch96] - 2026-12-20
+### Changed
+- SpotBugs tahap 3: analisis kini memakai `-auxclasspath` (android.jar + classpath runtime debug lewat init script Gradle) sehingga hirarki kelas Android/library terbaca; sebelumnya 495 kelas tidak ditemukan
+- Status SpotBugs di ringkasan CI menyertakan jumlah kelas yang tidak ditemukan
+- Hanya skrip CI (`gate-analysis.sh`, `aux-classpath.init.gradle` baru); kode app, Manifest, DB TIDAK diubah
+### Verified
+- Run 30 (Batch95): semua LULUS, SpotBugs 0 temuan (dengan 495 kelas tak ditemukan). Batch96 NOT_VERIFIED sampai run CI
+
 ## [v2_Batch95] - 2026-12-20
 ### Fixed
 - `ThemeManager`: inisialisasi aliran tema kini thread-safe (`@Volatile` + double-checked locking); sebelumnya dua thread bisa menginisialisasi bersamaan

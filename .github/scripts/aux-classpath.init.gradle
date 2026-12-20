@@ -1,0 +1,25 @@
+// Init script Gradle (dipakai HANYA oleh CI SpotBugs): cetak classpath runtime debug (JAR + classes.jar dari AAR)
+// ke file di env AUX_CP_OUT, dipisah path separator, agar SpotBugs bisa menelusuri hirarki kelas library
+// (-auxclasspath). Tidak mengubah build apa pun: task baru dan hanya jalan bila dipanggil eksplisit.
+allprojects {
+    afterEvaluate { p ->
+        if (p.plugins.hasPlugin('com.android.application')) {
+            p.tasks.register('printAuxClasspath') {
+                doLast {
+                    def collect = { String type ->
+                        p.configurations.getByName('debugRuntimeClasspath').incoming.artifactView {
+                            lenient(true)
+                            attributes { it.attribute(Attribute.of('artifactType', String), type) }
+                        }.files.files
+                    }
+                    def files = collect('android-classes-jar')
+                    if (files.isEmpty()) files = collect('jar')
+                    def out = new File(System.getenv('AUX_CP_OUT') ?: 'aux-classpath.txt')
+                    out.parentFile?.mkdirs()
+                    out.text = files.collect { it.absolutePath }.join(File.pathSeparator)
+                    println "aux-classpath: ${files.size()} entri -> ${out}"
+                }
+            }
+        }
+    }
+}

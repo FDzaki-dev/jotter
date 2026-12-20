@@ -12,14 +12,14 @@ Aturan: satu tahap per batch, verifikasi lewat run CI berikutnya. Urutan di bawa
 | 0d | Backup → Pulihkan manual (SAF) + dialog konfirmasi; scroll Settings; sheet reminder bisa di-scroll | User | semua OK (menutup pending #1/#4) |
 
 ## Fase 1 — Perbaikan fungsional tanpa keputusan UX (usulan paling bernilai)
-- **1a. [KODE SELESAI v2_Batch79 — menunggu tes reboot device] BootReceiver reschedule reminder** (pending #3, GAP nyata): `BootReceiver.kt` kosong → alarm reminder hilang setelah reboot sampai app dibuka. Rencana: pada `ACTION_BOOT_COMPLETED` baca note ber-`reminderAt` > sekarang dari Room (di `goAsync()` + `Dispatchers.IO`), panggil `ReminderScheduler` ulang. File: `BootReceiver.kt` (+ mungkin 1 query di `NoteDao` = Protected, alasan 1 baris). Risiko: sedang (DB di luar Activity; note terkunci tetap notifikasi generik). Verifikasi: CI + device (reboot).
+- **1a. [BUILD VERIFIED run14 (Batch79) — menunggu tes reboot device] BootReceiver reschedule reminder** (pending #3, GAP nyata): `BootReceiver.kt` kosong → alarm reminder hilang setelah reboot sampai app dibuka. Rencana: pada `ACTION_BOOT_COMPLETED` baca note ber-`reminderAt` > sekarang dari Room (di `goAsync()` + `Dispatchers.IO`), panggil `ReminderScheduler` ulang. File: `BootReceiver.kt` (+ mungkin 1 query di `NoteDao` = Protected, alasan 1 baris). Risiko: sedang (DB di luar Activity; note terkunci tetap notifikasi generik). Verifikasi: CI + device (reboot).
 - **1b. Perbarui MAIN_GOALS.md** (terakhir Batch61): sinkronkan status ✅/🔧 dengan hasil verifikasi Fase 0. Docs-only.
 
 ## Fase 2 — Dependensi lanjutan (tiap butir = 1 batch, `app/build.gradle.kts` saja)
 Sumber target: lint hint run13.
 | Tahap | Perubahan | Risiko | Gerbang |
 |---|---|---|---|
-| 2a | Room 2.8.3 → 2.8.5 (runtime+ktx+compiler harus sama) | Rendah (patch) | CI |
+| 2a [KODE SELESAI v2_Batch81, menunggu run CI] | Room 2.8.3 → 2.8.5 (runtime+ktx+compiler harus sama) | Rendah (patch) | CI |
 | 2b | work-runtime-ktx 2.11.0 → 2.12.0, okio 3.16.0 → 3.18.2 | Rendah | CI |
 | 2c | core-ktx 1.17.0 → 1.20.0, activity-compose 1.11.0 → 1.13.1 | Sedang | CI + device ringan |
 | 2d | lifecycle-runtime-ktx & viewmodel-compose 2.9.4 → 2.11.1 | Sedang | CI + device ringan |

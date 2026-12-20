@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## [v2_Batch81] - 2026-12-20
+### Changed
+- Tahap 2a pembaruan dependensi bertahap: androidx.room runtime/ktx/compiler 2.8.3 -> 2.8.5 (rilis patch; versi ketiganya tetap seragam; skema DB v2 dan Migration(1,2) tidak diubah)
+- 0 file kode aplikasi diubah; `release.yml` TIDAK diubah
+- Dokumen run14 digabung di sini (Batch80 docs-only tidak dirilis sebagai ZIP): `docs/PLANNING.md` ditandai
+
+### Verified
+- Laporan CI run14 (Batch79): build debug/release PASS, lint error=0 warning=0, guard PASS 8/8 (`BootReceiver` terkompilasi). Device: notifikasi reminder tampil normal; jalur reboot belum dikonfirmasi
+
+## [v2_Batch80] - 2026-12-20
+### Changed
+- Docs-only: `PROJECT_STATE.md` dan `CHANGELOG.md` disinkronkan dengan run14; `docs/PLANNING.md` ditandai
+- 0 file kode aplikasi diubah; `release.yml` TIDAK diubah
+
+### Verified
+- Laporan CI run14 (Batch79): build debug/release PASS (3 APK per ABI valid), lint error=0 warning=0, guard PASS 8/8
+- Device (parsial): notifikasi reminder tampil normal; jalur reboot BELUM dikonfirmasi
+
 ## [v2_Batch79] - 2026-12-20
 ### Fixed
 - Reminder hilang setelah reboot sampai app dibuka: `BootReceiver` kini membaca note ber-reminder dari Room dan memanggil `ReminderScheduler.schedule` ulang saat `BOOT_COMPLETED` (`goAsync`, Dispatchers.IO, timeout 8 dtk, error ditelan agar boot aman). Reminder lewat dilewati scheduler; note terkunci tetap teks generik

@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [v2_Batch69] - 2026-12-20
+### Fixed
+- 5 warning deprecation `Locale(String, String)` (muncul setelah compileSdk 36): format tanggal tetap Bahasa Indonesia via `Locale.forLanguageTag("id-ID")`
+### Changed
+- Android Gradle Plugin 8.11.1 -> 8.13.2 (tahap 2 pembaruan bertahap; Gradle 8.14 tetap)
+- `release.yml` TIDAK diubah
+
 ## [v2_Batch68] - 2026-12-20
 ### Fixed
 - Warning build: `jvmTarget` deprecated (kini DSL `compilerOptions`) dan "Unable to strip libandroidx.graphics.path.so" (keep eksplisit)

@@ -315,7 +315,7 @@ fun SettingsScreen(
             containerColor = OpaqueSurfaceContainer,
             title = { Text("Pulihkan dari Backup?") },
             text = {
-                val dateStr = java.text.SimpleDateFormat("d MMM yyyy, HH:mm", java.util.Locale("id", "ID"))
+                val dateStr = java.text.SimpleDateFormat("d MMM yyyy, HH:mm", java.util.Locale.forLanguageTag("id-ID"))
                     .format(java.util.Date(info.dateAddedSeconds * 1000L))
                 Text("File backup ditemukan dari $dateStr. Catatan dari file ini akan ditambahkan ke catatan yang ada sekarang (catatan dengan ID sama akan ditimpa versi backup). Lanjutkan?")
             },

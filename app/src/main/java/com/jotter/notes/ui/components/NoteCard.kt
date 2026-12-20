@@ -215,7 +215,7 @@ private fun formatReminderBadge(reminderAt: Long): String {
     val isToday = cal.get(Calendar.YEAR) == now.get(Calendar.YEAR) &&
         cal.get(Calendar.DAY_OF_YEAR) == now.get(Calendar.DAY_OF_YEAR)
     if (isToday) return timeStr
-    val dateFmt = java.text.SimpleDateFormat("d MMM", java.util.Locale("id", "ID"))
+    val dateFmt = java.text.SimpleDateFormat("d MMM", java.util.Locale.forLanguageTag("id-ID"))
     return "${dateFmt.format(cal.time)} $timeStr"
 }
 
@@ -225,5 +225,5 @@ private fun formatCardDate(modifiedAt: Long): String {
     val now = Calendar.getInstance()
     val sameYear = cal.get(Calendar.YEAR) == now.get(Calendar.YEAR)
     val pattern = if (sameYear) "d MMM" else "d MMM yyyy"
-    return java.text.SimpleDateFormat(pattern, java.util.Locale("id", "ID")).format(cal.time)
+    return java.text.SimpleDateFormat(pattern, java.util.Locale.forLanguageTag("id-ID")).format(cal.time)
 }

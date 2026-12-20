@@ -233,7 +233,7 @@ fun HomeScreen(
             containerColor = OpaqueSurfaceContainer,
             title = { Text("Pulihkan Catatan?") },
             text = {
-                val dateStr = java.text.SimpleDateFormat("d MMM yyyy, HH:mm", java.util.Locale("id", "ID"))
+                val dateStr = java.text.SimpleDateFormat("d MMM yyyy, HH:mm", java.util.Locale.forLanguageTag("id-ID"))
                     .format(java.util.Date(info.dateAddedSeconds * 1000L))
                 Text("Jotter tidak menemukan catatan tersimpan di perangkat ini, tapi ada file backup dari $dateStr. Ini bisa terjadi kalau aplikasi baru saja dipasang ulang. Mau pulihkan catatan dari backup itu?")
             },

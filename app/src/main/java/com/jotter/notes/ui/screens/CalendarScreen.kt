@@ -43,7 +43,7 @@ fun CalendarScreen(viewModel: NotesViewModel = viewModel(), onOpenNote: (String)
                 IconButton(onClick = { monthCursor = (monthCursor.clone() as Calendar).apply { add(Calendar.MONTH, -1) } }) {
                     Icon(Icons.Default.ChevronLeft, "Bulan sebelumnya")
                 }
-                val monthFmt = java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale("id", "ID"))
+                val monthFmt = java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.forLanguageTag("id-ID"))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(monthFmt.format(monthCursor.time), style = MaterialTheme.typography.titleLarge)
                     val today = Calendar.getInstance()

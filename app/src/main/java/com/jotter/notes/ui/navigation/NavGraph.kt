@@ -47,8 +47,13 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.jotter.notes.LaunchAction
+import com.jotter.notes.LaunchActions
 import com.jotter.notes.auth.AuthManager
+import com.jotter.notes.data.AppDatabase
+import com.jotter.notes.data.Note
 import com.jotter.notes.ui.components.JotterScreenBackground
 import com.jotter.notes.ui.components.NoWindowInsets
 import com.jotter.notes.ui.theme.JotterSecondaryLabel
@@ -58,6 +63,7 @@ import kotlin.math.abs
 
 private object Routes {
     const val EDITOR = "editor/{noteId}"
+    const val EDITOR_CHECKLIST = "editor_new_checklist"
     const val ARCHIVE = "archive"
     const val TRASH = "trash"
     const val LOCK_SETUP = "lock_setup"
@@ -222,6 +228,26 @@ fun JotterNavGraph() {
     val rootNavController = rememberNavController()
     val startDestination = if (auth.hasPinSet()) Routes.LOCK_VERIFY else Routes.UNLOCKED_ROOT
 
+    // v2_Batch91: aksi dari share sheet / shortcut ikon app. Ditahan selama layar kunci (PIN) aktif;
+    // dikonsumsi sekali begitu rute berpindah ke layar yang sudah terbuka. Share disimpan LANGSUNG ke DB
+    // (suspend, selesai sebelum editor dibuka) supaya teks yang dibagikan tidak hilang walau editor ditutup.
+    val pendingAction by LaunchActions.pending.collectAsState()
+    val currentRoute = rootNavController.currentBackStackEntryAsState().value?.destination?.route
+    LaunchedEffect(pendingAction, currentRoute) {
+        val action = pendingAction ?: return@LaunchedEffect
+        if (currentRoute == null || currentRoute == Routes.LOCK_VERIFY || currentRoute == Routes.LOCK_SETUP) return@LaunchedEffect
+        LaunchActions.pending.value = null
+        when (action) {
+            is LaunchAction.NewNote ->
+                rootNavController.navigate(if (action.checklist) Routes.EDITOR_CHECKLIST else "editor/new")
+            is LaunchAction.Share -> {
+                val note = Note(title = action.title, content = action.text)
+                AppDatabase.getInstance(context).noteDao().upsert(note)
+                rootNavController.navigate("editor/${note.id}")
+            }
+        }
+    }
+
     // Push: layar baru masuk dari kanan, layar lama bergeser pelan ke kiri (parallax 1/4).
     // Pop: kebalikannya. Gerakan sama dipakai untuk gestur back prediktif.
     NavHost(
@@ -252,6 +278,14 @@ fun JotterNavGraph() {
             val noteIdArg = backStackEntry.arguments?.getString("noteId")
             NoteEditorScreen(
                 noteId = if (noteIdArg == "new") null else noteIdArg,
+                onBack = { rootNavController.popBackStack() }
+            )
+        }
+
+        screen(Routes.EDITOR_CHECKLIST) {
+            NoteEditorScreen(
+                noteId = null,
+                startAsChecklist = true,
                 onBack = { rootNavController.popBackStack() }
             )
         }

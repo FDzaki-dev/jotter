@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [v2_Batch91] - 2026-12-20
+### Added
+- Share sheet: bagikan teks/tautan dari app mana pun ke Jotter → tersimpan sebagai catatan baru dan langsung terbuka di editor (PIN tetap diminta lebih dulu bila aktif)
+- Shortcut ikon app (tahan ikon Jotter): "Catatan baru" dan "Checklist baru" untuk mulai menulis dalam satu ketukan
+### Changed
+- Editor menerima mode awal checklist (rute `editor_new_checklist`)
+- 4 file (`AndroidManifest.xml`, `MainActivity.kt`, `NavGraph.kt`, `NoteEditorScreen.kt`); DB, DAO, ViewModel, izin, CI TIDAK diubah
+### Verified
+- Batch91 NOT_VERIFIED: perlu run CI + cek device
+
 ## [v2_Batch90] - 2026-12-20
 ### Fixed
 - Build Batch89 gagal (`Unresolved reference 'OpaqueSurfaceContainer'` di `SettingsScreen.kt`, 4 dialog konfirmasi): import dikembalikan

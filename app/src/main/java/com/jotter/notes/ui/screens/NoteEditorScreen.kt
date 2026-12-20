@@ -49,11 +49,12 @@ import kotlinx.coroutines.launch
 fun NoteEditorScreen(
     noteId: String?,
     viewModel: NotesViewModel = viewModel(),
+    startAsChecklist: Boolean = false,
     onBack: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    var note by remember { mutableStateOf(Note()) }
+    var note by remember { mutableStateOf(Note(type = if (startAsChecklist) NoteType.CHECKLIST else NoteType.TEXT)) }
     var originalNote by remember { mutableStateOf<Note?>(if (noteId == null) note else null) }
     var isNew by remember { mutableStateOf(noteId == null) }
     var loaded by remember { mutableStateOf(noteId == null) }

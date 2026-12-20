@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [v2_Batch63] - 2026-12-20
+### Changed
+- README.md ditulis ulang: badge CI/rilis, fitur, instalasi, build, teknologi, struktur repositori, tautan dokumentasi
+- Dokumen dirapikan ke `docs/`: `MAIN_GOALS.md`, `FILE_MANIFEST.txt`; `AUDIT_ISSUES.md` dipindah ke `docs/archive/`
+### Added
+- `.editorconfig`, template issue (bug/fitur) dan pull request di `.github/`
+- 0 file kode diubah
+
 ## [v2_Batch62] - 2026-12-20
 ### Changed
 - Dokumentasi: `PROJECT_STATE.md` direstrukturisasi (880 baris/212 KB -> ringkas): aturan permanen, arsitektur & stack terverifikasi dari source, invarian desain, spec fitur Pin status bar, pending queue aktif, indeks batch

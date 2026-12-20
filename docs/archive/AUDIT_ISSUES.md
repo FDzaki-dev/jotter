@@ -1,5 +1,5 @@
 # AUDIT_ISSUES — Jotter
-> 🗄️ **ARCHIVED (2026-08-28)** — Seluruh isi file ini historis, bukan backlog aktif. Section 1 = audit kode **Flutter v1** (`lib/**/*.dart`), sudah tidak ada sejak rewrite total ke Native Kotlin (v2, mulai v2_Batch1). Section 2 = UX/UI Polish Backlog carry-over ke Kotlin — **100% CLOSED sejak v2_Batch27**. Status fitur terkini → `MAIN_GOALS.md`. Task/pending queue aktif → `PROJECT_STATE.md`.
+> 🗄️ **ARCHIVED (2026-08-28)** — Seluruh isi file ini historis, bukan backlog aktif. Section 1 = audit kode **Flutter v1** (`lib/**/*.dart`), sudah tidak ada sejak rewrite total ke Native Kotlin (v2, mulai v2_Batch1). Section 2 = UX/UI Polish Backlog carry-over ke Kotlin — **100% CLOSED sejak v2_Batch27**. Status fitur terkini → [`../MAIN_GOALS.md`](../MAIN_GOALS.md). Task/pending queue aktif → [`../../PROJECT_STATE.md`](../../PROJECT_STATE.md).
 
 ---
 
@@ -28,4 +28,4 @@ Constraint asli: surgical micro-fix only, dilarang refactor besar. Carry-over ko
 - **P1 (UX)** — 6/6 closed: action feedback toast/snackbar, konfirmasi permanent-delete, empty states, discoverability color-picker & swipe, checklist add/remove feedback.
 - **P2 (Polish)** — 4/4 closed: typography hierarchy, spacing/proportion NoteCard, color/border treatment, footer Settings bersih dari info developer-facing.
 
-Detail implementasi tiap item: lihat entri `v2_Batch20` s/d `v2_Batch27` di `docs/archive/PROJECT_STATE_v2_Batch1-61.md` (dipindah v2_Batch62).
+Detail implementasi tiap item: lihat entri `v2_Batch20` s/d `v2_Batch27` di [`PROJECT_STATE_v2_Batch1-61.md`](PROJECT_STATE_v2_Batch1-61.md) (dipindah v2_Batch62).

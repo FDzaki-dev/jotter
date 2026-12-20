@@ -1,18 +1,73 @@
-# Jotter (Native Kotlin + Jetpack Compose)
+# Jotter
 
-Aplikasi catatan 100% offline, gaya iOS. Rewrite total dari versi Flutter (lihat PROJECT_STATE.md untuk alasan). Teks & checklist, 9 warna kategori, kalender + pengingat, arsip, sampah, kunci PIN/biometrik, 4 mode tampilan (Daftar/Detail/Petak/Petak Besar) dengan tanggal per-kartu, pencarian & pengurutan penuh.
+[![Build and Release APK](https://github.com/FDzaki-dev/jotter/actions/workflows/release.yml/badge.svg)](https://github.com/FDzaki-dev/jotter/actions/workflows/release.yml)
+[![Latest release](https://img.shields.io/github/v/release/FDzaki-dev/jotter?label=release)](https://github.com/FDzaki-dev/jotter/releases/latest)
+![Platform](https://img.shields.io/badge/Android-12%2B%20(API%2031)-3DDC84)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.2.20-7F52FF)
+![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4)
 
-## Build otomatis (GitHub Actions)
-Push ke `main` -> workflow build & sign APK (native Gradle, tanpa Flutter SDK) -> otomatis terbit sebagai GitHub Release.
+Aplikasi catatan Android **100% offline**, ditulis native dengan Kotlin dan Jetpack Compose. Tampilan bergaya iOS, mode gelap, tanpa akun dan tanpa cloud.
 
-## Build manual (butuh Android SDK + Gradle terinstall - proyek ini TIDAK menyertakan gradlew, lihat PROJECT_STATE.md)
-```
+## Fitur
+
+- **Catatan teks dan checklist** dengan 9 warna kategori
+- **Kalender dan pengingat** per catatan
+- **Kunci catatan** dengan PIN atau biometrik
+- **Arsip dan sampah**, swipe untuk arsip atau hapus, dengan Urungkan
+- **4 mode tampilan** (Daftar, Detail, Petak, Petak Besar), pencarian, dan 4 mode pengurutan
+- **Tema**: AMOLED dan tiga tema gradasi (Aurora, Senja, Samudra)
+- **Backup dan restore lokal** (JSON) dengan pemulihan manual lewat file picker
+- **Pembaruan dalam aplikasi** dari GitHub Releases
+- **Crash logger** lokal (`Documents/Jotter/logs/`)
+
+Status verifikasi tiap fitur ada di [`docs/MAIN_GOALS.md`](docs/MAIN_GOALS.md).
+
+## Instalasi
+
+Unduh APK dari halaman [Releases](https://github.com/FDzaki-dev/jotter/releases/latest). Bila ragu, pilih `arm64-v8a` (mayoritas HP 64-bit modern). Persyaratan: Android 12 atau lebih baru.
+
+## Build
+
+Build resmi berjalan otomatis lewat GitHub Actions: push ke `main` membangun, menandatangani, dan menerbitkan APK sebagai GitHub Release.
+
+Build manual membutuhkan JDK 17, Android SDK, dan Gradle 8.14 (proyek ini tidak menyertakan Gradle wrapper):
+
+```bash
 gradle :app:assembleRelease
 ```
-APK per-arsitektur: `app/build/outputs/apk/release/`
 
-## Struktur & keputusan teknis
-Lihat `PROJECT_STATE.md` (arsitektur, alasan pivot dari Flutter, protected assets, pending queue) dan `CHANGELOG.md`.
+APK per arsitektur ada di `app/build/outputs/apk/release/`. Tanpa `key.properties`, build release ditandatangani dengan kunci debug. Versi build lokal bernama `2.0.0-dev`; versi rilis (`2.0.0-buildN`) diberikan oleh CI.
+
+## Teknologi
+
+| Area | Pilihan |
+|---|---|
+| Bahasa / UI | Kotlin 2.2.20, Jetpack Compose (BOM 2025.06.00), Material 3 |
+| Navigasi | Navigation Compose |
+| Penyimpanan | Room 2.7.0 (KSP) |
+| Keamanan | EncryptedSharedPreferences, BiometricPrompt |
+| Jaringan | OkHttp, Okio (pembaruan aplikasi) |
+| Build | AGP 8.11.1, minSdk 31, targetSdk 35, R8 aktif |
+
+## Struktur repositori
+
+```
+app/                  modul aplikasi (com.jotter.notes)
+.github/workflows/    CI build dan rilis
+docs/                 dokumentasi proyek
+  MAIN_GOALS.md       status fitur dan target
+  archive/            riwayat lama (read-only)
+PROJECT_STATE.md      status teknis, aturan, dan antrean kerja
+CHANGELOG.md          riwayat perubahan per batch
+```
+
+## Dokumentasi
+
+- [`PROJECT_STATE.md`](PROJECT_STATE.md): arsitektur, aturan proyek, dan pending queue
+- [`docs/MAIN_GOALS.md`](docs/MAIN_GOALS.md): status fitur
+- [`CHANGELOG.md`](CHANGELOG.md): riwayat perubahan
+- [`docs/archive/`](docs/archive/): riwayat lengkap batch lama dan audit era Flutter
 
 ## Keamanan
-`release.keystore` & `key.properties` di-gitignore. Kredensial signing sama dengan versi Flutter sebelumnya (di-reuse, sudah ada di GitHub Secrets - tidak perlu di-set ulang).
+
+`release.keystore` dan `key.properties` tidak pernah di-commit (lihat `.gitignore`). CI membaca kredensial penandatanganan dari GitHub Secrets.

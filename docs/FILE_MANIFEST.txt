@@ -1,10 +1,11 @@
+.editorconfig
 .gitattributes
+.github/ISSUE_TEMPLATE/bug_report.md
+.github/ISSUE_TEMPLATE/feature_request.md
+.github/pull_request_template.md
 .github/workflows/release.yml
 .gitignore
-AUDIT_ISSUES.md
 CHANGELOG.md
-FILE_MANIFEST.txt
-MAIN_GOALS.md
 PROJECT_STATE.md
 README.md
 app/build.gradle.kts
@@ -14,6 +15,7 @@ app/src/main/java/com/jotter/notes/CrashLogWriter.kt
 app/src/main/java/com/jotter/notes/MainActivity.kt
 app/src/main/java/com/jotter/notes/MainApplication.kt
 app/src/main/java/com/jotter/notes/auth/AuthManager.kt
+app/src/main/java/com/jotter/notes/backup/BackupManager.kt
 app/src/main/java/com/jotter/notes/data/AppDatabase.kt
 app/src/main/java/com/jotter/notes/data/Note.kt
 app/src/main/java/com/jotter/notes/data/NoteDao.kt
@@ -42,9 +44,10 @@ app/src/main/res/values/colors.xml
 app/src/main/res/values/themes.xml
 app/src/main/res/xml/file_paths.xml
 build.gradle.kts
+docs/FILE_MANIFEST.txt
+docs/MAIN_GOALS.md
+docs/archive/AUDIT_ISSUES.md
 docs/archive/PROJECT_STATE_v1_Flutter.md
 docs/archive/PROJECT_STATE_v2_Batch1-61.md
 gradle.properties
-key.properties
-release.keystore
 settings.gradle.kts

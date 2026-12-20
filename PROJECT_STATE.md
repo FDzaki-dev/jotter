@@ -3,10 +3,10 @@
 [TERMUX_ROOT: jotter]
 
 > Direstrukturisasi v2_Batch62 (2026-12-20): 880 baris/212 KB → dokumen aktif ringkas. Riwayat lengkap v2_Batch1–61 dipindah VERBATIM ke `docs/archive/PROJECT_STATE_v2_Batch1-61.md`; Flutter v1 ke `docs/archive/PROJECT_STATE_v1_Flutter.md`. Isi arsip bisa stale — yang berlaku adalah file ini + source.
-> Prioritas sumber: source terbaru > file ini > README > CHANGELOG. Status fitur per-item → `MAIN_GOALS.md`.
+> Prioritas sumber: source terbaru > file ini > README > CHANGELOG. Status fitur per-item → `docs/MAIN_GOALS.md`.
 
 ## [RESUME POINT]
-- FEAT/BUG: v2_Batch61 (fix ikon Petak/Petak Besar + konsolidasi constant opaque) → STATUS: kode DONE, belum diverifikasi CI/device. v2_Batch62 = docs-only (restrukturisasi state), 0 file kode diubah.
+- FEAT/BUG: v2_Batch61 (fix ikon Petak/Petak Besar + konsolidasi constant opaque) → STATUS: kode DONE, belum diverifikasi CI/device. v2_Batch62 (restrukturisasi state) & v2_Batch63 (rapikan repo) = docs-only, 0 file kode diubah.
 - NEXT (belum dipilih user — AI DILARANG mengasumsikan): (a) user verifikasi Batch61 di device lalu tentukan task baru; (b) putuskan UX "Pin ke status bar" (long-press vs ikon eksplisit) → baru kerjakan Slice 2/3 + 3/3; (c) instruksi lain.
 
 ## 1. ATURAN PERMANEN
@@ -17,6 +17,12 @@
 - **Gradle wrapper TIDAK ada** (sengaja; binary jar tak bisa dibuat di sandbox). CI pakai `gradle/actions/setup-gradle@v4` (Gradle 8.14). Build lokal butuh Gradle terpasang.
 - **Sandbox tanpa Android SDK**: semua perubahan kode berstatus NOT_VERIFIED sampai CI hijau / dites device. Validasi sandbox = sanity check (brace/paren, grep referensi).
 - **Protected files** (sentuh hanya bila perlu + alasan 1 baris): `AndroidManifest.xml`, `build.gradle.kts` (root & app), `settings.gradle.kts`, `gradle.properties`, `MainActivity.kt`, `MainApplication.kt`, DB (`AppDatabase.kt`, `NoteDao.kt`, `Note.kt`), `.gitignore`, `.gitattributes`, `.github/workflows/release.yml`, `release.keystore`, `key.properties`.
+
+## 1b. TATA LETAK REPO (v2_Batch63)
+- Root hanya: `README.md`, `CHANGELOG.md`, `PROJECT_STATE.md` (WAJIB di root — script DAILY_UPDATE), `.editorconfig`, file Gradle, `app/`, `docs/`, `.github/`.
+- `docs/MAIN_GOALS.md` (status fitur), `docs/FILE_MANIFEST.txt` (daftar file, regenerasi tiap batch yang menambah/menghapus file), `docs/archive/` (read-only: PROJECT_STATE lama v2 & Flutter, `AUDIT_ISSUES.md`).
+- `.github/`: `workflows/release.yml` (Protected), `ISSUE_TEMPLATE/{bug_report,feature_request}.md`, `pull_request_template.md`.
+- DAILY_UPDATE dijalankan dengan `git rm --cached` untuk `key.properties`/`release.keystore` sebelum `git add -A` (jaga-jaga bila pernah ter-track).
 
 ## 2. ARSITEKTUR & STACK (terverifikasi dari source, sesi Batch62)
 - Package/appId `com.jotter.notes`; minSdk 31, compileSdk/targetSdk 35; JDK 17 (CI temurin 17).
@@ -55,9 +61,10 @@
 2. Pin ke status bar Slice 2/3 + 3/3 (menunggu keputusan UX, bagian 4).
 3. `BootReceiver` masih placeholder kosong (terverifikasi): reminder hanya di-reschedule saat `MainActivity.onCreate` (app dibuka), bukan saat boot.
 4. Reconfirm device (belum ada konfirmasi eksplisit pasca-fix): Backup/Restore + SAF + dialog konfirmasi, scroll Settings, gerbang PIN/biometrik note terkunci, reminder sheet scroll, ikon launcher, tombol fingerprint di LockScreen, tema gradasi persist, tanggal kartu (Daftar/Detail), checklist tuntas (abu+coret).
-5. Kandidat (BUKAN goal sampai user minta): backup note terkunci dengan enkripsi; `Color.Gray` di `FilteredNotesScreen`/`CalendarScreen`/`HomeScreen` (readability Arsip/Sampah/Kalender belum disentuh — hanya jika user melapor); transisi slide; label/tag, media, lokasi (lihat `MAIN_GOALS.md`).
-6. Operasional: simpan `storePassword`/`keyAlias` di password manager di luar chat (rekomendasi Batch34, belum dilakukan).
-7. Dokumen: `CHANGELOG.md` tidak memuat v2_Batch4–23 & 26–52 (hanya 1–3, 24–25, 53+); detail ada di arsip. Backfill hanya bila diminta.
+5. LICENSE belum ada di repo — butuh keputusan user (jenis lisensi) sebelum ditambahkan; belum ada screenshot di README (tambahkan bila user menyediakan).
+6. Kandidat (BUKAN goal sampai user minta): backup note terkunci dengan enkripsi; `Color.Gray` di `FilteredNotesScreen`/`CalendarScreen`/`HomeScreen` (readability Arsip/Sampah/Kalender belum disentuh — hanya jika user melapor); transisi slide; label/tag, media, lokasi (lihat `MAIN_GOALS.md`).
+7. Operasional: simpan `storePassword`/`keyAlias` di password manager di luar chat (rekomendasi Batch34, belum dilakukan).
+8. Dokumen: `CHANGELOG.md` tidak memuat v2_Batch4–23 & 26–52 (hanya 1–3, 24–25, 53+); detail ada di arsip. Backfill hanya bila diminta.
 
 ## 6. KEJADIAN OPERASIONAL (pelajaran tetap berlaku)
 - `gh secret set` untuk string panjang (base64) WAJIB via file/stdin (`base64 -w0 release.keystore > f && gh secret set NAME < f`), jangan copy-paste manual dari terminal HP (Batch35: base64 korup → `Failed to read key`). Simpan file sementara di dalam folder project, bukan `/tmp` Termux.
@@ -67,6 +74,7 @@
 - Signature APK Kotlin awal ≠ APK Flutter lama (Batch6): biaya migrasi sekali, ditutup; sinyal bahaya = update Kotlin→Kotlin minta uninstall.
 
 ## 7. RIWAYAT TERBARU (ringkas; detail penuh di arsip)
+- **v2_Batch63** (2026-12-20): rapikan repo — README profesional (badge CI/rilis, fitur, build, struktur), dokumen dipindah ke `docs/` (`MAIN_GOALS.md`, `FILE_MANIFEST.txt`, `archive/AUDIT_ISSUES.md`), `.editorconfig`, template issue/PR. 0 file kode.
 - **v2_Batch62** (2026-12-20): restrukturisasi PROJECT_STATE (docs-only), arsip verbatim ke `docs/archive/`, update CHANGELOG, `AUDIT_ISSUES.md` (pointer arsip), `FILE_MANIFEST.txt`.
 - **v2_Batch61** (09-18): ikon Petak/Petak Besar dibetulkan; koreksi temuan Batch58 ("4 salinan identik" tidak akurat → 2 grup: `OpaqueCardBase`≡`JotterSurface`; 3 salinan 0xFF242426 → `OpaqueSurfaceContainer`). 5 file kode.
 - **v2_Batch60** (09-16): REVERT DARURAT transisi ke None+None; Batch59 salah menganggap `ExitTransition.None` = hilang seketika (overlap 100%). Dikonfirmasi user OK di Batch61.

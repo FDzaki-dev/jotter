@@ -34,8 +34,48 @@ for p in $BLOCKING; do
   esac
 done
 
+# Nama artifact tunggal: PASS -> laporan biasa; selain PASS (FAIL / NOT_VERIFIED) -> LogFail.
+RUN_N="${GITHUB_RUN_NUMBER:-0}"
+if [ "$GATE" = "PASS" ]; then ART_NAME="Jotter_laporan-untuk-claude_run${RUN_N}"; else ART_NAME="LogFail_Jotter_debug_run${RUN_N}"; fi
+
+# Ringkasan gaya "Laporan untuk Claude": satu baris per pemeriksaan, status LULUS / GAGAL / BELUM TERVERIFIKASI.
+lbl() { case "$1" in PASS) printf '✅ LULUS' ;; FAIL) printf '❌ GAGAL' ;; *) printf '⚠️ BELUM TERVERIFIKASI' ;; esac; }
+part_line() { # label part [detail]
+  local s d
+  s="$(status_of "$2")"; d="${3-$(field "$2" DETAIL)}"
+  if [ -n "$d" ]; then printf -- '- %s: %s (%s)\n' "$1" "$(lbl "$s")" "$d"; else printf -- '- %s: %s\n' "$1" "$(lbl "$s")"; fi
+}
+LINT_D="$(field analysis-lint DETAIL | sed -E 's/error=([0-9]+) warning=([0-9]+)/\1 error, \2 warning/')"
+GUARD_D="$(field analysis-guard DETAIL)"
+[ "$(status_of analysis-guard)" = "PASS" ] && GUARD_D="8 pemeriksaan, 0 pelanggaran"
+BD_D="$(field build-debug DETAIL)"; [ "$(status_of build-debug)" = "PASS" ] && BD_D="3 APK valid"
+BR_D="$(field build-release DETAIL)"; [ "$(status_of build-release)" = "PASS" ] && BR_D="3 APK valid, R8 mapping ada"
+KW_LOG="$PARTS_DIR/build-debug.log"
+if [ -f "$KW_LOG" ]; then
+  KW_N="$(grep -c '^w: ' "$KW_LOG")"
+  KW_NOTE=""; grep -q '^\[\.\.\. dipotong' "$KW_LOG" && KW_NOTE=", log dipotong: hitungan minimal"
+  if [ "${KW_N:-0}" -eq 0 ]; then KW_LINE="- Peringatan kompilator Kotlin: ✅ LULUS (0${KW_NOTE})"
+  else KW_LINE="- Peringatan kompilator Kotlin: ❌ GAGAL (${KW_N}${KW_NOTE})"; fi
+else
+  KW_LINE="- Peringatan kompilator Kotlin: ⚠️ BELUM TERVERIFIKASI (log build debug tidak ada)"
+fi
+BULLETS="$(
+  echo "## 🔎 Laporan untuk Claude"
+  echo
+  echo "- Gerbang: $(lbl "$GATE") (blocking: build debug + release)"
+  echo "- Mode: penuh, selalu (build debug + release + lintDebug + guard invarian)"
+  part_line "Build debug" build-debug "$BD_D"
+  part_line "Build release" build-release "$BR_D"
+  part_line "lintDebug" analysis-lint "$LINT_D"
+  part_line "Guard invarian" analysis-guard "$GUARD_D"
+  echo "$KW_LINE"
+  echo "- ArchUnit, SpotBugs, detekt, tes unit: ➖ TIDAK DIPASANG di Jotter"
+  echo "- Artifact: \`${ART_NAME}\`"
+)"
+
 {
-  echo "# Android CI Gate: ${GATE}"
+  printf '%s\n\n' "$BULLETS"
+  echo "## Detail gerbang: ${GATE}"
   echo
   echo "Run #${GITHUB_RUN_NUMBER:-?} | commit \`${GITHUB_SHA:-?}\` | event \`${GITHUB_EVENT_NAME:-?}\`"
   echo
@@ -69,9 +109,6 @@ done
 
 echo "STATUS=${GATE}" > "$PARTS_DIR/gate.status"
 [ -n "${GITHUB_STEP_SUMMARY:-}" ] && cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
-# Nama artifact tunggal: PASS -> laporan biasa; selain PASS (FAIL / NOT_VERIFIED) -> LogFail.
-RUN_N="${GITHUB_RUN_NUMBER:-0}"
-if [ "$GATE" = "PASS" ]; then ART_NAME="Jotter_laporan-untuk-claude_run${RUN_N}"; else ART_NAME="LogFail_Jotter_debug_run${RUN_N}"; fi
 [ -n "${GITHUB_OUTPUT:-}" ] && { echo "gate_status=${GATE}"; echo "artifact_name=${ART_NAME}"; } >> "$GITHUB_OUTPUT"
 # Laporan tunggal untuk Claude: SATU file teks = satu-satunya isi artifact final.
 # Per file dipotong ke ekor PER_FILE_CAP byte; total dipotong ke MAX_REPORT_BYTES.

@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [v2_Batch92] - 2026-12-20
+### Changed
+- Ringkasan CI (Summary run + `laporan-untuk-claude.txt`) kini diawali blok \"🔎 Laporan untuk Claude\": satu baris per pemeriksaan dengan status LULUS / GAGAL / BELUM TERVERIFIKASI (Gerbang, Build debug/release, lintDebug, Guard invarian, peringatan kompilator Kotlin, nama artifact); tabel detail lama tetap ada di bawahnya
+- ArchUnit, SpotBugs, detekt, dan tes unit ditampilkan \"TIDAK DIPASANG\" (belum ada di Jotter)
+- 1 file (`.github/scripts/gate-summary.sh`); workflow, kode app, Manifest, DB TIDAK diubah
+### Verified
+- Dry-run lokal skrip (kasus PASS dan FAIL) OK; Batch92 NOT_VERIFIED sampai run CI nyata
+
 ## [v2_Batch91] - 2026-12-20
 ### Added
 - Share sheet: bagikan teks/tautan dari app mana pun ke Jotter → tersimpan sebagai catatan baru dan langsung terbuka di editor (PIN tetap diminta lebih dulu bila aktif)

@@ -20,8 +20,8 @@ Sumber target: lint hint run13.
 | Tahap | Perubahan | Risiko | Gerbang |
 |---|---|---|---|
 | 2a [VERIFIED run15, Batch81] | Room 2.8.3 → 2.8.5 (runtime+ktx+compiler harus sama) | Rendah (patch) | CI |
-| 2b [KODE SELESAI v2_Batch82, menunggu run CI] | work-runtime-ktx 2.11.0 → 2.12.0, okio 3.16.0 → 3.18.2 | Rendah | CI |
-| 2c | core-ktx 1.17.0 → 1.20.0, activity-compose 1.11.0 → 1.13.1 | Sedang | CI + device ringan |
+| 2b [VERIFIED run16, Batch82] | work-runtime-ktx 2.11.0 → 2.12.0, okio 3.16.0 → 3.18.2 | Rendah | CI |
+| 2c [SEBAGIAN v2_Batch83, menunggu run CI] | activity-compose 1.11.0 → 1.13.1 (SELESAI kode). core-ktx 1.17.0 → 1.20.0 DITAHAN: core ≥1.18 butuh compileSdk 36.1 (perlu keputusan compileSdk/AGP terpisah) | Sedang | CI + cek back gesture di device |
 | 2d | lifecycle-runtime-ktx & viewmodel-compose 2.9.4 → 2.11.1 | Sedang | CI + device ringan |
 | 2e | navigation-compose 2.8.5 → 2.10.x | **TINGGI**: invarian NavHost None/None (PROJECT_STATE §3 poin 3) | CI + WAJIB cek visual ghosting di device |
 | 2f | Compose BOM 2025.06.00 → terbaru (hanya bila perlu) | Sedang | CI + device |

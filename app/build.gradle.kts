@@ -94,7 +94,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
-    implementation("androidx.activity:activity-compose:1.11.0")
+    implementation("androidx.activity:activity-compose:1.13.1")
     // WAJIB eksplisit: MainActivity extends FragmentActivity (syarat BiometricPrompt), tapi
     // androidx.fragment TIDAK PERNAH dideklarasikan langsung di sini - sebelumnya cuma ke-tarik
     // transitif dari androidx.biometric:1.2.0-alpha05 (alpha lama, ~2021) di versi fragment yang

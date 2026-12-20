@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [v2_Batch83] - 2026-12-20
+### Changed
+- Tahap 2c pembaruan dependensi bertahap (dipersempit): androidx.activity:activity-compose 1.11.0 -> 1.13.1 (rilis stabil; activity 1.12+ menulis ulang OnBackPressed di atas NavigationEvent, kompatibel mundur)
+- core-ktx SENGAJA tetap 1.17.0: core >= 1.18.0 mensyaratkan compileSdk 36.1 (proyek compileSdk 36); ditunda sampai ada keputusan compileSdk
+- 0 file kode aplikasi diubah; `release.yml` TIDAK diubah
+
+### Verified
+- Laporan CI run16 (Batch82): build debug/release PASS, lint error=0 warning=0, guard PASS 8/8 (hint work-runtime/okio hilang)
+
 ## [v2_Batch82] - 2026-12-20
 ### Changed
 - Tahap 2b pembaruan dependensi bertahap: androidx.work:work-runtime-ktx 2.11.0 -> 2.12.0, com.squareup.okio:okio 3.16.0 -> 3.18.2 (minor/patch; API yang dipakai tidak diubah)

@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [v2_Batch75] - 2026-12-20
+### Fixed
+- 10 warning deprecation `EncryptedSharedPreferences`/`MasterKey` di `AuthManager.kt` (muncul setelah security-crypto 1.1.0): `@file:Suppress("DEPRECATION")` terbatas pada file itu; nama file prefs, skema enkripsi, dan logika PIN/biometrik TIDAK diubah (PIN lama tetap valid)
+### Changed
+- 1 file kode aplikasi diubah (hanya anotasi + komentar); `release.yml` TIDAK diubah
+
+### Verified
+- Laporan CI run11 (Batch74): build debug/release PASS, lint warning=0, guard PASS 8/8; kompilasi menampilkan 10 warning deprecation (dibersihkan di batch ini)
+
 ## [v2_Batch74] - 2026-12-20
 ### Changed
 - Tahap 4b pembaruan dependensi bertahap: androidx.security-crypto 1.1.0-alpha06 -> 1.1.0 (rilis stabil; `AuthManager` tidak diubah, nama file prefs dan skema enkripsi sama sehingga PIN lama tetap valid)

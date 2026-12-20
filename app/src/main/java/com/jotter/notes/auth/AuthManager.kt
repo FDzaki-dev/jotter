@@ -1,3 +1,8 @@
+// v2_Batch75: security-crypto 1.1.0 menandai EncryptedSharedPreferences/MasterKey deprecated.
+// Sengaja DIPERTAHANKAN (bukan migrasi): PIN lama tersimpan di prefs "jotter_secure_prefs" dengan
+// skema ini; mengganti penyimpanan = PIN lama tak terbaca. Suppress terbatas pada file ini.
+@file:Suppress("DEPRECATION")
+
 package com.jotter.notes.auth
 
 import android.content.Context

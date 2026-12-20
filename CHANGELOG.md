@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## [v2_Batch88] - 2026-12-20
+### Fixed
+- Header atas dan bar bawah oversize: inset status bar/navigation bar sebelumnya dihitung dua kali (Scaffold luar + dalam) dan komponen M3 memaksa tinggi 64dp/80dp; kini header kompak (`JotterHeader`) dan bar tab kompak (`CompactTabBar`) dengan tinggi mengikuti isi
+- Teks terpotong/patah di Pengaturan: status ubin tidak lagi terpotong; judul "Pembaruan" tidak patah jadi "Pembarua/n" (kartu Pembaruan disusun ulang)
+- Transisi antar layar menumpuk (mis. Arsip di atas Pengaturan saat kembali): NavHost root kini slide posisi dengan latar opak per layar, bukan swap instan
+### Changed
+- Kalender: header ikut gaya baru (subjudul jumlah pengingat), teks sekunder tidak lagi abu-abu gelap
+- Guard CI #6 diperbarui: larang animasi alpha pada NavGraph, wajib semua destinasi lewat `screen()`
+- 6 file kode (`NavGraph.kt`, `SettingsScreen.kt`, `HomeScreen.kt`, `CalendarScreen.kt`, `Theme.kt`, `ScreenChrome.kt` baru) + `gate-analysis.sh`; Manifest, DAO, DB, ViewModel TIDAK diubah
+### Verified
+- Batch88 NOT_VERIFIED: perlu run CI (build, lintDebug, detekt, guard) + cek device
+
 ## [v2_Batch87] - 2026-12-20
 ### Added
 - Pengaturan: hub premium tanpa tumpukan menu vertikal — kartu Tampilan (pemilih tema 4 kolom), ubin navigasi 2x2 (Keamanan, Cadangan, Arsip, Sampah dengan jumlah catatan live), kartu Pembaruan dengan tombol "Cek" langsung dan pintasan rilis GitHub

@@ -1,10 +1,27 @@
 package com.jotter.notes.ui.navigation
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -13,13 +30,24 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.jotter.notes.auth.AuthManager
+import com.jotter.notes.ui.components.JotterScreenBackground
+import com.jotter.notes.ui.components.NoWindowInsets
+import com.jotter.notes.ui.theme.JotterSecondaryLabel
 import com.jotter.notes.ui.screens.*
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -44,9 +72,65 @@ private val tabs = listOf(
     TabItem("Pengaturan", Icons.Default.Settings),
 )
 
+private val TabBarDivider = Color.White.copy(alpha = 0.08f)
+private val TabIndicatorShape = RoundedCornerShape(14.dp)
+
+// v2_Batch87: bar tab kompak. NavigationBar M3 memaksa tinggi minimum 80dp + label besar; di sini
+// tinggi mengikuti isi (ikon + 1 baris label) dan inset navigation bar ditambahkan SEKALI.
+@Composable
+private fun CompactTabBar(selectedPage: Int, onSelect: (Int) -> Unit) {
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(TabBarDivider))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(horizontal = 8.dp, vertical = 6.dp)
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.SpaceAround
+        ) {
+            tabs.forEachIndexed { index, tab ->
+                val selected = selectedPage == index
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .selectable(
+                            selected = selected,
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Tab,
+                            onClick = { onSelect(index) }
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        Modifier
+                            .clip(TabIndicatorShape)
+                            .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else Color.Transparent)
+                            .padding(horizontal = 18.dp, vertical = 3.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            tab.icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(22.dp),
+                            tint = if (selected) Color.White else JotterSecondaryLabel
+                        )
+                    }
+                    Text(
+                        tab.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (selected) Color.White else JotterSecondaryLabel
+                    )
+                }
+            }
+        }
+    }
+}
+
 // v2_Batch87: tab utama = HorizontalPager (geser kiri/kanan di isi tab ATAU ketuk navbar).
 // Menggantikan NavHost tab. Tiap halaman bersebelahan (bukan bertumpuk), jadi invarian ghosting
-// (NavHost root tetap transisi None/None) tidak terlibat. Semua halaman dipertahankan di komposisi
+// (NavHost root memakai slide + latar opak) tidak terlibat. Semua halaman dipertahankan di komposisi
 // (beyondViewportPageCount) agar state Kalender/pencarian tidak hilang saat berpindah tab.
 @Composable
 fun MainTabScaffold(rootNavController: androidx.navigation.NavHostController) {
@@ -60,23 +144,19 @@ fun MainTabScaffold(rootNavController: androidx.navigation.NavHostController) {
     }
 
     Scaffold(
+        // Inset bawah ditangani CompactTabBar; inset atas oleh JotterHeader tiap tab (tanpa inset ganda).
+        contentWindowInsets = NoWindowInsets,
         bottomBar = {
-            NavigationBar {
-                tabs.forEachIndexed { index, tab ->
-                    NavigationBarItem(
-                        selected = selectedPage == index,
-                        onClick = {
-                            scope.launch {
-                                // Loncat langsung bila lebih dari 1 halaman (hindari menyapu halaman tengah).
-                                if (abs(index - pagerState.currentPage) > 1) pagerState.scrollToPage(index)
-                                else pagerState.animateScrollToPage(index)
-                            }
-                        },
-                        icon = { Icon(tab.icon, tab.label) },
-                        label = { Text(tab.label) }
-                    )
+            CompactTabBar(
+                selectedPage = selectedPage,
+                onSelect = { index ->
+                    scope.launch {
+                        // Loncat langsung bila lebih dari 1 halaman (hindari menyapu halaman tengah).
+                        if (abs(index - pagerState.currentPage) > 1) pagerState.scrollToPage(index)
+                        else pagerState.animateScrollToPage(index)
+                    }
                 }
-            }
+            )
         }
     ) { padding ->
         HorizontalPager(
@@ -98,6 +178,16 @@ fun MainTabScaffold(rootNavController: androidx.navigation.NavHostController) {
     }
 }
 
+private const val NAV_DURATION_MS = 300
+private val NavSpec = tween<IntOffset>(NAV_DURATION_MS, easing = FastOutSlowInEasing)
+
+// v2_Batch87: SEMUA destinasi root wajib lewat screen() = latar gradient OPAK per layar. Dengan latar
+// opak, slide posisi tidak menampakkan layar di bawahnya (akar ghosting Batch58-60 adalah surface
+// transparan + animasi alpha). Dilarang: animasi alpha (fade/crossfade) pada NavHost.
+private fun NavGraphBuilder.screen(route: String, content: @Composable (NavBackStackEntry) -> Unit) {
+    composable(route) { entry -> JotterScreenBackground { content(entry) } }
+}
+
 @Composable
 fun JotterNavGraph() {
     val context = LocalContext.current
@@ -105,18 +195,19 @@ fun JotterNavGraph() {
     val rootNavController = rememberNavController()
     val startDestination = if (auth.hasPinSet()) Routes.LOCK_VERIFY else Routes.UNLOCKED_ROOT
 
-    // v2_Batch60: revert sama persis dgn NavHost tab di atas - lihat komentar di sana.
+    // Push: layar baru masuk dari kanan, layar lama bergeser pelan ke kiri (parallax 1/4).
+    // Pop: kebalikannya. Gerakan sama dipakai untuk gestur back prediktif.
     NavHost(
         navController = rootNavController,
         startDestination = startDestination,
-        enterTransition = { EnterTransition.None },
-        exitTransition = { ExitTransition.None },
-        popEnterTransition = { EnterTransition.None },
-        popExitTransition = { ExitTransition.None }
+        enterTransition = { slideInHorizontally(NavSpec) { it } },
+        exitTransition = { slideOutHorizontally(NavSpec) { -it / 4 } },
+        popEnterTransition = { slideInHorizontally(NavSpec) { -it / 4 } },
+        popExitTransition = { slideOutHorizontally(NavSpec) { it } }
     ) {
-        composable(Routes.UNLOCKED_ROOT) { MainTabScaffold(rootNavController) }
+        screen(Routes.UNLOCKED_ROOT) { MainTabScaffold(rootNavController) }
 
-        composable(Routes.LOCK_VERIFY) {
+        screen(Routes.LOCK_VERIFY) {
             LockScreen(mode = LockMode.VERIFY, onResult = { success ->
                 if (success) {
                     rootNavController.navigate(Routes.UNLOCKED_ROOT) {
@@ -126,11 +217,11 @@ fun JotterNavGraph() {
             })
         }
 
-        composable(Routes.LOCK_SETUP) {
+        screen(Routes.LOCK_SETUP) {
             LockScreen(mode = LockMode.SETUP, onResult = { success -> rootNavController.popBackStack() })
         }
 
-        composable(Routes.EDITOR) { backStackEntry ->
+        screen(Routes.EDITOR) { backStackEntry ->
             val noteIdArg = backStackEntry.arguments?.getString("noteId")
             NoteEditorScreen(
                 noteId = if (noteIdArg == "new") null else noteIdArg,
@@ -138,7 +229,7 @@ fun JotterNavGraph() {
             )
         }
 
-        composable(Routes.ARCHIVE) {
+        screen(Routes.ARCHIVE) {
             FilteredNotesScreen(
                 mode = FilteredMode.ARCHIVE,
                 onOpenNote = { id -> rootNavController.navigate("editor/$id") },
@@ -146,7 +237,7 @@ fun JotterNavGraph() {
             )
         }
 
-        composable(Routes.TRASH) {
+        screen(Routes.TRASH) {
             FilteredNotesScreen(
                 mode = FilteredMode.TRASH,
                 onOpenNote = { id -> rootNavController.navigate("editor/$id") },

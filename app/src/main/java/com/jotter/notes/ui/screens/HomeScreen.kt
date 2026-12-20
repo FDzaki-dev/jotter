@@ -36,6 +36,8 @@ import com.jotter.notes.data.Note
 import com.jotter.notes.data.NoteType
 import com.jotter.notes.data.SortMode
 import com.jotter.notes.ui.components.CardDensity
+import com.jotter.notes.ui.components.JotterHeader
+import com.jotter.notes.ui.components.NoWindowInsets
 import com.jotter.notes.ui.components.NoteCard
 import com.jotter.notes.ui.theme.JotterSecondaryLabel
 import com.jotter.notes.ui.theme.OpaqueSurfaceContainer
@@ -180,24 +182,16 @@ fun HomeScreen(
     }
 
     Scaffold(
+        contentWindowInsets = NoWindowInsets,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        // v2_Batch86: header kompak (judul + ringkasan) menggantikan LargeTopAppBar yang menyisakan
-        // ruang kosong besar; konsisten dengan header Kalender/Pengaturan. "+" pindah ke FAB.
+        // v2_Batch87: JotterHeader (tinggi mengikuti isi) menggantikan TopAppBar 64dp + inset ganda.
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("Catatan", style = MaterialTheme.typography.headlineSmall)
-                        Text(summary, style = MaterialTheme.typography.labelSmall, color = JotterSecondaryLabel)
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { showSortSheet = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Urutkan") }
-                    IconButton(onClick = { showViewSheet = true }) {
-                        Icon(viewModeIcon(viewMode), "Tampilan")
-                    }
+            JotterHeader(title = "Catatan", subtitle = summary) {
+                IconButton(onClick = { showSortSheet = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Urutkan") }
+                IconButton(onClick = { showViewSheet = true }) {
+                    Icon(viewModeIcon(viewMode), "Tampilan")
                 }
-            )
+            }
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(

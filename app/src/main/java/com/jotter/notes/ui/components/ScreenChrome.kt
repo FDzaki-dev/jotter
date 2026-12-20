@@ -1,0 +1,71 @@
+package com.jotter.notes.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.jotter.notes.ui.theme.AppTheme
+import com.jotter.notes.ui.theme.JotterSecondaryLabel
+import com.jotter.notes.ui.theme.ThemeManager
+import com.jotter.notes.ui.theme.gradientFor
+
+// v2_Batch87: kerangka layar bersama.
+// Inset ganda adalah akar header/bar bawah "oversize": Scaffold luar (tab) DAN Scaffold dalam
+// (Catatan/Kalender/Pengaturan) sama-sama menambah padding status bar/navigation bar. Scaffold di
+// dalam pager kini memakai [NoWindowInsets]; inset status bar ditangani header, inset bawah oleh
+// bar tab.
+val NoWindowInsets = WindowInsets(0, 0, 0, 0)
+
+private val ScreenBrushes = AppTheme.entries.associateWith { Brush.verticalGradient(gradientFor(it)) }
+
+/**
+ * Latar OPAK per destinasi (gradient tema yang sama persis dengan root). Wajib agar transisi slide
+ * antar layar tidak menampakkan layar di bawahnya (ghosting) — surface tema gradasi transparan.
+ */
+@Composable
+fun JotterScreenBackground(content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val theme by ThemeManager.flow(context).collectAsState()
+    Box(Modifier.fillMaxSize().background(ScreenBrushes.getValue(theme))) { content() }
+}
+
+/** Header kompak: tinggi mengikuti isi (bukan 64dp tetap), teks tidak dipotong. */
+@Composable
+fun JotterHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    actions: @Composable RowScope.() -> Unit = {}
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            if (subtitle != null) {
+                Text(subtitle, style = MaterialTheme.typography.labelSmall, color = JotterSecondaryLabel)
+            }
+        }
+        actions()
+    }
+}

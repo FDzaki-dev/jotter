@@ -40,6 +40,8 @@ import com.jotter.notes.backup.BackupResult
 import com.jotter.notes.backup.RestoreResult
 import com.jotter.notes.data.AppDatabase
 import com.jotter.notes.ui.theme.JotterSecondaryLabel
+import com.jotter.notes.ui.components.JotterHeader
+import com.jotter.notes.ui.components.NoWindowInsets
 import com.jotter.notes.ui.components.UpdateDialog
 import com.jotter.notes.ui.theme.AppTheme
 import com.jotter.notes.ui.theme.OpaqueSurfaceContainer
@@ -146,76 +148,68 @@ fun SettingsScreen(
     }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("Pengaturan", style = MaterialTheme.typography.headlineSmall)
-                        Text(summary, style = MaterialTheme.typography.labelSmall, color = JotterSecondaryLabel)
-                    }
-                }
-            )
-        },
+        contentWindowInsets = NoWindowInsets,
+        topBar = { JotterHeader(title = "Pengaturan", subtitle = summary) },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         BoxWithConstraints(Modifier.padding(padding).fillMaxSize()) {
             // Layar pendek / font besar: sembunyikan teks status sekunder alih-alih membuat tab bisa di-scroll.
             val compact = maxHeight < CompactHeight
             Column(
-                Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 ThemeCard(current = currentTheme, onSelect = { ThemeManager.setTheme(context, it) })
 
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        HubTile(
-                            accent = AccentSecurity,
-                            icon = Icons.Default.Lock,
-                            title = "Keamanan",
-                            status = when {
-                                !isLockEnabled -> "Belum dikunci"
-                                isBiometricEnabled -> "PIN + biometrik aktif"
-                                else -> "PIN aktif"
-                            },
-                            compact = compact,
-                            onClick = { activeSheet = HubSheet.SECURITY },
-                            modifier = Modifier.weight(1f).fillMaxHeight()
-                        )
-                        HubTile(
-                            accent = AccentBackup,
-                            icon = Icons.Default.Backup,
-                            title = "Cadangan",
-                            status = when {
-                                isBackingUp -> "Mencadangkan…"
-                                isRestoring -> "Memulihkan…"
-                                else -> "Backup & pulihkan"
-                            },
-                            compact = compact,
-                            onClick = { activeSheet = HubSheet.BACKUP },
-                            modifier = Modifier.weight(1f).fillMaxHeight()
-                        )
-                    }
-                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        HubTile(
-                            accent = AccentArchive,
-                            icon = Icons.Default.Archive,
-                            title = "Arsip",
-                            status = "$archivedCount catatan",
-                            compact = compact,
-                            onClick = onOpenArchive,
-                            modifier = Modifier.weight(1f).fillMaxHeight()
-                        )
-                        HubTile(
-                            accent = AccentTrash,
-                            icon = Icons.Default.Delete,
-                            title = "Sampah",
-                            status = "$trashedCount catatan",
-                            compact = compact,
-                            onClick = onOpenTrash,
-                            modifier = Modifier.weight(1f).fillMaxHeight()
-                        )
-                    }
+                // Tinggi ubin mengikuti isi (IntrinsicSize.Min menyamakan tinggi 2 ubin sebaris), BUKAN
+                // dipaksa weight: teks status tidak pernah terpotong.
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    HubTile(
+                        accent = AccentSecurity,
+                        icon = Icons.Default.Lock,
+                        title = "Keamanan",
+                        status = when {
+                            !isLockEnabled -> "Belum dikunci"
+                            isBiometricEnabled -> "PIN + biometrik aktif"
+                            else -> "PIN aktif"
+                        },
+                        compact = compact,
+                        onClick = { activeSheet = HubSheet.SECURITY },
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                    )
+                    HubTile(
+                        accent = AccentBackup,
+                        icon = Icons.Default.Backup,
+                        title = "Cadangan",
+                        status = when {
+                            isBackingUp -> "Mencadangkan…"
+                            isRestoring -> "Memulihkan…"
+                            else -> "Backup dan pulihkan"
+                        },
+                        compact = compact,
+                        onClick = { activeSheet = HubSheet.BACKUP },
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                    )
+                }
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    HubTile(
+                        accent = AccentArchive,
+                        icon = Icons.Default.Archive,
+                        title = "Arsip",
+                        status = "$archivedCount catatan",
+                        compact = compact,
+                        onClick = onOpenArchive,
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                    )
+                    HubTile(
+                        accent = AccentTrash,
+                        icon = Icons.Default.Delete,
+                        title = "Sampah",
+                        status = "$trashedCount catatan",
+                        compact = compact,
+                        onClick = onOpenTrash,
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                    )
                 }
 
                 UpdateCard(
@@ -226,6 +220,7 @@ fun SettingsScreen(
                 )
 
                 if (!compact) {
+                    Spacer(Modifier.weight(1f))
                     Text(
                         "Jotter · 100% offline, semua catatan tersimpan di perangkat ini",
                         modifier = Modifier.fillMaxWidth(),
@@ -472,7 +467,7 @@ private enum class HubSheet { SECURITY, BACKUP }
 
 private val TileShape = RoundedCornerShape(20.dp)
 private val SwatchShape = RoundedCornerShape(16.dp)
-private val CompactHeight = 560.dp
+private val CompactHeight = 520.dp
 private val TileBrush = Brush.linearGradient(
     listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.05f))
 )
@@ -514,8 +509,7 @@ private fun HubTile(
             .background(TileBrush)
             .border(1.dp, TileBorderBrush, TileShape)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.SpaceBetween
+            .padding(16.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
             Box(Modifier.size(40.dp).clip(CircleShape).background(accent.tint), contentAlignment = Alignment.Center) {
@@ -523,11 +517,10 @@ private fun HubTile(
             }
             Icon(Icons.Default.ChevronRight, null, tint = JotterSecondaryLabel)
         }
-        Column {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = Color.White)
-            if (!compact) {
-                Text(status, style = MaterialTheme.typography.labelSmall, color = JotterSecondaryLabel)
-            }
+        Spacer(Modifier.height(12.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium, color = Color.White)
+        if (!compact) {
+            Text(status, style = MaterialTheme.typography.labelSmall, color = JotterSecondaryLabel)
         }
     }
 }
@@ -592,28 +585,39 @@ private fun UpdateCard(
     onCheck: () -> Unit,
     onOpenReleases: () -> Unit
 ) {
-    Row(
+    Column(
         Modifier
             .fillMaxWidth()
             .clip(TileShape)
             .background(TileBrush)
             .border(1.dp, TileBorderBrush, TileShape)
-            .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(AccentUpdate.tint), contentAlignment = Alignment.Center) {
-            Icon(Icons.Default.SystemUpdate, null, tint = AccentUpdate.solid)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(40.dp).clip(CircleShape).background(AccentUpdate.tint), contentAlignment = Alignment.Center) {
+                Icon(Icons.Default.SystemUpdate, null, tint = AccentUpdate.solid)
+            }
+            Column(Modifier.weight(1f)) {
+                Text("Pembaruan", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                Text("Terpasang: $versionName", style = MaterialTheme.typography.labelSmall, color = JotterSecondaryLabel)
+            }
+            IconButton(onClick = onOpenReleases) {
+                Icon(Icons.AutoMirrored.Filled.OpenInNew, "Buka halaman rilis di GitHub")
+            }
         }
-        Column(Modifier.weight(1f)) {
-            Text("Pembaruan", style = MaterialTheme.typography.titleMedium, color = Color.White)
-            Text("Terpasang: $versionName", style = MaterialTheme.typography.labelSmall, color = JotterSecondaryLabel)
+        FilledTonalButton(
+            onClick = onCheck,
+            enabled = !isChecking,
+            modifier = Modifier.fillMaxWidth().padding(end = 8.dp)
+        ) {
+            if (isChecking) {
+                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(8.dp))
+                Text("Memeriksa…")
+            } else {
+                Text("Cek Pembaruan")
+            }
         }
-        if (isChecking) {
-            CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-        } else {
-            FilledTonalButton(onClick = onCheck) { Text("Cek") }
-        }
-        IconButton(onClick = onOpenReleases) { Icon(Icons.AutoMirrored.Filled.OpenInNew, "Buka halaman rilis di GitHub") }
     }
 }

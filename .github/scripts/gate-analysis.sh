@@ -57,9 +57,14 @@ run_guard() {
   elif [ "$(printf '%s\n%s\n' "$RV" "2.7.0" | sort -V | head -1)" != "2.7.0" ]; then
     bad="${bad}Room < 2.7.0; "
   fi
-  # 6. Transisi NavHost harus instan: tanpa fade/crossfade/slide di kode (komentar diabaikan).
-  if grep -vE '^\s*//' app/src/main/java/com/jotter/notes/ui/navigation/NavGraph.kt | grep -qE 'fadeIn\(|fadeOut\(|Crossfade\(|slideIn|slideOut'; then
-    bad="${bad}NavGraph memakai animasi transisi (lihat PROJECT_STATE invarian 3); "
+  # 6. Transisi NavHost: TANPA animasi alpha (fade/crossfade) dan setiap destinasi root wajib lewat screen()
+  #    (latar opak) agar slide tidak menampakkan layar di bawahnya (komentar diabaikan).
+  NG=app/src/main/java/com/jotter/notes/ui/navigation/NavGraph.kt
+  if grep -vE '^\s*//' "$NG" | grep -qE 'fadeIn\(|fadeOut\(|Crossfade\('; then
+    bad="${bad}NavGraph memakai animasi alpha (lihat PROJECT_STATE invarian 3); "
+  fi
+  if [ "$(grep -vE '^\s*//' "$NG" | grep -c 'composable(')" -gt 1 ]; then
+    bad="${bad}NavGraph: destinasi root harus lewat screen() (latar opak), bukan composable() langsung; "
   fi
   # 7. Ratchet: AlertDialog/ModalBottomSheet tanpa containerColor opaque tidak boleh bertambah (baseline ${BASELINE}).
   total="$(grep -rhE '(AlertDialog|ModalBottomSheet)\(' app/src --include=*.kt | grep -vE '^\s*//' | wc -l)"

@@ -18,11 +18,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.jotter.notes.ui.components.JotterHeader
+import com.jotter.notes.ui.components.NoWindowInsets
+import com.jotter.notes.ui.theme.JotterSecondaryLabel
 import com.jotter.notes.ui.theme.noteColorFor
 import com.jotter.notes.viewmodel.NotesViewModel
 import java.util.Calendar
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarScreen(viewModel: NotesViewModel = viewModel(), onOpenNote: (String) -> Unit) {
     val reminders by viewModel.reminderNotes.collectAsState()
@@ -37,7 +39,14 @@ fun CalendarScreen(viewModel: NotesViewModel = viewModel(), onOpenNote: (String)
 
     val dayNotes = reminders.filter { it.reminderAt != null && sameDay(selectedDay, it.reminderAt!!) }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Kalender") }) }) { padding ->
+    val summary = remember(dayNotes.size) {
+        if (dayNotes.isEmpty()) "Tidak ada pengingat di tanggal ini" else "${dayNotes.size} pengingat di tanggal ini"
+    }
+
+    Scaffold(
+        contentWindowInsets = NoWindowInsets,
+        topBar = { JotterHeader(title = "Kalender", subtitle = summary) }
+    ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { monthCursor = (monthCursor.clone() as Calendar).apply { add(Calendar.MONTH, -1) } }) {
@@ -74,7 +83,7 @@ fun CalendarScreen(viewModel: NotesViewModel = viewModel(), onOpenNote: (String)
             Column(Modifier.padding(horizontal = 12.dp)) {
                 listOf("S", "S", "R", "K", "J", "S", "M").let {
                     Row(Modifier.fillMaxWidth()) {
-                        it.forEach { d -> Text(d, Modifier.weight(1f), textAlign = TextAlign.Center, color = Color.Gray) }
+                        it.forEach { d -> Text(d, Modifier.weight(1f), textAlign = TextAlign.Center, color = JotterSecondaryLabel) }
                     }
                 }
                 paddedCells.chunked(7).forEach { week ->
@@ -108,7 +117,7 @@ fun CalendarScreen(viewModel: NotesViewModel = viewModel(), onOpenNote: (String)
             Spacer(Modifier.height(8.dp))
             if (dayNotes.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Tidak ada pengingat", color = Color.Gray)
+                    Text("Tidak ada pengingat", color = JotterSecondaryLabel)
                 }
             } else {
                 LazyColumn {

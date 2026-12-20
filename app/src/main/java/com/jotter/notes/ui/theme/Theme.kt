@@ -97,7 +97,7 @@ private fun colorSchemeFor(theme: AppTheme) = if (theme == AppTheme.AMOLED) {
     )
 }
 
-private fun gradientFor(theme: AppTheme): List<Color> =
+internal fun gradientFor(theme: AppTheme): List<Color> =
     if (theme == AppTheme.AMOLED) listOf(JotterBackground, JotterBackground) else theme.previewSwatch
 
 val JotterShapes = Shapes(

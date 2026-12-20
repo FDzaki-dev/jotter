@@ -15,6 +15,7 @@ CHANGELOG.md
 PROJECT_STATE.md
 README.md
 app/build.gradle.kts
+app/lint.xml
 app/proguard-rules.pro
 app/src/main/AndroidManifest.xml
 app/src/main/java/com/jotter/notes/CrashLogWriter.kt
@@ -45,13 +46,16 @@ app/src/main/java/com/jotter/notes/updater/UpdateChecker.kt
 app/src/main/java/com/jotter/notes/viewmodel/NotesViewModel.kt
 app/src/main/java/com/jotter/notes/viewmodel/SettingsViewModel.kt
 app/src/main/res/drawable/ic_launcher_foreground.xml
+app/src/main/res/drawable/ic_launcher_monochrome.xml
 app/src/main/res/mipmap-anydpi/ic_launcher.xml
 app/src/main/res/values/colors.xml
 app/src/main/res/values/themes.xml
+app/src/main/res/xml/data_extraction_rules.xml
 app/src/main/res/xml/file_paths.xml
 build.gradle.kts
 docs/FILE_MANIFEST.txt
 docs/MAIN_GOALS.md
+docs/PLANNING.md
 docs/archive/AUDIT_ISSUES.md
 docs/archive/PROJECT_STATE_v1_Flutter.md
 docs/archive/PROJECT_STATE_v2_Batch1-61.md

@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [v2_Batch78] - 2026-12-20
+### Added
+- `docs/PLANNING.md`: rencana bertahap (Fase 0 verifikasi, 1 perbaikan reminder boot, 2 dependensi lanjutan, 3 targetSdk 36, 4 fitur menunggu keputusan, 5 CI/dokumen) + urutan usulan
+### Changed
+- `docs/FILE_MANIFEST.txt` disinkronkan dengan isi repo
+- 0 file kode aplikasi diubah; `release.yml` TIDAK diubah
+
+### Verified
+- Laporan CI run13 (Batch77): build debug/release PASS (3 APK per ABI valid), lint error=0 warning=0, guard PASS 8/8
+
 ## [v2_Batch77] - 2026-12-20
 ### Changed
 - `android-ci.yml`: action dinaikkan ke versi Node 24 untuk menghapus 8 annotation warning (run12): checkout v4->v5, setup-java v4->v5, setup-gradle v4->v5, upload-artifact v4->v6, download-artifact v4->v7. Input (`cache-read-only`, `pattern`, `merge-multiple`, `overwrite`) tidak diubah

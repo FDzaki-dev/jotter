@@ -6,8 +6,8 @@
 > Prioritas sumber: source terbaru > file ini > README > CHANGELOG. Status fitur per-item → `docs/MAIN_GOALS.md`.
 
 ## [RESUME POINT]
-- FEAT/BUG: v2_Batch77 (bersihkan 8 annotation warning GitHub Actions di run12: "Node.js 20 is deprecated" + "setup-java v4 is deprecated"; `android-ci.yml` saja: checkout v4→v5, setup-java v4→v5, setup-gradle v4→v5, upload-artifact v4→v6, download-artifact v4→v7; input/logika TIDAK diubah) → STATUS: NOT_VERIFIED sampai run CI berikutnya (cek: annotation tinggal 0, build/lint/guard tetap PASS; risiko: setup-gradle v5 belum terbukti Node 24 — bila annotation masih menyebut gradle, naik ke v6 [wajib terima Gradle Terms of Use untuk caching]). `release.yml` (Protected) TIDAK diubah → masih memakai action v4 dan akan tetap memunculkan warning yang sama; ubah hanya bila user minta. Batch75 TERVERIFIKASI build (run12: PASS, lint 0, guard 8/8). WAJIB device (belum ada konfirmasi Batch70–75): update di atas versi lama → PIN lama tetap valid, sidik jari OK. Migrasi dari `EncryptedSharedPreferences` = pekerjaan terpisah, RISIKO tinggi.
-- NEXT (belum dipilih user — AI DILARANG mengasumsikan): (a) jalankan `workflow_dispatch` "Android CI Gate" sekali (isi cache); (a3) user verifikasi Batch61/70–75 di device; (b) putuskan UX "Pin ke status bar" → Slice 2/3 + 3/3; (c) instruksi lain.
+- FEAT/BUG: v2_Batch78 (docs-only: `docs/PLANNING.md` = rencana bertahap Fase 0–5 + `FILE_MANIFEST.txt` disinkronkan) → STATUS: Batch77 TERVERIFIKASI build (run13: PASS, lint 0, guard 8/8). Annotation GitHub (Node 20/setup-java v4) NOT_VERIFIED — user cek halaman run13 (rencana 0a); `release.yml` (Protected) belum diubah, masih action v4. Batch75 terverifikasi (run12). WAJIB device (belum ada konfirmasi Batch70–77): update di atas versi lama → PIN lama valid, sidik jari OK, NavHost tanpa ghosting. Migrasi dari `EncryptedSharedPreferences` = terpisah, RISIKO tinggi.
+- NEXT (belum dipilih user — AI DILARANG mengasumsikan; rincian & usulan urutan → `docs/PLANNING.md`): (0) verifikasi annotation run13 + device; (1a) usulan: BootReceiver reschedule reminder; (2a–2f) dependensi lanjutan; (3a) targetSdk 36; (4a) Pin status bar Slice 2/3+3/3 (butuh keputusan UX); (5) `release.yml` ke action Node 24 (butuh izin).
 - TAHAPAN BERIKUTNYA (usulan, satu tahap per batch, verifikasi via run CI): (1) SELESAI Batch68; (2) VERIFIED Batch69; (3a–3c) VERIFIED Batch70–72; (4a) VERIFIED Batch73; (4b) VERIFIED Batch74–75 (run11–12); (3d) navigation-compose 2.8.5 → 2.9.x — RISIKO invarian NavHost transisi None/None (bagian 3 poin 3), WAJIB cek visual device (ghosting); (3e) Compose BOM bila diperlukan; (5) targetSdk 36 (perilaku runtime berubah, WAJIB verifikasi device). OkHttp 5.x (mayor) ditunda; fragment pin tetap.
 
 ## 1. ATURAN PERMANEN
@@ -21,7 +21,7 @@
 
 ## 1b. TATA LETAK REPO (v2_Batch63)
 - Root hanya: `README.md`, `CHANGELOG.md`, `PROJECT_STATE.md` (WAJIB di root — script DAILY_UPDATE), `.editorconfig`, file Gradle, `app/`, `docs/`, `.github/`.
-- `docs/MAIN_GOALS.md` (status fitur), `docs/FILE_MANIFEST.txt` (daftar file, regenerasi tiap batch yang menambah/menghapus file), `docs/archive/` (read-only: PROJECT_STATE lama v2 & Flutter, `AUDIT_ISSUES.md`).
+- `docs/MAIN_GOALS.md` (status fitur), `docs/PLANNING.md` (rencana bertahap, usulan — bukan keputusan), `docs/FILE_MANIFEST.txt` (daftar file, regenerasi tiap batch yang menambah/menghapus file), `docs/archive/` (read-only: PROJECT_STATE lama v2 & Flutter, `AUDIT_ISSUES.md`).
 - `.github/`: `workflows/release.yml` (Protected), `workflows/android-ci.yml` + `scripts/*.sh` (gerbang CI, Batch64), `ISSUE_TEMPLATE/{bug_report,feature_request}.md`, `pull_request_template.md`.
 - DAILY_UPDATE dijalankan dengan `git rm --cached` untuk `key.properties`/`release.keystore` sebelum `git add -A` (jaga-jaga bila pernah ter-track).
 
@@ -84,6 +84,7 @@
 - Signature APK Kotlin awal ≠ APK Flutter lama (Batch6): biaya migrasi sekali, ditutup; sinyal bahaya = update Kotlin→Kotlin minta uninstall.
 
 ## 7. RIWAYAT TERBARU (ringkas; detail penuh di arsip)
+- **v2_Batch78** (2026-12-20): docs-only: `docs/PLANNING.md` baru, `FILE_MANIFEST.txt` disinkronkan (tambah `app/lint.xml`, `ic_launcher_monochrome.xml`, `data_extraction_rules.xml`, `PLANNING.md`). Run13 memverifikasi Batch77 (PASS). 0 file kode.
 - **v2_Batch77** (2026-12-20): `android-ci.yml` (Protected; alasan: 8 annotation deprecation Node 20/setup-java v4 dari run12): checkout@v5, setup-java@v5, setup-gradle@v5, upload-artifact@v6, download-artifact@v7. 0 file kode aplikasi.
 - **v2_Batch76** (2026-12-20): docs-only. Run12 memverifikasi Batch75 (PASS, lint 0, guard 8/8, tanpa warning kompilasi). 0 file kode.
 - **v2_Batch75** (2026-12-20): `@file:Suppress("DEPRECATION")` di `AuthManager.kt` (10 warning security-crypto 1.1.0). Run11 memverifikasi build Batch74.

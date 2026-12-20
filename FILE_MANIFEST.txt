@@ -42,6 +42,8 @@ app/src/main/res/values/colors.xml
 app/src/main/res/values/themes.xml
 app/src/main/res/xml/file_paths.xml
 build.gradle.kts
+docs/archive/PROJECT_STATE_v1_Flutter.md
+docs/archive/PROJECT_STATE_v2_Batch1-61.md
 gradle.properties
 key.properties
 release.keystore

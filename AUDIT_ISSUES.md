@@ -28,4 +28,4 @@ Constraint asli: surgical micro-fix only, dilarang refactor besar. Carry-over ko
 - **P1 (UX)** — 6/6 closed: action feedback toast/snackbar, konfirmasi permanent-delete, empty states, discoverability color-picker & swipe, checklist add/remove feedback.
 - **P2 (Polish)** — 4/4 closed: typography hierarchy, spacing/proportion NoteCard, color/border treatment, footer Settings bersih dari info developer-facing.
 
-Detail implementasi tiap item: lihat entri `v2_Batch20` s/d `v2_Batch27` di `PROJECT_STATE.md`.
+Detail implementasi tiap item: lihat entri `v2_Batch20` s/d `v2_Batch27` di `docs/archive/PROJECT_STATE_v2_Batch1-61.md` (dipindah v2_Batch62).

@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [v2_Batch62] - 2026-12-20
+### Changed
+- Dokumentasi: `PROJECT_STATE.md` direstrukturisasi (880 baris/212 KB -> ringkas): aturan permanen, arsitektur & stack terverifikasi dari source, invarian desain, spec fitur Pin status bar, pending queue aktif, indeks batch
+- Riwayat lengkap v2_Batch1-61 dan Flutter v1 dipindah verbatim ke `docs/archive/` (PROJECT_STATE_v2_Batch1-61.md, PROJECT_STATE_v1_Flutter.md)
+- `AUDIT_ISSUES.md`: pointer detail batch diarahkan ke arsip; `FILE_MANIFEST.txt`: tambah entri docs/archive
+- 0 file kode diubah
+
 ## [v2_Batch61] - 2026-09-18
 ### Fixed
 - Ikon mode tampilan "Petak" dan "Petak Besar" (di menu Tampilan) kini sesuai - sebelumnya ikonnya tertukar antara keduanya

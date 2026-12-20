@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [v2_Batch71] - 2026-12-20
+### Changed
+- Tahap 3b pembaruan dependensi bertahap: work-runtime-ktx 2.10.0 -> 2.11.0 (belum dipakai di kode), okio 3.9.0 -> 3.16.0 (streaming download updater)
+- Sengaja ditunda: navigation-compose (risiko ghosting transisi, perlu device) dan Room (perlu uji migrasi di device)
+- 0 file kode aplikasi diubah; `release.yml` TIDAK diubah
+
+### Verified
+- Laporan CI run7 (Batch70): build debug/release PASS, lint warning=0, guard PASS 8/8
+
 ## [v2_Batch70] - 2026-12-20
 ### Changed
 - Tahap 3a pembaruan dependensi bertahap: core-ktx 1.15.0 -> 1.17.0, lifecycle-runtime-ktx & lifecycle-viewmodel-compose 2.8.7 -> 2.9.4, activity-compose 1.9.3 -> 1.11.0 (pin `androidx.fragment` 1.9.2, Room, Compose BOM, navigation tidak disentuh)

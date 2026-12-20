@@ -114,9 +114,12 @@ class AuthManager(context: Context) {
         prompt.authenticate(info)
     }
 
+    // Satu instance dipakai ulang (SpotBugs DMI_RANDOM_USED_ONLY_ONCE: jangan buat generator baru tiap panggilan).
+    private val secureRandom = SecureRandom()
+
     private fun generateSalt(): String {
         val bytes = ByteArray(16)
-        SecureRandom().nextBytes(bytes)
+        secureRandom.nextBytes(bytes)
         return android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
     }
 

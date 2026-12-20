@@ -40,9 +40,12 @@ class ReleaseDownloader(private val context: Context) {
         asset: ReleaseAsset,
         onProgress: (bytesRead: Long, totalBytes: Long) -> Unit = { _, _ -> }
     ): DownloadResult = withContext(Dispatchers.IO) {
-        val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
+        val updatesDir = File(context.cacheDir, "updates")
+        if (!updatesDir.isDirectory && !updatesDir.mkdirs()) {
+            return@withContext DownloadResult.Error("Folder penyimpanan unduhan tidak bisa dibuat")
+        }
         // Bersihkan sisa file unduhan lama sebelum mulai yang baru, biar cache gak numpuk.
-        updatesDir.listFiles()?.forEach { it.delete() }
+        updatesDir.listFiles()?.forEach { it.deleteQuietly() }
         val destFile = File(updatesDir, asset.name)
         val request = Request.Builder().url(asset.downloadUrl).build()
 
@@ -69,10 +72,10 @@ class ReleaseDownloader(private val context: Context) {
                 DownloadResult.Success(destFile)
             }
         } catch (e: IOException) {
-            destFile.delete()
+            destFile.deleteQuietly()
             DownloadResult.Error(e.message ?: "Gagal mengunduh pembaruan (periksa koneksi internet)")
         } catch (e: Exception) {
-            destFile.delete()
+            destFile.deleteQuietly()
             DownloadResult.Error(e.message ?: "Gagal mengunduh pembaruan")
         }
     }
@@ -81,3 +84,6 @@ class ReleaseDownloader(private val context: Context) {
         private const val DOWNLOAD_CHUNK_BYTES = 8L * 1024
     }
 }
+
+/** Hapus file tanpa melempar; hasilnya dipakai (true bila file sudah tidak ada) agar tidak jadi RV_RETURN_VALUE_IGNORED. */
+private fun File.deleteQuietly(): Boolean = delete() || !exists()

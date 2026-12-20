@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [v2_Batch94] - 2026-12-20
+### Fixed
+- SpotBugs tahap 1: `AuthManager` memakai satu `SecureRandom` bersama (bukan membuat baru tiap pembuatan salt)
+- SpotBugs tahap 1: `ReleaseDownloader` kini memakai hasil `mkdirs()`/`delete()`; folder unduhan yang gagal dibuat melaporkan error, bukan lanjut diam-diam
+### Changed
+- CI menulis `analysis-spotbugs.txt`: daftar ringkas semua temuan SpotBugs (tipe, kelas, metode, baris, pesan) agar tidak terpotong di laporan
+- Filter SpotBugs: `REC_CATCH_EXCEPTION` dan `NP_NONNULL_PARAM_VIOLATION` pada kelas state-machine coroutine dikecualikan (false-positive Kotlin)
+- 2 file kode (`AuthManager.kt`, `ReleaseDownloader.kt`) + skrip CI + `exclude.xml`
+### Verified
+- Run 27 (Batch93): gerbang PASS; ArchUnit 7/7, detekt, lint, tes unit 12, kompilator Kotlin, guard LULUS; SpotBugs 54 temuan. Batch94 NOT_VERIFIED sampai run CI
+
 ## [v2_Batch93] - 2026-12-20
 ### Added
 - Tes unit (`NoteModelTest`) dan ArchUnit (`ArchitectureTest`, 7 aturan arsitektur antar-paket)

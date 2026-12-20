@@ -165,6 +165,25 @@ run_spotbugs() {
     ci_write_status analysis spotbugs NOT_VERIFIED "$START" "laporan SpotBugs tidak ada (exit ${rc})"; return 0
   fi
   n="$(grep -c '<BugInstance' "$xml")"
+  # Daftar ringkas SEMUA temuan (tipe | kelas.metode | file:baris | pesan) — XML mentah terpotong di laporan.
+  python3 - "$xml" > "$PARTS_DIR/analysis-spotbugs.txt" 2>/dev/null <<'PY'
+import sys, xml.etree.ElementTree as ET
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+    rows = []
+    for b in root.iter("BugInstance"):
+        c, m, s, lm = b.find("Class"), b.find("Method"), b.find("SourceLine"), b.find("LongMessage")
+        cls = (c.get("classname") if c is not None else "?").replace("com.jotter.notes.", "")
+        meth = m.get("name") if m is not None else "-"
+        src = "%s:%s" % (s.get("sourcefile", "?"), s.get("start", "?")) if s is not None else "?"
+        rows.append((int(b.get("priority", "9")), b.get("type"), cls, meth, src, (lm.text or "") if lm is not None else ""))
+    rows.sort()
+    print("SPOTBUGS TEMUAN: %d (P1=tinggi, P2=sedang)" % len(rows))
+    for p, t, cls, meth, src, msg in rows:
+        print("P%d | %s | %s.%s | %s | %s" % (p, t, cls, meth, src, msg))
+except Exception as e:
+    print("gagal membaca XML SpotBugs: %s" % e)
+PY
   if [ "${n:-0}" -eq 0 ]; then ci_write_status analysis spotbugs PASS "$START" "0 temuan"
   else ci_write_status analysis spotbugs FAIL "$START" "${n} temuan; lihat analysis-spotbugs.xml"; fi
 }

@@ -10,6 +10,10 @@
   <Match><Bug pattern="RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE"/></Match>
   <Match><Bug pattern="RCN_REDUNDANT_NULLCHECK_WOULD_HAVE_BEEN_A_NPE"/></Match>
   <Match><Bug pattern="NP_PARAMETER_MUST_BE_NONNULL_BUT_MARKED_AS_NULLABLE"/></Match>
+  <!-- Kotlin tidak punya checked exception: catch (e: Exception) adalah idiom normal -->
+  <Match><Bug pattern="REC_CATCH_EXCEPTION"/></Match>
+  <!-- State machine coroutine (ContinuationImpl, mis. Foo$bar$1): parameter null disuntikkan kompiler -->
+  <Match><Bug pattern="NP_NONNULL_PARAM_VIOLATION"/><Class name="~.*\$[A-Za-z0-9_]+\$[0-9]+"/></Match>
   <!-- Data class/lambda Kotlin mengekspos state mutable by design -->
   <Match><Bug pattern="EI_EXPOSE_REP"/></Match>
   <Match><Bug pattern="EI_EXPOSE_REP2"/></Match>

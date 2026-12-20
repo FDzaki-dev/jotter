@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [v2_Batch85] - 2026-12-20
+### Added
+- Pin catatan ke status bar (Slice 2/3 + trigger editor): ikon pin di editor menyematkan catatan sebagai notifikasi ongoing (channel baru `jotter_pinned`, tanpa suara) dengan aksi "Lepas Pin"; catatan terkunci menampilkan teks generik; checklist tampil sebagai daftar ☐/☑
+- `PinnedNotificationManager` + `UnpinActionReceiver` (receiver baru di Manifest, tanpa permission baru)
+- Notifikasi pin yang hilang (digeser user) diposting ulang saat app dibuka
+### Changed
+- `NotesViewModel`: `saveNote` menyinkronkan notifikasi pin; arsip/sampah/hapus permanen melepas pin; `setPinned(id, value)` disiapkan untuk long-press
+- 4 file kode berubah (1 baru + Manifest Protected + ViewModel + editor); DAO, DB, `MainActivity`, `MainApplication`, `release.yml` TIDAK diubah
+
+### Verified
+- Laporan CI run18 (Batch84): build debug/release PASS, lint error=0 warning=0, guard PASS 8/8 (lifecycle 2.10.0 terverifikasi build)
+- Keputusan user: upgrade dependensi tanpa pengaruh signifikan dilewati (core-ktx 1.18+, lifecycle 2.11.x, navigation-compose 2.10.x, OkHttp 5.x, Compose BOM, targetSdk 36)
+- Batch85 NOT_VERIFIED: perlu run CI + tes device
+
 ## [v2_Batch84] - 2026-12-20
 ### Changed
 - Tahap 2d pembaruan dependensi bertahap (dipersempit): androidx.lifecycle:lifecycle-runtime-ktx & lifecycle-viewmodel-compose 2.9.4 -> 2.10.0 (API yang berganti nama di 2.10 tidak dipakai di source)

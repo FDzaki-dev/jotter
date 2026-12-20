@@ -9,6 +9,7 @@ import com.jotter.notes.data.AppDatabase
 import com.jotter.notes.data.Note
 import com.jotter.notes.data.NoteRepository
 import com.jotter.notes.data.SortMode
+import com.jotter.notes.notification.PinnedNotificationManager
 import com.jotter.notes.notification.ReminderScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -61,6 +62,14 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
     val reminderNotes: StateFlow<List<Note>> = repo.observeWithReminders()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    init {
+        // Pin status bar: posting ulang notifikasi pin yang hilang (digeser user / belum ada setelah
+        // boot). Idempoten — hanya yang belum tampil; gagal apapun tidak boleh mengganggu app.
+        viewModelScope.launch {
+            runCatching { PinnedNotificationManager.restoreMissing(application) }
+        }
+    }
+
     fun setSortMode(mode: SortMode) { sortMode.value = mode }
     fun setViewMode(mode: ViewMode) {
         viewMode.value = mode
@@ -74,19 +83,32 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
             val ctx = getApplication<Application>()
             if (note.reminderAt != null) ReminderScheduler.schedule(ctx, note)
             else ReminderScheduler.cancel(ctx, note.id)
+            // Sinkronkan notifikasi pin dengan state note yang baru disimpan (judul/isi/kunci/pin).
+            if (note.isPinned) PinnedNotificationManager.post(ctx, note)
+            else PinnedNotificationManager.cancel(ctx, note.id)
         }
     }
 
-    fun archiveNote(id: String) = viewModelScope.launch { repo.archive(id) }
+    /** Sematkan/lepas note ke status bar: update flag DB + notifikasi. Return false = notifikasi tidak bisa tampil. */
+    suspend fun setPinned(id: String, value: Boolean): Boolean =
+        PinnedNotificationManager.setPinned(getApplication(), id, value)
+
+    // Arsip/sampah/hapus permanen = melepas pin (flag + notifikasi); Urungkan TIDAK menyematkan ulang.
+    fun archiveNote(id: String) = viewModelScope.launch {
+        repo.archive(id)
+        PinnedNotificationManager.setPinned(getApplication(), id, false)
+    }
     fun unarchiveNote(id: String) = viewModelScope.launch { repo.unarchive(id) }
     fun trashNote(id: String) = viewModelScope.launch {
         repo.trash(id)
         ReminderScheduler.cancel(getApplication(), id)
+        PinnedNotificationManager.setPinned(getApplication(), id, false)
     }
     fun restoreNote(id: String) = viewModelScope.launch { repo.restore(id) }
     fun permanentDelete(id: String) = viewModelScope.launch {
         repo.permanentDelete(id)
         ReminderScheduler.cancel(getApplication(), id)
+        PinnedNotificationManager.cancel(getApplication(), id)
     }
     fun setLocked(id: String, value: Boolean) = viewModelScope.launch { repo.setLocked(id, value) }
     suspend fun getById(id: String): Note? = repo.getById(id)

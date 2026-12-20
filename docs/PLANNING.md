@@ -35,7 +35,7 @@ core-ktx ≥ 1.18 (compileSdk 36.1) dan lifecycle 2.11.x (Compose compileSdk 37,
 - **3b. Baseline Profile + R8 check** (pedoman RELEASE): tambah hanya bila user minta (menyentuh struktur modul).
 
 ## Fase 4 — Fitur (MENUNGGU KEPUTUSAN USER)
-- **4a. Pin ke status bar Slice 2/3 + 3/3** — blocker: UX trigger (long-press vs ikon eksplisit) + perilaku note terkunci (notifikasi generik). Butuh: channel `jotter_pinned`, `PinnedNotificationManager`, `UnpinActionReceiver` (daftar di Manifest — Protected), re-post saat boot (bisa digabung dengan 1a).
+- **4a. Pin ke status bar Slice 2/3 + 3/3** — keputusan user: long-press DAN ikon; note terkunci = generik. Batch85: Slice 2/3 + ikon editor (NOT_VERIFIED); sisa long-press kartu + re-post saat boot. Rancangan awal: channel `jotter_pinned`, `PinnedNotificationManager`, `UnpinActionReceiver` (daftar di Manifest — Protected), re-post saat boot (bisa digabung dengan 1a).
 - **4b. Kandidat riset** (bukan goal sampai diminta): label/tag, backup note terkunci terenkripsi, readability `Color.Gray` (Arsip/Sampah/Kalender), transisi slide, lisensi (LICENSE), screenshot README.
 - **4c. Migrasi `EncryptedSharedPreferences` (deprecated)**: RISIKO TINGGI (PIN lama hilang tanpa migrasi data). Hanya bila user minta; butuh desain migrasi + tes device.
 

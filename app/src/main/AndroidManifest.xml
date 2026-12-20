@@ -33,6 +33,7 @@
         </activity>
 
         <receiver android:name=".notification.ReminderReceiver" android:exported="false"/>
+        <receiver android:name=".notification.UnpinActionReceiver" android:exported="false"/>
         <receiver android:name=".notification.BootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>

@@ -28,6 +28,7 @@ app/src/main/java/com/jotter/notes/data/Note.kt
 app/src/main/java/com/jotter/notes/data/NoteDao.kt
 app/src/main/java/com/jotter/notes/data/NoteRepository.kt
 app/src/main/java/com/jotter/notes/notification/BootReceiver.kt
+app/src/main/java/com/jotter/notes/notification/PinnedNotificationManager.kt
 app/src/main/java/com/jotter/notes/notification/ReminderReceiver.kt
 app/src/main/java/com/jotter/notes/notification/ReminderScheduler.kt
 app/src/main/java/com/jotter/notes/ui/components/NoteCard.kt

@@ -14,12 +14,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -30,6 +32,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jotter.notes.data.ChecklistItem
 import com.jotter.notes.data.Note
 import com.jotter.notes.data.NoteType
+import com.jotter.notes.notification.PinnedNotificationManager
 import com.jotter.notes.ui.theme.NoteColors
 import com.jotter.notes.ui.theme.OpaqueSurfaceContainer
 import com.jotter.notes.ui.theme.noteColorFor
@@ -49,6 +52,7 @@ fun NoteEditorScreen(
     onBack: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var note by remember { mutableStateOf(Note()) }
     var originalNote by remember { mutableStateOf<Note?>(if (noteId == null) note else null) }
     var isNew by remember { mutableStateOf(noteId == null) }
@@ -117,6 +121,28 @@ fun NoteEditorScreen(
                     }
                     IconButton(onClick = { showReminderPicker = true }) {
                         Icon(if (note.reminderAt != null) Icons.Default.NotificationsActive else Icons.Default.NotificationsNone, "Pengingat")
+                    }
+                    IconButton(onClick = {
+                        // Pin status bar: sama seperti Kunci/Pengingat — berlaku setelah catatan disimpan
+                        // (saveNote memposting/membatalkan notifikasi sesuai note.isPinned).
+                        val newPinned = !note.isPinned
+                        note = note.copy(isPinned = newPinned)
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                message = when {
+                                    !newPinned -> "Pin dilepas — berlaku setelah catatan disimpan"
+                                    !PinnedNotificationManager.canNotify(context) ->
+                                        "Pin diatur, tetapi notifikasi Jotter dimatikan — aktifkan di pengaturan sistem"
+                                    else -> "Pin ke status bar diatur — aktif setelah catatan disimpan"
+                                },
+                                duration = SnackbarDuration.Short
+                            )
+                        }
+                    }) {
+                        Icon(
+                            if (note.isPinned) Icons.Default.PushPin else Icons.Outlined.PushPin,
+                            if (note.isPinned) "Lepas pin status bar" else "Sematkan ke status bar"
+                        )
                     }
                     IconButton(onClick = {
                         val newLocked = !note.isLocked

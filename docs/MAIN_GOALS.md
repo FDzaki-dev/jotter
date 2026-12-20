@@ -22,6 +22,7 @@ Legenda: ✅ Terverifikasi di HP | 🔧 Diperbaiki/ditulis ulang, belum dikonfir
 | Checklist tuntas (visual gray+strikethrough) | 🔧 | Ditambah Batch54, dikonfirmasi tetap berlaku di mode grid juga (Batch55, sesuai video referensi ke-2) — belum dites device |
 | In-app updater (cek/unduh/pasang) | ❓ | Kode lengkap end-to-end (infra Batch8 → logic Batch9 → UI Batch10), belum pernah dites di HP. Beda dgn "Lihat Rilis di GitHub" (shortcut browser, Batch28) — itu bukan alur auto-update-nya sendiri |
 | Backup & Restore data | 🔧 | Siklus real device intensif Batch39-46: auto-detect restore (MediaStore) terbukti gak reliable di device user (OEM/XOS quirk, dikonfirmasi via tes terkontrol backup→hapus data→restore Batch44) → fallback SAF manual dibangun (Batch42) tapi sempat crash (fix Batch43) → dialog konfirmasi ditambah semua aksi backup/restore (Batch46). Backup Data (tulis) sendiri belum ada laporan gagal |
+| **Widget layar utama** | 🔧 | v2_Batch99: `NoteWidgetProvider` (RemoteViews) — daftar catatan terbaru + tombol catatan/checklist baru; kode selesai, build CI + device belum diverifikasi — lihat `PROJECT_STATE.md` [RESUME POINT] |
 | **Pin catatan ke status bar** | 🔧 | Slice 1/3 (data layer) selesai v2_Batch36. Semua slice selesai kode (v2_Batch85–86: notifikasi, ikon editor, long-press kartu, re-post saat boot); build run19 PASS untuk Batch85, Batch86 + device belum diverifikasi — lihat `PROJECT_STATE.md` bagian 4 |
 | Tema gradasi (Aurora/Senja/Samudra + AMOLED) | 🔧 | Baru dibangun Batch51 (arsitektur root-level, 0 screen individual disentuh) — belum ada konfirmasi device |
 
@@ -49,7 +50,7 @@ ColorNote = acuan desain awal Jotter (warna kategori, checklist, kalender+remind
 - **Text note + checklist tanpa batas** → Jotter ✅ ada
 - **Kalender + reminder waktu, reminder harian, pin ke status bar** → Jotter ✅ kalender+reminder waktu ada; **pin ke status bar** kini 🔧 sedang dikerjakan (lihat tabel CORE FEATURES di atas — dipromosikan dari referensi jadi goal resmi mulai v2_Batch36)
 - **Master Password + cloud backup/sync** → Jotter ✅ PIN/biometric ada; **cloud backup SENGAJA TIDAK ADA** (app 100% offline by design, lihat README)
-- **Sticky widget, auto-link teks, aplikasi ringan** → widget home-screen & auto-link **belum jadi goal**; ringan sudah otomatis dari native Kotlin
+- **Sticky widget, auto-link teks, aplikasi ringan** → widget home-screen kini 🔧 (Batch99); auto-link **belum jadi goal**; ringan sudah otomatis dari native Kotlin
 
 ### vs Google Keep (tabel riset — BUKAN backlog otomatis)
 | Fitur | ColorNote | Google Keep | Status di Jotter |

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v2_Batch99 (A2): warna widget layar utama. Gelap tetap, selaras JotterSurface/JotterSecondaryLabel di Color.kt. -->
+<resources>
+    <color name="widget_bg">#FF1C1C1E</color>
+    <color name="widget_chip">#FF2C2C2E</color>
+    <color name="widget_text">#FFFFFFFF</color>
+    <color name="widget_text_secondary">#FFAEAEB2</color>
+    <color name="widget_accent">#FF0A84FF</color>
+</resources>

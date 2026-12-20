@@ -24,28 +24,37 @@ import kotlinx.coroutines.launch
 sealed interface LaunchAction {
     data class NewNote(val checklist: Boolean) : LaunchAction
     data class Share(val title: String, val text: String) : LaunchAction
+    // v2_Batch99: ketuk baris widget / notifikasi pin / notifikasi reminder → buka editor catatan itu.
+    data class OpenNote(val noteId: String) : LaunchAction
 }
 
 object LaunchActions {
     const val ACTION_NEW_NOTE = "com.jotter.notes.action.NEW_NOTE"
     const val ACTION_NEW_CHECKLIST = "com.jotter.notes.action.NEW_CHECKLIST"
+    // Nama extra sama dengan yang sudah dikirim PinnedNotificationManager & ReminderReceiver (sebelumnya tak pernah dibaca).
+    const val EXTRA_OPEN_NOTE_ID = "openNoteId"
     private const val MAX_SHARED_CHARS = 200_000
 
     val pending = MutableStateFlow<LaunchAction?>(null)
 
-    fun from(intent: Intent?): LaunchAction? = if (intent == null) null else when (intent.action) {
-        ACTION_NEW_NOTE -> LaunchAction.NewNote(checklist = false)
-        ACTION_NEW_CHECKLIST -> LaunchAction.NewNote(checklist = true)
-        Intent.ACTION_SEND -> {
-            val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim().orEmpty()
-            if (intent.type?.startsWith("text/") == true && text.isNotEmpty()) {
-                LaunchAction.Share(
-                    title = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim().orEmpty(),
-                    text = text.take(MAX_SHARED_CHARS)
-                )
-            } else null
+    fun from(intent: Intent?): LaunchAction? {
+        if (intent == null) return null
+        val openId = intent.getStringExtra(EXTRA_OPEN_NOTE_ID)
+        if (!openId.isNullOrEmpty()) return LaunchAction.OpenNote(openId)
+        return when (intent.action) {
+            ACTION_NEW_NOTE -> LaunchAction.NewNote(checklist = false)
+            ACTION_NEW_CHECKLIST -> LaunchAction.NewNote(checklist = true)
+            Intent.ACTION_SEND -> {
+                val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim().orEmpty()
+                if (intent.type?.startsWith("text/") == true && text.isNotEmpty()) {
+                    LaunchAction.Share(
+                        title = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim().orEmpty(),
+                        text = text.take(MAX_SHARED_CHARS)
+                    )
+                } else null
+            }
+            else -> null
         }
-        else -> null
     }
 }
 

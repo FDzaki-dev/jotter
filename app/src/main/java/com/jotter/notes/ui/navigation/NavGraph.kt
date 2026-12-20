@@ -245,6 +245,11 @@ fun JotterNavGraph() {
                 AppDatabase.getInstance(context).noteDao().upsert(note)
                 rootNavController.navigate("editor/${note.id}")
             }
+            // Hanya buka bila catatan masih ada (bisa sudah dihapus permanen sejak widget/notifikasi dibuat).
+            is LaunchAction.OpenNote -> {
+                val exists = AppDatabase.getInstance(context).noteDao().getById(action.noteId) != null
+                if (exists) rootNavController.navigate("editor/${action.noteId}")
+            }
         }
     }
 

@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## [v2_Batch100] - 2026-12-21
+### Fixed
+- Widget: jumlah baris kini memperhitungkan ukuran font sistem (`fontScale`) sehingga baris terbawah tidak terpotong; header tidak lagi tinggi tetap
+- Widget dihitung ulang saat ukuran font / ukuran tampilan / orientasi berubah (`MainApplication.onConfigurationChanged`)
+### Verified
+- Batch99 NOT_VERIFIED; Batch100 NOT_VERIFIED sampai run CI
+
+## [v2_Batch99] - 2026-12-21
+### Added
+- Widget layar utama (retensi A2): daftar 1–5 catatan terbaru (mengikuti tinggi widget) + tombol "+ Catatan" dan "Checklist"; catatan terkunci tampil generik; menyegar otomatis saat catatan berubah
+- Ketuk notifikasi pin / reminder / baris widget kini membuka catatan terkait (sebelumnya extra `openNoteId` dikirim tetapi tidak pernah dibaca, hanya membuka app)
+### Changed
+- `AndroidManifest.xml` (receiver widget), `MainActivity.kt` (`LaunchAction.OpenNote`), `MainApplication.kt` (pengamat refresh widget), `NavGraph.kt` (cabang OpenNote); `FILE_MANIFEST.txt` diregenerasi
+- Tanpa dependensi baru (RemoteViews/AppWidgetProvider); DB/Note/Dao tidak diubah
+### Verified
+- Run 32 (Batch97): semua LULUS, SpotBugs 0 temuan, build debug/release, ArchUnit 7/7, detekt 0 baru, lint 0/0, tes unit 12, guard 8/8. Batch99 NOT_VERIFIED sampai run CI. (Batch98 docs-only dibatalkan; isinya digabung di sini)
+
 ## [v2_Batch97] - 2026-12-21
 ### Changed
 - SpotBugs tahap 4: 81 temuan (run 31) dipetakan ke 3 pola hasil generator Kotlin/Compose dan difilter di `exclude.xml` dengan alasan per entri: `BC_VACUOUS_INSTANCEOF` (cek Applier Compose), `NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE` (codegen `remember` / hasil suspend call), `EI_EXPOSE_STATIC_REP2` (singleton Room)

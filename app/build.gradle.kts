@@ -1,5 +1,6 @@
 import java.util.Properties
 import java.io.FileInputStream
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
@@ -16,7 +17,7 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.jotter.notes"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.jotter.notes"
@@ -35,10 +36,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
         isCoreLibraryDesugaringEnabled = true
-    }
-
-    kotlinOptions {
-        jvmTarget = "17"
     }
 
     buildFeatures {
@@ -76,6 +73,14 @@ android {
 
     packaging {
         resources.excludes.add("META-INF/*")
+        // libandroidx.graphics.path.so tidak bisa di-strip AGP (dipaketkan apa adanya); keep eksplisit menghentikan warning "Unable to strip".
+        jniLibs.keepDebugSymbols.add("**/libandroidx.graphics.path.so")
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 

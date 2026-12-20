@@ -6,8 +6,9 @@
 > Prioritas sumber: source terbaru > file ini > README > CHANGELOG. Status fitur per-item → `docs/MAIN_GOALS.md`.
 
 ## [RESUME POINT]
-- FEAT/BUG: v2_Batch67 (hapus SEMUA warning: 32 lint + 5 Kotlin deprecation; 4 dialog/sheet jadi opaque; guard baseline 0) → STATUS: kode DONE, NOT_VERIFIED (belum dibuild; verifikasi lewat run CI berikutnya, lalu device untuk ikon tema/dialog). Sebelumnya v2_Batch66 (artifact gerbang TEPAT 1: PASS `Jotter_laporan-untuk-claude_run<N>`, gagal `LogFail_Jotter_debug_run<N>`; fix cek minSdk) dan v2_Batch65.
+- FEAT/BUG: v2_Batch68 (tahap 1 sisa warning laporan CI run4: `jvmTarget` → `kotlin { compilerOptions }`, `keepDebugSymbols` libandroidx.graphics.path.so, compileSdk 36; targetSdk TETAP 35) → STATUS: kode DONE, NOT_VERIFIED sampai run CI berikutnya. Run4 (Batch67): lint error=0 warning=0, guard dialog opaque=0, build debug/release PASS. Sisa warning yang BUKAN dari kode proyek: Gradle `Retrieving attribute with a null key` (stacktrace AGP 8.11.1 `ArtifactUtils.isAndroidProjectDependency`, task lint model; upstream AGP — kandidat hilang saat bump AGP). Sebelumnya v2_Batch67 (hapus 32 lint + 5 deprecation, 4 dialog opaque), v2_Batch66, v2_Batch65.
 - NEXT (belum dipilih user — AI DILARANG mengasumsikan): (a) jalankan `workflow_dispatch` "Android CI Gate" sekali (isi cache + buktikan gerbang), kirim laporan/log bila FAIL; (a2) SELESAI Batch67 (4 dialog/sheet opaque);(a3) user verifikasi Batch61 di device lalu tentukan task baru; (b) putuskan UX "Pin ke status bar" (long-press vs ikon eksplisit) → baru kerjakan Slice 2/3 + 3/3; (c) instruksi lain.
+- TAHAPAN BERIKUTNYA (usulan, satu tahap per batch, verifikasi via run CI): (2) bump AGP 8.11.1 → 8.12/8.13 (Gradle 8.14 kompatibel) untuk menghilangkan warning null-key bila terbukti di laporan; (3) dependensi androidx bertahap (core-ktx/lifecycle/activity/navigation/work/Room; Compose BOM bila diperlukan) dengan `app/lint.xml` GradleDependency tetap informational sampai selesai; (4) security-crypto/biometric stable (cek deprecation); (5) targetSdk 36 (perilaku runtime berubah, WAJIB verifikasi device).
 
 ## 1. ATURAN PERMANEN
 - `jotter` (kecil) = folder lokal / repo GitHub / package (`com.jotter.notes`). `Jotter` (kapital) = branding / nama ZIP: `Jotter_v2_BatchN.zip`. Jangan ditukar (Termux case-sensitive).
@@ -33,7 +34,7 @@
 - Tervalidasi lokal (sandbox): `actionlint` bersih, `bash -n` semua script, dry-run guard pada source asli (PASS) + kasus negatif, build/summary dengan Gradle & aapt2 tiruan (PASS/FAIL/NOT_VERIFIED). Belum dijalankan di runner GitHub: nama task Gradle, path output APK/mapping, dan `lintDebug` belum terbukti sampai run pertama.
 
 ## 2. ARSITEKTUR & STACK (terverifikasi dari source, sesi Batch62)
-- Package/appId `com.jotter.notes`; minSdk 31, compileSdk/targetSdk 35; JDK 17 (CI temurin 17).
+- Package/appId `com.jotter.notes`; minSdk 31, compileSdk 36 / targetSdk 35 (compileSdk naik Batch68; targetSdk ditahan); JDK 17 (CI temurin 17).
 - AGP 8.11.1, Kotlin 2.2.20, KSP 2.2.20-2.0.2, Compose BOM 2025.06.00, Material3, navigation-compose 2.8.5, lifecycle 2.8.7, activity-compose 1.9.3, **androidx.fragment 1.9.0 (pin eksplisit)**, Room 2.7.0 (runtime+ktx+compiler, versi harus sama), security-crypto 1.1.0-alpha06, biometric 1.2.0-alpha05, work-runtime-ktx 2.10.0, OkHttp 4.12.0, Okio 3.9.0, desugar_jdk_libs 2.1.4.
 - Release: R8 minify + shrinkResources ON; ABI split `armeabi-v7a`/`arm64-v8a`/`x86_64` (tanpa universal). Signing dari `key.properties` (fallback debug bila tak ada).
 - Room DB **version 2**: `Migration(1,2)` = `ALTER TABLE notes ADD COLUMN isPinned INTEGER NOT NULL DEFAULT 0` (non-destruktif; jangan ganti ke destructive migration).
@@ -83,6 +84,7 @@
 - Signature APK Kotlin awal ≠ APK Flutter lama (Batch6): biaya migrasi sekali, ditutup; sinyal bahaya = update Kotlin→Kotlin minta uninstall.
 
 ## 7. RIWAYAT TERBARU (ringkas; detail penuh di arsip)
+- **v2_Batch68** (2026-12-20): tahap 1 sisa warning (laporan run4): `kotlinOptions{jvmTarget}` → `kotlin{compilerOptions{jvmTarget}}`, `jniLibs.keepDebugSymbols` libandroidx.graphics.path.so, compileSdk 35→36 (targetSdk tetap 35). 0 file kode aplikasi.
 - **v2_Batch67** (2026-12-20): bersihkan semua warning dari laporan CI run3. Lint: `SharedPreferences.edit{}`/`toUri()` (KTX), ikon AutoMirrored (ArrowBack/Sort/ViewList/OpenInNew), `BootReceiver` cek action BOOT_COMPLETED, hapus cek SDK_INT>=O, `tools:targetApi=33`, `dataExtractionRules` (hapus `fullBackupContent`), `mipmap-anydpi-v26`→`mipmap-anydpi` + ikon monochrome, desugar 2.1.5, fragment 1.9.2, `app/lint.xml` (update-versi/targetSdk = informational; bump massal ditunda: perlu build+device per bagian, zero regression). CI: `--warning-mode all` agar sumber deprecation Gradle terlaporan. Alasan >5 file: permintaan user "beresin seluruh warning" menyentuh 11 file kode + manifest/res.
 - **v2_Batch66** (2026-12-20): artifact gagal = `LogFail_Jotter_debug_run<N>` (tetap 1 artifact); fix false-FAIL minSdk di `gate-build.sh` (bukti: laporan run2, minSdkVersion:'31' terbaca benar oleh aapt2). 0 file kode aplikasi.
 - **v2_Batch65** (2026-12-20): artifact gerbang CI = 1 (`Jotter_laporan-untuk-claude_run<N>`, satu file `laporan-untuk-claude.txt`); cleanup menyisakan hanya artifact itu. 0 file kode aplikasi.

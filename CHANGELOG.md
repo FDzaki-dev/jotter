@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [v2_Batch68] - 2026-12-20
+### Fixed
+- Warning build: `jvmTarget` deprecated (kini DSL `compilerOptions`) dan "Unable to strip libandroidx.graphics.path.so" (keep eksplisit)
+### Changed
+- compileSdk 35 -> 36 (targetSdk tetap 35, perilaku runtime tidak berubah); langkah awal pembaruan dependensi bertahap
+- 0 file kode aplikasi diubah; `release.yml` TIDAK diubah
+
 ## [v2_Batch67] - 2026-12-20
 ### Fixed
 - Semua warning dari laporan CI run3 dibersihkan: 32 lint + 5 deprecation Kotlin (ikon panah/urut/daftar/buka-baru kini AutoMirrored, edit SharedPreferences dan Uri pakai KTX)

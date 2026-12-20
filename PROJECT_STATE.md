@@ -6,9 +6,9 @@
 > Prioritas sumber: source terbaru > file ini > README > CHANGELOG. Status fitur per-item → `docs/MAIN_GOALS.md`.
 
 ## [RESUME POINT]
-- FEAT/BUG: v2_Batch73 (tahap 4a: androidx.biometric 1.2.0-alpha05 → 1.4.0; hanya `app/build.gradle.kts`; `AuthManager` TIDAK disentuh) → STATUS: kode DONE, NOT_VERIFIED sampai run CI berikutnya (cek run10: build, lint, guard; perhatikan deprecation `BiometricPrompt` bila ada). Batch72 TERVERIFIKASI (run9): build debug/release PASS (KSP Room 2.8.3 OK), lint warning=0, guard PASS 8/8. WAJIB device (belum ada konfirmasi Batch70–73): buka app di atas versi lama → catatan lama utuh; note terkunci → prompt sidik jari/PIN muncul & berhasil buka; tombol fingerprint LockScreen; cek update. Jika run10 FAIL → kembalikan biometric ke 1.2.0-alpha05.
-- NEXT (belum dipilih user — AI DILARANG mengasumsikan): (a) jalankan `workflow_dispatch` "Android CI Gate" sekali (isi cache); (a3) user verifikasi Batch61/70–73 di device; (b) putuskan UX "Pin ke status bar" → Slice 2/3 + 3/3; (c) instruksi lain.
-- TAHAPAN BERIKUTNYA (usulan, satu tahap per batch, verifikasi via run CI): (1) SELESAI Batch68; (2) VERIFIED Batch69; (3a) VERIFIED Batch70; (3b) VERIFIED Batch71; (3c) VERIFIED Batch72; (4a) SELESAI kode Batch73 (biometric 1.4.0); (4b) security-crypto 1.1.0-alpha06 → stabil: menyimpan PIN via `EncryptedSharedPreferences` (`AuthManager`) — cek deprecation (rilis baru menandai library deprecated → bila muncul warning, `@Suppress("DEPRECATION")` terbatas + JANGAN ubah format penyimpanan/nama file prefs agar PIN lama tetap valid); (3d) navigation-compose 2.8.5 → 2.9.x — RISIKO invarian NavHost transisi None/None (bagian 3 poin 3), WAJIB cek visual device (ghosting); (3e) Compose BOM bila diperlukan; (5) targetSdk 36 (perilaku runtime berubah, WAJIB verifikasi device). OkHttp 5.x (mayor) ditunda; fragment pin tetap.
+- FEAT/BUG: v2_Batch74 (tahap 4b: androidx.security-crypto 1.1.0-alpha06 → 1.1.0; hanya `app/build.gradle.kts`; `AuthManager` TIDAK disentuh) → STATUS: kode DONE, NOT_VERIFIED sampai run CI berikutnya (cek run11: build, lint, guard; PERIKSA warning deprecation `EncryptedSharedPreferences`/`MasterKey` di log kompilasi — rilis stabil dapat menandai API deprecated; bila muncul → batch berikut `@Suppress("DEPRECATION")` terbatas di `AuthManager`, JANGAN ubah nama file prefs/skema enkripsi). Batch73 TERVERIFIKASI (run10): build debug/release PASS, lint warning=0, guard PASS 8/8. WAJIB device (belum ada konfirmasi Batch70–74): update di atas versi lama → PIN lama TETAP valid (buka note terkunci tanpa set ulang PIN), sidik jari OK. Jika PIN lama tak terbaca/crash di AuthManager → kembalikan security-crypto ke 1.1.0-alpha06.
+- NEXT (belum dipilih user — AI DILARANG mengasumsikan): (a) jalankan `workflow_dispatch` "Android CI Gate" sekali (isi cache); (a3) user verifikasi Batch61/70–74 di device; (b) putuskan UX "Pin ke status bar" → Slice 2/3 + 3/3; (c) instruksi lain.
+- TAHAPAN BERIKUTNYA (usulan, satu tahap per batch, verifikasi via run CI): (1) SELESAI Batch68; (2) VERIFIED Batch69; (3a–3c) VERIFIED Batch70–72; (4a) VERIFIED Batch73 (biometric 1.4.0); (4b) SELESAI kode Batch74 (security-crypto 1.1.0); (3d) navigation-compose 2.8.5 → 2.9.x — RISIKO invarian NavHost transisi None/None (bagian 3 poin 3), WAJIB cek visual device (ghosting); (3e) Compose BOM bila diperlukan; (5) targetSdk 36 (perilaku runtime berubah, WAJIB verifikasi device). OkHttp 5.x (mayor) ditunda; fragment pin tetap.
 
 ## 1. ATURAN PERMANEN
 - `jotter` (kecil) = folder lokal / repo GitHub / package (`com.jotter.notes`). `Jotter` (kapital) = branding / nama ZIP: `Jotter_v2_BatchN.zip`. Jangan ditukar (Termux case-sensitive).
@@ -35,7 +35,7 @@
 
 ## 2. ARSITEKTUR & STACK (terverifikasi dari source, sesi Batch62)
 - Package/appId `com.jotter.notes`; minSdk 31, compileSdk 36 / targetSdk 35 (compileSdk naik Batch68; targetSdk ditahan); JDK 17 (CI temurin 17).
-- AGP 8.11.1, Kotlin 2.2.20, KSP 2.2.20-2.0.2, Compose BOM 2025.06.00, Material3, navigation-compose 2.8.5, core-ktx 1.17.0, lifecycle 2.9.4, activity-compose 1.11.0, **androidx.fragment 1.9.0 (pin eksplisit)**, Room 2.8.3 (runtime+ktx+compiler, versi harus sama), security-crypto 1.1.0-alpha06, biometric 1.4.0, work-runtime-ktx 2.11.0, OkHttp 4.12.0, Okio 3.16.0, desugar_jdk_libs 2.1.4.
+- AGP 8.11.1, Kotlin 2.2.20, KSP 2.2.20-2.0.2, Compose BOM 2025.06.00, Material3, navigation-compose 2.8.5, core-ktx 1.17.0, lifecycle 2.9.4, activity-compose 1.11.0, **androidx.fragment 1.9.0 (pin eksplisit)**, Room 2.8.3 (runtime+ktx+compiler, versi harus sama), security-crypto 1.1.0, biometric 1.4.0, work-runtime-ktx 2.11.0, OkHttp 4.12.0, Okio 3.16.0, desugar_jdk_libs 2.1.4.
 - Release: R8 minify + shrinkResources ON; ABI split `armeabi-v7a`/`arm64-v8a`/`x86_64` (tanpa universal). Signing dari `key.properties` (fallback debug bila tak ada).
 - Room DB **version 2**: `Migration(1,2)` = `ALTER TABLE notes ADD COLUMN isPinned INTEGER NOT NULL DEFAULT 0` (non-destruktif; jangan ganti ke destructive migration).
 - Manifest permissions: POST_NOTIFICATIONS, USE_BIOMETRIC, VIBRATE, SCHEDULE_EXACT_ALARM, RECEIVE_BOOT_COMPLETED, INTERNET, REQUEST_INSTALL_PACKAGES. Receiver: `ReminderReceiver`, `BootReceiver`.
@@ -84,6 +84,7 @@
 - Signature APK Kotlin awal ≠ APK Flutter lama (Batch6): biaya migrasi sekali, ditutup; sinyal bahaya = update Kotlin→Kotlin minta uninstall.
 
 ## 7. RIWAYAT TERBARU (ringkas; detail penuh di arsip)
+- **v2_Batch74** (2026-12-20): tahap 4b: security-crypto 1.1.0 (`app/build.gradle.kts` saja). Run10 memverifikasi Batch73.
 - **v2_Batch73** (2026-12-20): tahap 4a: androidx.biometric 1.4.0 (`app/build.gradle.kts` saja). Run9 memverifikasi Batch72.
 - **v2_Batch72** (2026-12-20): tahap 3c: Room 2.8.3 (`app/build.gradle.kts` saja). Run8 memverifikasi Batch71.
 - **v2_Batch71** (2026-12-20): tahap 3b: work-runtime-ktx 2.11.0, okio 3.16.0 (`app/build.gradle.kts` saja). Run7 memverifikasi Batch70.

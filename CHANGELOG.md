@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [v2_Batch74] - 2026-12-20
+### Changed
+- Tahap 4b pembaruan dependensi bertahap: androidx.security-crypto 1.1.0-alpha06 -> 1.1.0 (rilis stabil; `AuthManager` tidak diubah, nama file prefs dan skema enkripsi sama sehingga PIN lama tetap valid)
+- 0 file kode aplikasi diubah; `release.yml` TIDAK diubah
+
+### Verified
+- Laporan CI run10 (Batch73): build debug/release PASS, lint warning=0, guard PASS 8/8
+
 ## [v2_Batch73] - 2026-12-20
 ### Changed
 - Tahap 4a pembaruan dependensi bertahap: androidx.biometric 1.2.0-alpha05 -> 1.4.0 (rilis stabil; API `BiometricPrompt`/`BiometricManager` di `AuthManager` tidak diubah)

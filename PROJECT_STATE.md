@@ -6,9 +6,9 @@
 > Prioritas sumber: source terbaru > file ini > README > CHANGELOG. Status fitur per-item → `docs/MAIN_GOALS.md`.
 
 ## [RESUME POINT]
-- FEAT/BUG: v2_Batch71 (tahap 3b: work-runtime-ktx 2.11.0, okio 3.16.0; hanya `app/build.gradle.kts`) → STATUS: kode DONE, NOT_VERIFIED sampai run CI berikutnya (cek run8: build debug/release, lint, guard). work-runtime TIDAK diimpor di source mana pun (hanya dependensi); okio dipakai `ReleaseDownloader` (streaming) — verifikasi device: cek update + download APK. Batch70 TERVERIFIKASI (run7): build debug/release PASS, lint warning=0, guard PASS 8/8. Jika run8 FAIL → kembalikan versi library yang gagal ke nilai Batch70.
-- NEXT (belum dipilih user — AI DILARANG mengasumsikan): (a) jalankan `workflow_dispatch` "Android CI Gate" sekali (isi cache); (a3) user verifikasi Batch61/70/71 di device (navigasi, reminder, biometrik, back gesture, cek update); (b) putuskan UX "Pin ke status bar" → Slice 2/3 + 3/3; (c) instruksi lain.
-- TAHAPAN BERIKUTNYA (usulan, satu tahap per batch, verifikasi via run CI): (1) SELESAI Batch68; (2) SELESAI & VERIFIED Batch69; (3a) SELESAI & VERIFIED Batch70 (core/lifecycle/activity); (3b) SELESAI kode Batch71 (work, okio); (3c) Room 2.7.0 → 2.8.x (3 artefak seragam; guard memeriksa; DB v2 Migration(1,2) jangan diubah; WAJIB uji device: data lama tetap terbuka); (3d) navigation-compose 2.8.5 → 2.9.x — RISIKO: invarian NavHost transisi None/None (bagian 3 poin 3), guard melarang fade/slide; WAJIB cek visual device (ghosting); (3e) Compose BOM bila diperlukan; (4) security-crypto/biometric stable (cek deprecation); (5) targetSdk 36 (perilaku runtime berubah, WAJIB verifikasi device). OkHttp 5.x (mayor) ditunda; fragment pin tetap.
+- FEAT/BUG: v2_Batch72 (tahap 3c: Room runtime/ktx/compiler 2.7.0 → 2.8.3, seragam; hanya `app/build.gradle.kts`; `AppDatabase`/`NoteDao`/`Note` TIDAK disentuh) → STATUS: kode DONE, NOT_VERIFIED sampai run CI berikutnya (cek run9: build debug/release termasuk KSP Room, lint, guard). Batch71 TERVERIFIKASI (run8): build debug/release PASS, lint warning=0, guard PASS 8/8. WAJIB verifikasi device setelah Batch72: install di atas versi lama → catatan lama tetap terbuka (Migration 1→2 berjalan), tambah/edit/arsip/sampah/pin-kolom normal, backup/restore OK. Jika run9 FAIL (KSP/Room) → kembalikan ketiganya ke 2.7.0.
+- NEXT (belum dipilih user — AI DILARANG mengasumsikan): (a) jalankan `workflow_dispatch` "Android CI Gate" sekali (isi cache); (a3) user verifikasi Batch61/70/71/72 di device; (b) putuskan UX "Pin ke status bar" → Slice 2/3 + 3/3; (c) instruksi lain.
+- TAHAPAN BERIKUTNYA (usulan, satu tahap per batch, verifikasi via run CI): (1) SELESAI Batch68; (2) VERIFIED Batch69; (3a) VERIFIED Batch70; (3b) VERIFIED Batch71; (3c) SELESAI kode Batch72 (Room 2.8.3); (3d) navigation-compose 2.8.5 → 2.9.x — RISIKO: invarian NavHost transisi None/None (bagian 3 poin 3), guard melarang fade/slide; WAJIB cek visual device (ghosting); (3e) Compose BOM bila diperlukan; (4) security-crypto/biometric stable (cek deprecation; menyentuh AuthManager); (5) targetSdk 36 (perilaku runtime berubah, WAJIB verifikasi device). OkHttp 5.x (mayor) ditunda; fragment pin tetap.
 
 ## 1. ATURAN PERMANEN
 - `jotter` (kecil) = folder lokal / repo GitHub / package (`com.jotter.notes`). `Jotter` (kapital) = branding / nama ZIP: `Jotter_v2_BatchN.zip`. Jangan ditukar (Termux case-sensitive).
@@ -35,7 +35,7 @@
 
 ## 2. ARSITEKTUR & STACK (terverifikasi dari source, sesi Batch62)
 - Package/appId `com.jotter.notes`; minSdk 31, compileSdk 36 / targetSdk 35 (compileSdk naik Batch68; targetSdk ditahan); JDK 17 (CI temurin 17).
-- AGP 8.11.1, Kotlin 2.2.20, KSP 2.2.20-2.0.2, Compose BOM 2025.06.00, Material3, navigation-compose 2.8.5, core-ktx 1.17.0, lifecycle 2.9.4, activity-compose 1.11.0, **androidx.fragment 1.9.0 (pin eksplisit)**, Room 2.7.0 (runtime+ktx+compiler, versi harus sama), security-crypto 1.1.0-alpha06, biometric 1.2.0-alpha05, work-runtime-ktx 2.11.0, OkHttp 4.12.0, Okio 3.16.0, desugar_jdk_libs 2.1.4.
+- AGP 8.11.1, Kotlin 2.2.20, KSP 2.2.20-2.0.2, Compose BOM 2025.06.00, Material3, navigation-compose 2.8.5, core-ktx 1.17.0, lifecycle 2.9.4, activity-compose 1.11.0, **androidx.fragment 1.9.0 (pin eksplisit)**, Room 2.8.3 (runtime+ktx+compiler, versi harus sama), security-crypto 1.1.0-alpha06, biometric 1.2.0-alpha05, work-runtime-ktx 2.11.0, OkHttp 4.12.0, Okio 3.16.0, desugar_jdk_libs 2.1.4.
 - Release: R8 minify + shrinkResources ON; ABI split `armeabi-v7a`/`arm64-v8a`/`x86_64` (tanpa universal). Signing dari `key.properties` (fallback debug bila tak ada).
 - Room DB **version 2**: `Migration(1,2)` = `ALTER TABLE notes ADD COLUMN isPinned INTEGER NOT NULL DEFAULT 0` (non-destruktif; jangan ganti ke destructive migration).
 - Manifest permissions: POST_NOTIFICATIONS, USE_BIOMETRIC, VIBRATE, SCHEDULE_EXACT_ALARM, RECEIVE_BOOT_COMPLETED, INTERNET, REQUEST_INSTALL_PACKAGES. Receiver: `ReminderReceiver`, `BootReceiver`.
@@ -84,6 +84,7 @@
 - Signature APK Kotlin awal ≠ APK Flutter lama (Batch6): biaya migrasi sekali, ditutup; sinyal bahaya = update Kotlin→Kotlin minta uninstall.
 
 ## 7. RIWAYAT TERBARU (ringkas; detail penuh di arsip)
+- **v2_Batch72** (2026-12-20): tahap 3c: Room 2.8.3 (`app/build.gradle.kts` saja). Run8 memverifikasi Batch71.
 - **v2_Batch71** (2026-12-20): tahap 3b: work-runtime-ktx 2.11.0, okio 3.16.0 (`app/build.gradle.kts` saja). Run7 memverifikasi Batch70.
 - **v2_Batch70** (2026-12-20): tahap 3a: core-ktx 1.17.0, lifecycle 2.9.4 (runtime-ktx + viewmodel-compose), activity-compose 1.11.0 (`app/build.gradle.kts` saja). Run6 memverifikasi Batch69.
 - **v2_Batch69** (2026-12-20): tahap 2: AGP 8.13.2 (root `build.gradle.kts`); 5x `Locale("id","ID")` → `Locale.forLanguageTag("id-ID")` (NoteCard×2, CalendarScreen, HomeScreen, SettingsScreen).

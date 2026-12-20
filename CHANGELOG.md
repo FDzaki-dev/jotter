@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [v2_Batch72] - 2026-12-20
+### Changed
+- Tahap 3c pembaruan dependensi bertahap: Room runtime/ktx/compiler 2.7.0 -> 2.8.3 (ketiganya seragam; DB versi 2 dan Migration(1,2) tidak diubah, tanpa file kode berubah)
+- 0 file kode aplikasi diubah; `release.yml` TIDAK diubah
+
+### Verified
+- Laporan CI run8 (Batch71): build debug/release PASS, lint warning=0, guard PASS 8/8
+
 ## [v2_Batch71] - 2026-12-20
 ### Changed
 - Tahap 3b pembaruan dependensi bertahap: work-runtime-ktx 2.10.0 -> 2.11.0 (belum dipakai di kode), okio 3.9.0 -> 3.16.0 (streaming download updater)

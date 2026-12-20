@@ -3,7 +3,7 @@ name: Android CI Gate
 # Gerbang validasi hasil kompilasi, berdampingan dengan release.yml (build + rilis APK).
 # Topologi fan-out / fan-in:
 #   build    (matrix debug|release, BLOCKING)    -+
-#   analysis (matrix lint|guard, NON-BLOCKING)   -+--> gate (fan-in: merge lf-part-*, laporan, hapus part; artifact akhir = 1: Jotter_laporan-untuk-claude_run<N>)
+#   analysis (matrix lint|guard, NON-BLOCKING)   -+--> gate (fan-in: merge lf-part-*, laporan, hapus part; artifact akhir = 1: PASS -> Jotter_laporan-untuk-claude_run<N>, gagal -> LogFail_Jotter_debug_run<N>)
 # Logika ada di .github/scripts/*.sh (set +e, exit 0, byte cap); hasil lewat file status.
 # Status: PASS | FAIL | NOT_VERIFIED (bagian hilang / tidak bisa dijalankan tidak pernah dihitung PASS).
 
@@ -152,7 +152,7 @@ jobs:
         id: final
         uses: actions/upload-artifact@v4
         with:
-          name: Jotter_laporan-untuk-claude_run${{ github.run_number }}
+          name: ${{ steps.summary.outputs.artifact_name || format('LogFail_Jotter_debug_run{0}', github.run_number) }}
           path: laporan-untuk-claude.txt
           retention-days: 7
           overwrite: true
@@ -161,7 +161,7 @@ jobs:
       - name: Delete part artifacts
         if: ${{ always() && steps.final.outcome == 'success' }}
         env:
-          FINAL_ARTIFACT: Jotter_laporan-untuk-claude_run${{ github.run_number }}
+          FINAL_ARTIFACT: ${{ steps.summary.outputs.artifact_name || format('LogFail_Jotter_debug_run{0}', github.run_number) }}
         run: bash .github/scripts/gate-cleanup.sh
 
       - name: Enforce gate

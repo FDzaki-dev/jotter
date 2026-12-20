@@ -43,7 +43,7 @@ else
     BADGING="$("$AAPT2" dump badging "$PROBE" 2>/dev/null)"
     printf '%s\n' "$BADGING" | head -5 > "$PARTS_DIR/build-${VARIANT}.badging.txt"
     printf '%s\n' "$BADGING" | grep -q "^package: name='com.jotter.notes'" || { STATUS=FAIL; DETAIL="${DETAIL}package != com.jotter.notes; "; }
-    printf '%s\n' "$BADGING" | grep -q "^sdkVersion:'31'" || { STATUS=FAIL; DETAIL="${DETAIL}minSdk != 31; "; }
+    printf '%s\n' "$BADGING" | grep -q "^minSdkVersion:'31'" || { STATUS=FAIL; DETAIL="${DETAIL}minSdk != 31; "; }
   elif [ "$STATUS" = "PASS" ]; then
     STATUS=NOT_VERIFIED; DETAIL="${DETAIL}aapt2 tidak tersedia, cek manifest dilewati; "
   fi

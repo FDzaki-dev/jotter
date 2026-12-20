@@ -69,7 +69,10 @@ done
 
 echo "STATUS=${GATE}" > "$PARTS_DIR/gate.status"
 [ -n "${GITHUB_STEP_SUMMARY:-}" ] && cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
-[ -n "${GITHUB_OUTPUT:-}" ] && echo "gate_status=${GATE}" >> "$GITHUB_OUTPUT"
+# Nama artifact tunggal: PASS -> laporan biasa; selain PASS (FAIL / NOT_VERIFIED) -> LogFail.
+RUN_N="${GITHUB_RUN_NUMBER:-0}"
+if [ "$GATE" = "PASS" ]; then ART_NAME="Jotter_laporan-untuk-claude_run${RUN_N}"; else ART_NAME="LogFail_Jotter_debug_run${RUN_N}"; fi
+[ -n "${GITHUB_OUTPUT:-}" ] && { echo "gate_status=${GATE}"; echo "artifact_name=${ART_NAME}"; } >> "$GITHUB_OUTPUT"
 # Laporan tunggal untuk Claude: SATU file teks = satu-satunya isi artifact final.
 # Per file dipotong ke ekor PER_FILE_CAP byte; total dipotong ke MAX_REPORT_BYTES.
 OUT="${REPORT_OUT:-laporan-untuk-claude.txt}"

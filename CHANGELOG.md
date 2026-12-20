@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [v2_Batch66] - 2026-12-20
+### Fixed
+- Gerbang CI: validasi minSdk salah baca keluaran aapt2 (`sdkVersion` vs `minSdkVersion`) sehingga build debug/release selalu FAIL padahal minSdk benar 31
+### Changed
+- Artifact tunggal gerbang CI memakai nama `LogFail_Jotter_debug_run<N>` bila gerbang tidak PASS (FAIL/NOT_VERIFIED); PASS tetap `Jotter_laporan-untuk-claude_run<N>`
+- `release.yml` TIDAK diubah; 0 file kode aplikasi diubah
+
 ## [v2_Batch65] - 2026-12-20
 ### Fixed
 - Gerbang CI (`android-ci.yml`): artifact keluaran kini TEPAT 1, bernama `Jotter_laporan-untuk-claude_run<N>` dan hanya berisi `laporan-untuk-claude.txt` (sebelumnya `gate-report-<N>` berisi banyak file)

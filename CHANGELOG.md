@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [v2_Batch65] - 2026-12-20
+### Fixed
+- Gerbang CI (`android-ci.yml`): artifact keluaran kini TEPAT 1, bernama `Jotter_laporan-untuk-claude_run<N>` dan hanya berisi `laporan-untuk-claude.txt` (sebelumnya `gate-report-<N>` berisi banyak file)
+- `gate-cleanup.sh`: menghapus semua artifact lain milik run (bukan hanya `lf-part-*`), verifikasi ulang + retry sampai tersisa 1
+### Changed
+- `gate-summary.sh`: merakit laporan tunggal (marker proyek, status, tabel, timeline, log per bagian; cap 600 KB)
+- `release.yml` TIDAK diubah; 0 file kode aplikasi diubah
+
 ## [v2_Batch64] - 2026-12-20
 ### Added
 - Workflow `android-ci.yml` (Android CI Gate), berdampingan dengan `release.yml`: fan-out matrix build debug/release (blocking) dan analisis lint/guard (non-blocking), fan-in job gate yang menggabungkan hasil, membuat laporan + timeline, dan menghapus artifact sementara

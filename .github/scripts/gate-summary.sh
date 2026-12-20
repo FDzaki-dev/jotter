@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Fan-in: baca semua bagian (ci-parts/*.status), tentukan status gerbang, tulis laporan + timeline.
+# Fan-in: baca semua bagian (ci-parts/*.status), tentukan status gerbang, tulis laporan + timeline,
+# lalu gabungkan semuanya ke SATU file laporan-untuk-claude.txt (isi tunggal artifact final).
 # Blocking = build-debug, build-release. Non-blocking = analysis-lint, analysis-guard.
 # Bagian yang hilang -> NOT_VERIFIED (strict). Gerbang hanya PASS bila SEMUA blocking PASS.
 set +e
@@ -69,5 +70,44 @@ done
 echo "STATUS=${GATE}" > "$PARTS_DIR/gate.status"
 [ -n "${GITHUB_STEP_SUMMARY:-}" ] && cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
 [ -n "${GITHUB_OUTPUT:-}" ] && echo "gate_status=${GATE}" >> "$GITHUB_OUTPUT"
+# Laporan tunggal untuk Claude: SATU file teks = satu-satunya isi artifact final.
+# Per file dipotong ke ekor PER_FILE_CAP byte; total dipotong ke MAX_REPORT_BYTES.
+OUT="${REPORT_OUT:-laporan-untuk-claude.txt}"
+MAX_REPORT_BYTES="${MAX_REPORT_BYTES:-600000}"
+PER_FILE_CAP="${PER_FILE_CAP:-100000}"
+TMP_OUT="$(mktemp)"
+{
+  echo "=== LAPORAN-UNTUK-CLAUDE ==="
+  echo "PROJECT_MARKERS: BRANDING=Jotter | PACKAGE=com.jotter.notes | RUN=${GITHUB_RUN_NUMBER:-?} | SHA=${GITHUB_SHA:-?} | EVENT=${GITHUB_EVENT_NAME:-?} | REF=${GITHUB_REF_NAME:-?}"
+  echo "ENV: $(uname -sr) | $(java -version 2>&1 | head -1) | gradle ${GRADLE_VERSION:-?}"
+  echo "STATUS=${GATE}"
+  echo
+  cat "$REPORT"
+  for f in "$PARTS_DIR"/*; do
+    [ -f "$f" ] || continue
+    b="$(basename "$f")"
+    case "$b" in gate-report.md|gate.status) continue ;; esac
+    sz="$(wc -c < "$f")"
+    echo
+    echo "===== FILE: ${b} (${sz} byte) ====="
+    case "$b" in
+      *.mapping.txt) echo "[mapping R8: hanya 40 baris pertama]"; head -n 40 "$f" ;;
+      *)
+        if [ "$sz" -gt "$PER_FILE_CAP" ]; then
+          echo "[dipotong: ${sz} -> ${PER_FILE_CAP} byte (ekor)]"; tail -c "$PER_FILE_CAP" "$f"
+        else
+          cat "$f"
+        fi ;;
+    esac
+  done
+} > "$TMP_OUT" 2>/dev/null
+if [ "$(wc -c < "$TMP_OUT")" -gt "$MAX_REPORT_BYTES" ]; then
+  { head -c "$MAX_REPORT_BYTES" "$TMP_OUT"; printf '\n[... laporan dipotong ke %s byte ...]\n' "$MAX_REPORT_BYTES"; } > "$OUT"
+else
+  mv "$TMP_OUT" "$OUT"
+fi
+rm -f "$TMP_OUT"
+echo "[summary] ${OUT}: $(wc -c < "$OUT") byte"
+
 cat "$REPORT"
 exit 0

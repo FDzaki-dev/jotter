@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [v2_Batch77] - 2026-12-20
+### Changed
+- `android-ci.yml`: action dinaikkan ke versi Node 24 untuk menghapus 8 annotation warning (run12): checkout v4->v5, setup-java v4->v5, setup-gradle v4->v5, upload-artifact v4->v6, download-artifact v4->v7. Input (`cache-read-only`, `pattern`, `merge-multiple`, `overwrite`) tidak diubah
+- `release.yml` TIDAK diubah (masih action v4); 0 file kode aplikasi diubah
+
+### Verified
+- Belum: perlu run CI berikutnya (annotation harus 0, build/lint/guard tetap PASS)
+
 ## [v2_Batch76] - 2026-12-20
 ### Changed
 - Docs-only: `PROJECT_STATE.md` ([RESUME POINT], tahap 4b, riwayat) dan `CHANGELOG.md` disinkronkan dengan hasil run12

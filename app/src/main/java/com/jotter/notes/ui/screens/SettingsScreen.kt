@@ -4,8 +4,11 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -15,6 +18,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.clickable
@@ -32,6 +38,8 @@ import com.jotter.notes.backup.BackupFileInfo
 import com.jotter.notes.backup.BackupManager
 import com.jotter.notes.backup.BackupResult
 import com.jotter.notes.backup.RestoreResult
+import com.jotter.notes.data.AppDatabase
+import com.jotter.notes.ui.theme.JotterSecondaryLabel
 import com.jotter.notes.ui.components.UpdateDialog
 import com.jotter.notes.ui.theme.AppTheme
 import com.jotter.notes.ui.theme.OpaqueSurfaceContainer
@@ -40,6 +48,7 @@ import com.jotter.notes.updater.UpdateChecker
 import com.jotter.notes.viewmodel.SettingsViewModel
 import com.jotter.notes.viewmodel.UpdaterUiState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -83,6 +92,21 @@ fun SettingsScreen(
     var pendingDisablePin by remember { mutableStateOf(false) }
     var showBackupConfirm by remember { mutableStateOf(false) }
     var pendingManualRestoreUri by remember { mutableStateOf<Uri?>(null) }
+    // v2_Batch87: hub Pengaturan = tab TANPA scroll vertikal. Kontrol cepat (Keamanan, Cadangan)
+    // dibuka lewat ModalBottomSheet; Arsip/Sampah = layar penuh; Pembaruan = kartu aksi langsung.
+    var activeSheet by remember { mutableStateOf<HubSheet?>(null) }
+    val currentTheme by ThemeManager.flow(context).collectAsState()
+    // Jumlah Arsip/Sampah dibaca langsung dari DAO (pola sama BootReceiver/PinnedNotificationManager),
+    // BUKAN dari NotesViewModel: aliran VM ikut terfilter query pencarian Home.
+    val dao = remember { AppDatabase.getInstance(context).noteDao() }
+    val archivedCount by remember(dao) { dao.observe(archived = true, deleted = false).map { it.size } }
+        .collectAsState(initial = 0)
+    val trashedCount by remember(dao) { dao.observe(archived = false, deleted = true).map { it.size } }
+        .collectAsState(initial = 0)
+    val sheetItemColors = ListItemDefaults.colors(containerColor = Color.Transparent)
+    val summary = remember(currentTheme, isLockEnabled) {
+        "Tema ${currentTheme.label} · ${if (isLockEnabled) "PIN aktif" else "Tanpa PIN"}"
+    }
 
     // Sama persis BackupManager.restore() yang dipakai dialog konfirmasi di bawah — diekstrak
     // jadi 1 fungsi krn sekarang ada 2 entry point (auto-detect findLatestBackup() DAN SAF picker
@@ -116,196 +140,208 @@ fun SettingsScreen(
 
     LaunchedEffect(Unit) { viewModel.refresh() }
 
+    fun openReleasePage() {
+        val url = "https://github.com/${UpdateChecker.REPO}/releases/latest"
+        context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+    }
+
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Pengaturan") }) },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { padding ->
-        Column(
-            Modifier
-                .padding(padding)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-        ) {
-            Text("TAMPILAN", modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.labelSmall)
-            val currentTheme by ThemeManager.flow(context).collectAsState()
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                AppTheme.values().forEach { theme ->
-                    val isSelected = theme == currentTheme
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clickable {
-                            ThemeManager.setTheme(context, theme)
-                        }
-                    ) {
-                        Box(
-                            Modifier
-                                .size(56.dp)
-                                .clip(MaterialTheme.shapes.medium)
-                                .background(Brush.verticalGradient(theme.previewSwatch))
-                                .then(
-                                    if (isSelected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.medium)
-                                    else Modifier
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (isSelected) Icon(Icons.Default.Check, "Aktif", tint = Color.White)
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Text(theme.label, style = MaterialTheme.typography.labelSmall)
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text("Pengaturan", style = MaterialTheme.typography.headlineSmall)
+                        Text(summary, style = MaterialTheme.typography.labelSmall, color = JotterSecondaryLabel)
                     }
                 }
-            }
-            Spacer(Modifier.height(8.dp))
-            HorizontalDivider()
-
-            Text("KEAMANAN", modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.labelSmall)
-            ListItem(
-                headlineContent = { Text("Kunci Aplikasi (PIN)") },
-                trailingContent = {
-                    Switch(checked = isLockEnabled, onCheckedChange = { v ->
-                        if (v) {
-                            onOpenLockSetup()
-                        } else {
-                            pendingDisablePin = true
-                        }
-                    })
-                }
             )
-            if (isLockEnabled) {
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { padding ->
+        BoxWithConstraints(Modifier.padding(padding).fillMaxSize()) {
+            // Layar pendek / font besar: sembunyikan teks status sekunder alih-alih membuat tab bisa di-scroll.
+            val compact = maxHeight < CompactHeight
+            Column(
+                Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                ThemeCard(current = currentTheme, onSelect = { ThemeManager.setTheme(context, it) })
+
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        HubTile(
+                            accent = AccentSecurity,
+                            icon = Icons.Default.Lock,
+                            title = "Keamanan",
+                            status = when {
+                                !isLockEnabled -> "Belum dikunci"
+                                isBiometricEnabled -> "PIN + biometrik aktif"
+                                else -> "PIN aktif"
+                            },
+                            compact = compact,
+                            onClick = { activeSheet = HubSheet.SECURITY },
+                            modifier = Modifier.weight(1f).fillMaxHeight()
+                        )
+                        HubTile(
+                            accent = AccentBackup,
+                            icon = Icons.Default.Backup,
+                            title = "Cadangan",
+                            status = when {
+                                isBackingUp -> "Mencadangkan…"
+                                isRestoring -> "Memulihkan…"
+                                else -> "Backup & pulihkan"
+                            },
+                            compact = compact,
+                            onClick = { activeSheet = HubSheet.BACKUP },
+                            modifier = Modifier.weight(1f).fillMaxHeight()
+                        )
+                    }
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        HubTile(
+                            accent = AccentArchive,
+                            icon = Icons.Default.Archive,
+                            title = "Arsip",
+                            status = "$archivedCount catatan",
+                            compact = compact,
+                            onClick = onOpenArchive,
+                            modifier = Modifier.weight(1f).fillMaxHeight()
+                        )
+                        HubTile(
+                            accent = AccentTrash,
+                            icon = Icons.Default.Delete,
+                            title = "Sampah",
+                            status = "$trashedCount catatan",
+                            compact = compact,
+                            onClick = onOpenTrash,
+                            modifier = Modifier.weight(1f).fillMaxHeight()
+                        )
+                    }
+                }
+
+                UpdateCard(
+                    versionName = currentVersionName,
+                    isChecking = updaterState is UpdaterUiState.Checking,
+                    onCheck = viewModel::checkForUpdate,
+                    onOpenReleases = { openReleasePage() }
+                )
+
+                if (!compact) {
+                    Text(
+                        "Jotter · 100% offline, semua catatan tersimpan di perangkat ini",
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = JotterSecondaryLabel
+                    )
+                }
+            }
+        }
+    }
+
+    if (activeSheet == HubSheet.SECURITY) {
+        ModalBottomSheet(onDismissRequest = { activeSheet = null }, containerColor = OpaqueSurfaceContainer) {
+            Column(
+                Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp).verticalScroll(rememberScrollState())
+            ) {
+                Text("Keamanan", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(8.dp))
                 ListItem(
-                    headlineContent = { Text("Gunakan Biometrik") },
+                    colors = sheetItemColors,
+                    headlineContent = { Text("Kunci Aplikasi (PIN)") },
+                    supportingContent = { Text("Minta PIN setiap aplikasi dibuka") },
+                    leadingContent = { Icon(Icons.Default.Lock, null) },
                     trailingContent = {
-                        Switch(checked = isBiometricEnabled, onCheckedChange = { v ->
+                        Switch(checked = isLockEnabled, onCheckedChange = { v ->
+                            activeSheet = null
                             if (v) {
-                                val unavailableReason = auth.biometricUnavailableReason()
-                                if (unavailableReason == null) {
-                                    viewModel.setBiometricEnabled(true)
-                                    scope.launch {
-                                        snackbarHostState.showSnackbar(
-                                            message = "Biometrik diaktifkan",
-                                            duration = SnackbarDuration.Short
-                                        )
-                                    }
-                                } else {
-                                    scope.launch {
-                                        snackbarHostState.showSnackbar(
-                                            message = unavailableReason,
-                                            duration = SnackbarDuration.Long
-                                        )
-                                    }
-                                }
+                                onOpenLockSetup()
                             } else {
-                                viewModel.setBiometricEnabled(false)
-                                scope.launch {
-                                    snackbarHostState.showSnackbar(
-                                        message = "Biometrik dinonaktifkan",
-                                        duration = SnackbarDuration.Short
-                                    )
-                                }
+                                pendingDisablePin = true
                             }
                         })
                     }
                 )
-            }
-
-            Text("CATATAN", modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.labelSmall)
-            ListItem(
-                headlineContent = { Text("Arsip") },
-                leadingContent = { Icon(Icons.Default.Archive, null) },
-                trailingContent = { Icon(Icons.Default.ChevronRight, null) },
-                modifier = Modifier.clickable(onClick = onOpenArchive)
-            )
-            ListItem(
-                headlineContent = { Text("Sampah") },
-                leadingContent = { Icon(Icons.Default.Delete, null) },
-                trailingContent = { Icon(Icons.Default.ChevronRight, null) },
-                modifier = Modifier.clickable(onClick = onOpenTrash)
-            )
-
-            Text("CADANGAN DATA", modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.labelSmall)
-            ListItem(
-                headlineContent = { Text("Backup Data") },
-                supportingContent = { Text("Simpan salinan semua catatan ke Documents/Jotter/backup (catatan terkunci disimpan tanpa isi asli, demi keamanan)") },
-                leadingContent = { Icon(Icons.Default.Backup, null) },
-                trailingContent = {
-                    if (isBackingUp) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                    else Icon(Icons.Default.ChevronRight, null)
-                },
-                modifier = Modifier.clickable(enabled = !isBackingUp) {
-                    showBackupConfirm = true
+                if (isLockEnabled) {
+                    ListItem(
+                        colors = sheetItemColors,
+                        headlineContent = { Text("Gunakan Biometrik") },
+                        supportingContent = { Text("Buka kunci dengan sidik jari atau wajah") },
+                        leadingContent = { Icon(Icons.Default.Fingerprint, null) },
+                        trailingContent = {
+                            Switch(checked = isBiometricEnabled, onCheckedChange = { v ->
+                                if (v) {
+                                    val unavailableReason = auth.biometricUnavailableReason()
+                                    if (unavailableReason == null) {
+                                        viewModel.setBiometricEnabled(true)
+                                    } else {
+                                        // Snackbar berada di bawah sheet: tutup sheet dulu agar pesan terlihat.
+                                        activeSheet = null
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                message = unavailableReason,
+                                                duration = SnackbarDuration.Long
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    viewModel.setBiometricEnabled(false)
+                                }
+                            })
+                        }
+                    )
                 }
-            )
-            ListItem(
-                headlineContent = { Text("Pulihkan dari Backup") },
-                supportingContent = { Text("Ambil catatan dari file backup paling baru di Documents/Jotter/backup") },
-                leadingContent = { Icon(Icons.Default.Restore, null) },
-                trailingContent = {
-                    if (isRestoring) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                    else Icon(Icons.Default.ChevronRight, null)
-                },
-                modifier = Modifier.clickable(enabled = !isRestoring) {
-                    scope.launch {
-                        val info = withContext(Dispatchers.IO) { BackupManager.findLatestBackup(context, "Jotter") }
-                        if (info == null) {
-                            snackbarHostState.showSnackbar(
-                                message = "Tidak ketemu otomatis di Documents/Jotter/backup. Kalau kamu yakin sudah pernah backup, coba \"Pilih File Backup Manual\" di bawah ini.",
-                                duration = SnackbarDuration.Long
-                            )
-                        } else {
-                            pendingRestore = info
+            }
+        }
+    }
+
+    if (activeSheet == HubSheet.BACKUP) {
+        ModalBottomSheet(onDismissRequest = { activeSheet = null }, containerColor = OpaqueSurfaceContainer) {
+            Column(
+                Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp).verticalScroll(rememberScrollState())
+            ) {
+                Text("Cadangan Data", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(8.dp))
+                ListItem(
+                    colors = sheetItemColors,
+                    headlineContent = { Text("Backup Data") },
+                    supportingContent = { Text("Simpan salinan semua catatan ke Documents/Jotter/backup (catatan terkunci disimpan tanpa isi asli, demi keamanan)") },
+                    leadingContent = { Icon(Icons.Default.Backup, null) },
+                    modifier = Modifier.clickable(enabled = !isBackingUp) {
+                        activeSheet = null
+                        showBackupConfirm = true
+                    }
+                )
+                ListItem(
+                    colors = sheetItemColors,
+                    headlineContent = { Text("Pulihkan dari Backup") },
+                    supportingContent = { Text("Ambil catatan dari file backup paling baru di Documents/Jotter/backup") },
+                    leadingContent = { Icon(Icons.Default.Restore, null) },
+                    modifier = Modifier.clickable(enabled = !isRestoring) {
+                        activeSheet = null
+                        scope.launch {
+                            val info = withContext(Dispatchers.IO) { BackupManager.findLatestBackup(context, "Jotter") }
+                            if (info == null) {
+                                snackbarHostState.showSnackbar(
+                                    message = "Tidak ketemu otomatis di Documents/Jotter/backup. Kalau kamu yakin sudah pernah backup, coba \"Pilih File Backup Manual\" di menu Cadangan.",
+                                    duration = SnackbarDuration.Long
+                                )
+                            } else {
+                                pendingRestore = info
+                            }
                         }
                     }
-                }
-            )
-
-            ListItem(
-                headlineContent = { Text("Pilih File Backup Manual") },
-                supportingContent = { Text("Kalau deteksi otomatis di atas tidak menemukan file, pilih manual lewat file picker") },
-                leadingContent = { Icon(Icons.Default.FolderOpen, null) },
-                trailingContent = { Icon(Icons.Default.ChevronRight, null) },
-                modifier = Modifier.clickable(enabled = !isRestoring) {
-                    restoreFilePicker.launch(arrayOf("application/json"))
-                }
-            )
-
-            Text("PEMBARUAN APLIKASI", modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.labelSmall)
-            ListItem(
-                headlineContent = { Text("Cek Pembaruan") },
-                supportingContent = { Text("Versi terpasang: $currentVersionName") },
-                leadingContent = { Icon(Icons.Default.Refresh, null) },
-                trailingContent = {
-                    if (updaterState is UpdaterUiState.Checking) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                    } else {
-                        Icon(Icons.Default.ChevronRight, null)
+                )
+                ListItem(
+                    colors = sheetItemColors,
+                    headlineContent = { Text("Pilih File Backup Manual") },
+                    supportingContent = { Text("Kalau deteksi otomatis tidak menemukan file, pilih manual lewat file picker") },
+                    leadingContent = { Icon(Icons.Default.FolderOpen, null) },
+                    modifier = Modifier.clickable(enabled = !isRestoring) {
+                        activeSheet = null
+                        restoreFilePicker.launch(arrayOf("application/json"))
                     }
-                },
-                modifier = Modifier.clickable(onClick = viewModel::checkForUpdate)
-            )
-            ListItem(
-                headlineContent = { Text("Lihat Rilis di GitHub") },
-                supportingContent = { Text("Buka halaman rilis & unduh APK manual di browser") },
-                leadingContent = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null) },
-                trailingContent = { Icon(Icons.Default.ChevronRight, null) },
-                modifier = Modifier.clickable {
-                    val url = "https://github.com/${UpdateChecker.REPO}/releases/latest"
-                    context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
-                }
-            )
-
-            Spacer(Modifier.height(24.dp))
-            Text(
-                "Jotter · 100% offline, semua catatan tersimpan di perangkat ini",
-                modifier = Modifier.padding(16.dp).fillMaxWidth(),
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.labelSmall
-            )
+                )
+            }
         }
     }
 
@@ -428,4 +464,156 @@ fun SettingsScreen(
             viewModel.markInstalled(tagName)
         }
     )
+}
+
+// ---- v2_Batch87: komponen hub Pengaturan. Semua konstanta visual dihitung SEKALI di top-level. ----
+
+private enum class HubSheet { SECURITY, BACKUP }
+
+private val TileShape = RoundedCornerShape(20.dp)
+private val SwatchShape = RoundedCornerShape(16.dp)
+private val CompactHeight = 560.dp
+private val TileBrush = Brush.linearGradient(
+    listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.05f))
+)
+private val TileBorderBrush = Brush.linearGradient(
+    listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.06f))
+)
+private val SwatchBrushes = AppTheme.entries.associateWith { Brush.verticalGradient(it.previewSwatch) }
+
+private class HubAccent(val solid: Color) {
+    val tint: Color = solid.copy(alpha = 0.18f)
+}
+
+private val AccentSecurity = HubAccent(Color(0xFF34C759))
+private val AccentBackup = HubAccent(Color(0xFF0A84FF))
+private val AccentArchive = HubAccent(Color(0xFFFF9500))
+private val AccentTrash = HubAccent(Color(0xFFFF3B30))
+private val AccentUpdate = HubAccent(Color(0xFFAF52DE))
+
+@Composable
+private fun HubTile(
+    accent: HubAccent,
+    icon: ImageVector,
+    title: String,
+    status: String,
+    compact: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    Column(
+        modifier
+            .graphicsLayer {
+                val scale = if (pressed) 0.97f else 1f
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(TileShape)
+            .background(TileBrush)
+            .border(1.dp, TileBorderBrush, TileShape)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+            Box(Modifier.size(40.dp).clip(CircleShape).background(accent.tint), contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = accent.solid)
+            }
+            Icon(Icons.Default.ChevronRight, null, tint = JotterSecondaryLabel)
+        }
+        Column {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = Color.White)
+            if (!compact) {
+                Text(status, style = MaterialTheme.typography.labelSmall, color = JotterSecondaryLabel)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeCard(current: AppTheme, onSelect: (AppTheme) -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(TileShape)
+            .background(TileBrush)
+            .border(1.dp, TileBorderBrush, TileShape)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("TAMPILAN", style = MaterialTheme.typography.labelSmall, color = JotterSecondaryLabel)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+            AppTheme.entries.forEach { theme ->
+                val isSelected = theme == current
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.RadioButton,
+                            onClick = { onSelect(theme) }
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth(0.8f)
+                            .aspectRatio(1f)
+                            .clip(SwatchShape)
+                            .background(SwatchBrushes.getValue(theme))
+                            .then(
+                                if (isSelected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, SwatchShape)
+                                else Modifier
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (isSelected) Icon(Icons.Default.Check, "Aktif", tint = Color.White)
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        theme.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        textAlign = TextAlign.Center,
+                        color = if (isSelected) Color.White else JotterSecondaryLabel
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdateCard(
+    versionName: String,
+    isChecking: Boolean,
+    onCheck: () -> Unit,
+    onOpenReleases: () -> Unit
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(TileShape)
+            .background(TileBrush)
+            .border(1.dp, TileBorderBrush, TileShape)
+            .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(AccentUpdate.tint), contentAlignment = Alignment.Center) {
+            Icon(Icons.Default.SystemUpdate, null, tint = AccentUpdate.solid)
+        }
+        Column(Modifier.weight(1f)) {
+            Text("Pembaruan", style = MaterialTheme.typography.titleMedium, color = Color.White)
+            Text("Terpasang: $versionName", style = MaterialTheme.typography.labelSmall, color = JotterSecondaryLabel)
+        }
+        if (isChecking) {
+            CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+        } else {
+            FilledTonalButton(onClick = onCheck) { Text("Cek") }
+        }
+        IconButton(onClick = onOpenReleases) { Icon(Icons.AutoMirrored.Filled.OpenInNew, "Buka halaman rilis di GitHub") }
+    }
 }

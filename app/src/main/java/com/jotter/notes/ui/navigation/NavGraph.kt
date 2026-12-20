@@ -1,29 +1,30 @@
 package com.jotter.notes.ui.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.jotter.notes.auth.AuthManager
 import com.jotter.notes.ui.screens.*
-import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 private object Routes {
-    const val HOME = "home"
-    const val CALENDAR = "calendar"
-    const val SETTINGS = "settings"
     const val EDITOR = "editor/{noteId}"
     const val ARCHIVE = "archive"
     const val TRASH = "trash"
@@ -32,63 +33,62 @@ private object Routes {
     const val UNLOCKED_ROOT = "unlocked_root"
 }
 
+private class TabItem(val label: String, val icon: ImageVector)
+
+private const val PAGE_HOME = 0
+private const val PAGE_CALENDAR = 1
+
 private val tabs = listOf(
-    Triple(Routes.HOME, "Catatan", Icons.Default.Description),
-    Triple(Routes.CALENDAR, "Kalender", Icons.Default.CalendarMonth),
-    Triple(Routes.SETTINGS, "Pengaturan", Icons.Default.Settings),
+    TabItem("Catatan", Icons.Default.Description),
+    TabItem("Kalender", Icons.Default.CalendarMonth),
+    TabItem("Pengaturan", Icons.Default.Settings),
 )
 
+// v2_Batch87: tab utama = HorizontalPager (geser kiri/kanan di isi tab ATAU ketuk navbar).
+// Menggantikan NavHost tab. Tiap halaman bersebelahan (bukan bertumpuk), jadi invarian ghosting
+// (NavHost root tetap transisi None/None) tidak terlibat. Semua halaman dipertahankan di komposisi
+// (beyondViewportPageCount) agar state Kalender/pencarian tidak hilang saat berpindah tab.
 @Composable
 fun MainTabScaffold(rootNavController: androidx.navigation.NavHostController) {
-    val tabNavController = rememberNavController()
+    val pagerState = rememberPagerState(initialPage = PAGE_HOME, pageCount = { tabs.size })
+    val scope = rememberCoroutineScope()
+    val selectedPage by remember { derivedStateOf { pagerState.currentPage } }
+
+    // Perilaku back sama seperti sebelumnya: dari tab lain kembali ke Catatan dulu, baru keluar.
+    BackHandler(enabled = selectedPage != PAGE_HOME) {
+        scope.launch { pagerState.animateScrollToPage(PAGE_HOME) }
+    }
 
     Scaffold(
         bottomBar = {
             NavigationBar {
-                val backStackEntry by tabNavController.currentBackStackEntryAsState()
-                val currentRoute = backStackEntry?.destination
-                tabs.forEach { (route, label, icon) ->
+                tabs.forEachIndexed { index, tab ->
                     NavigationBarItem(
-                        selected = currentRoute?.hierarchy?.any { it.route == route } == true,
+                        selected = selectedPage == index,
                         onClick = {
-                            tabNavController.navigate(route) {
-                                popUpTo(tabNavController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
+                            scope.launch {
+                                // Loncat langsung bila lebih dari 1 halaman (hindari menyapu halaman tengah).
+                                if (abs(index - pagerState.currentPage) > 1) pagerState.scrollToPage(index)
+                                else pagerState.animateScrollToPage(index)
                             }
                         },
-                        icon = { Icon(icon, label) },
-                        label = { Text(label) }
+                        icon = { Icon(tab.icon, tab.label) },
+                        label = { Text(tab.label) }
                     )
                 }
             }
         }
     ) { padding ->
-        // v2_Batch60: REVERT Batch59. Asumsi Batch59 SALAH: `ExitTransition.None` BUKAN "hilang
-        // seketika" - artinya "konten lama TETAP TAMPIL PENUH tanpa animasi" selama durasi
-        // transisi berjalan (AnimatedContent nge-render exit+enter side bersamaan kalau SALAH
-        // SATU sisi py durasi animasi aktif). Kombinasi exit=None + enter=fadeIn(150ms) = layar
-        // lama diam full-opacity SELAMA 150ms sementara layar baru fade-in DI ATASNYA - overlap
-        // parah (dikonfirmasi user via recording: "Kalender"+"Catatan" numpuk penuh, bukan cuma
-        // sekilas). Satu2nya kombinasi yang bener2 terbukti 0 overlap: KEDUA sisi None (Batch58) -
-        // itu bikin swap instan tanpa window animasi sama sekali. Balik ke situ.
-        NavHost(
-            navController = tabNavController,
-            startDestination = Routes.HOME,
-            modifier = androidx.compose.ui.Modifier.padding(padding),
-            enterTransition = { EnterTransition.None },
-            exitTransition = { ExitTransition.None },
-            popEnterTransition = { EnterTransition.None },
-            popExitTransition = { ExitTransition.None }
-        ) {
-            composable(Routes.HOME) {
-                HomeScreen(onOpenNote = { id -> rootNavController.navigate("editor/${id ?: "new"}") })
-            }
-            composable(Routes.CALENDAR) {
-                CalendarScreen(onOpenNote = { id -> rootNavController.navigate("editor/$id") })
-            }
-            composable(Routes.SETTINGS) {
-                SettingsScreen(
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.padding(padding).fillMaxSize(),
+            beyondViewportPageCount = tabs.size - 1,
+            key = { it }
+        ) { page ->
+            when (page) {
+                PAGE_HOME -> HomeScreen(onOpenNote = { id -> rootNavController.navigate("editor/${id ?: "new"}") })
+                PAGE_CALENDAR -> CalendarScreen(onOpenNote = { id -> rootNavController.navigate("editor/$id") })
+                else -> SettingsScreen(
                     onOpenLockSetup = { rootNavController.navigate(Routes.LOCK_SETUP) },
                     onOpenArchive = { rootNavController.navigate(Routes.ARCHIVE) },
                     onOpenTrash = { rootNavController.navigate(Routes.TRASH) }

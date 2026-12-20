@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## [v2_Batch87] - 2026-12-20
+### Added
+- Pengaturan: hub premium tanpa tumpukan menu vertikal — kartu Tampilan (pemilih tema 4 kolom), ubin navigasi 2x2 (Keamanan, Cadangan, Arsip, Sampah dengan jumlah catatan live), kartu Pembaruan dengan tombol "Cek" langsung dan pintasan rilis GitHub
+- Keamanan (PIN, biometrik) dan Cadangan (backup, pulihkan, pilih file manual) dibuka lewat bottom sheet; Arsip dan Sampah tetap layar penuh
+- Navbar: geser kiri/kanan di isi tab untuk berpindah Catatan / Kalender / Pengaturan (`HorizontalPager`), ketuk navbar tetap berfungsi
+### Changed
+- NavHost tab diganti `HorizontalPager` (state tiap tab dipertahankan); tombol back dari tab lain kembali ke Catatan dulu seperti sebelumnya
+- Pengaturan: layar mode compact (tinggi < 560dp / font besar) menyembunyikan teks status ubin, bukan menjadi bisa di-scroll
+- Snackbar sukses pada toggle biometrik dihapus (tertutup sheet; switch sudah memberi umpan balik); konfirmasi PIN/backup/restore TIDAK berubah
+- 2 file kode berubah (`NavGraph.kt`, `SettingsScreen.kt`); Manifest, DAO, DB, ViewModel, tema, CI TIDAK diubah
+### Known
+- Geser horizontal yang dimulai di atas kartu Catatan tetap memicu arsip/hapus (bukan pindah tab); pindah tab lewat geser dari header/pencarian/area kosong atau ketuk navbar
+### Verified
+- Batch87 NOT_VERIFIED: perlu run CI (build, lintDebug, detekt, guard) + cek device
+
 ## [v2_Batch86] - 2026-12-20
 ### Added
 - Home: chip filter cepat (Semua / Disematkan / Pengingat / Checklist / Terkunci) dengan jumlah; tombol "Catatan baru" (FAB); ringkasan di header ("N catatan · M disematkan · K pengingat"); empty state dengan ikon dan aksi (belum ada catatan, tanpa hasil pencarian, filter kosong)

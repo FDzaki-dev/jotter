@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [v2_Batch70] - 2026-12-20
+### Changed
+- Tahap 3a pembaruan dependensi bertahap: core-ktx 1.15.0 -> 1.17.0, lifecycle-runtime-ktx & lifecycle-viewmodel-compose 2.8.7 -> 2.9.4, activity-compose 1.9.3 -> 1.11.0 (pin `androidx.fragment` 1.9.2, Room, Compose BOM, navigation tidak disentuh)
+- 0 file kode aplikasi diubah; `release.yml` TIDAK diubah
+
+### Verified
+- Laporan CI run6 (Batch69): build debug/release PASS, lint warning=0, guard PASS, tidak ada warning deprecation Gradle di log build
+
 ## [v2_Batch69] - 2026-12-20
 ### Fixed
 - 5 warning deprecation `Locale(String, String)` (muncul setelah compileSdk 36): format tanggal tetap Bahasa Indonesia via `Locale.forLanguageTag("id-ID")`

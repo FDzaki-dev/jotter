@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [v2_Batch79] - 2026-12-20
+### Fixed
+- Reminder hilang setelah reboot sampai app dibuka: `BootReceiver` kini membaca note ber-reminder dari Room dan memanggil `ReminderScheduler.schedule` ulang saat `BOOT_COMPLETED` (`goAsync`, Dispatchers.IO, timeout 8 dtk, error ditelan agar boot aman). Reminder lewat dilewati scheduler; note terkunci tetap teks generik
+### Changed
+- `release.yml`: checkout v4->v5, setup-java v4->v5, setup-gradle v4->v5, upload-artifact v4->v6, softprops/action-gh-release v2->v3 (hapus 2 warning deprecation Node 20 / setup-java v4 terakhir); logika build/rilis tidak diubah
+- 1 file kode aplikasi diubah (`BootReceiver.kt`); DAO, DB, Manifest TIDAK diubah
+
+### Verified
+- Run13 (Batch77): PASS, lint 0, guard 8/8. Batch79 belum diverifikasi (perlu run CI + tes reboot di device)
+
 ## [v2_Batch78] - 2026-12-20
 ### Added
 - `docs/PLANNING.md`: rencana bertahap (Fase 0 verifikasi, 1 perbaikan reminder boot, 2 dependensi lanjutan, 3 targetSdk 36, 4 fitur menunggu keputusan, 5 CI/dokumen) + urutan usulan

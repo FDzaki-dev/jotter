@@ -12,7 +12,7 @@ Aturan: satu tahap per batch, verifikasi lewat run CI berikutnya. Urutan di bawa
 | 0d | Backup → Pulihkan manual (SAF) + dialog konfirmasi; scroll Settings; sheet reminder bisa di-scroll | User | semua OK (menutup pending #1/#4) |
 
 ## Fase 1 — Perbaikan fungsional tanpa keputusan UX (usulan paling bernilai)
-- **1a. BootReceiver reschedule reminder** (pending #3, GAP nyata): `BootReceiver.kt` kosong → alarm reminder hilang setelah reboot sampai app dibuka. Rencana: pada `ACTION_BOOT_COMPLETED` baca note ber-`reminderAt` > sekarang dari Room (di `goAsync()` + `Dispatchers.IO`), panggil `ReminderScheduler` ulang. File: `BootReceiver.kt` (+ mungkin 1 query di `NoteDao` = Protected, alasan 1 baris). Risiko: sedang (DB di luar Activity; note terkunci tetap notifikasi generik). Verifikasi: CI + device (reboot).
+- **1a. [KODE SELESAI v2_Batch79 — menunggu tes reboot device] BootReceiver reschedule reminder** (pending #3, GAP nyata): `BootReceiver.kt` kosong → alarm reminder hilang setelah reboot sampai app dibuka. Rencana: pada `ACTION_BOOT_COMPLETED` baca note ber-`reminderAt` > sekarang dari Room (di `goAsync()` + `Dispatchers.IO`), panggil `ReminderScheduler` ulang. File: `BootReceiver.kt` (+ mungkin 1 query di `NoteDao` = Protected, alasan 1 baris). Risiko: sedang (DB di luar Activity; note terkunci tetap notifikasi generik). Verifikasi: CI + device (reboot).
 - **1b. Perbarui MAIN_GOALS.md** (terakhir Batch61): sinkronkan status ✅/🔧 dengan hasil verifikasi Fase 0. Docs-only.
 
 ## Fase 2 — Dependensi lanjutan (tiap butir = 1 batch, `app/build.gradle.kts` saja)
@@ -37,7 +37,7 @@ Sumber target: lint hint run13.
 - **4c. Migrasi `EncryptedSharedPreferences` (deprecated)**: RISIKO TINGGI (PIN lama hilang tanpa migrasi data). Hanya bila user minta; butuh desain migrasi + tes device.
 
 ## Fase 5 — CI & dokumen (opsional)
-- `release.yml` (Protected) masih memakai action v4 → warning Node 20 tetap muncul di workflow rilis. Perlu izin user untuk menaikkan. Catatan: `release.yml` jalan di SETIAP push `main` (termasuk batch docs-only) — itu perilaku yang sudah ada.
+- [SELESAI v2_Batch79, menunggu run CI] `release.yml` (Protected) sebelumnya memakai action v4 → warning Node 20 tetap muncul di workflow rilis. Perlu izin user untuk menaikkan. Catatan: `release.yml` jalan di SETIAP push `main` (termasuk batch docs-only) — itu perilaku yang sudah ada.
 - `CHANGELOG.md` backfill Batch4–23 & 26–52 hanya bila diminta.
 
 ## Urutan usulan

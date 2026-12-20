@@ -1,7 +1,7 @@
 # PLANNING — Jotter (disusun v2_Batch78, 2026-12-20)
 
 Status dasar (terverifikasi): Batch77 → run13 = PASS (build debug+release, lint error=0 warning=0, guard 8/8). Tahap dependensi 1–4b selesai & terverifikasi CI. Belum ada konfirmasi DEVICE untuk Batch61 dan Batch70–77.
-Aturan: satu tahap per batch, verifikasi lewat run CI berikutnya. Urutan di bawah = USULAN; user yang memilih (AI tidak boleh mengasumsikan).
+Aturan: ZIP docs-only DILARANG (tiap ZIP wajib memuat perubahan kode). Satu tahap per batch, verifikasi lewat run CI berikutnya. Urutan di bawah = USULAN; user yang memilih (AI tidak boleh mengasumsikan).
 
 ## Fase 0 — Verifikasi (tanpa kode, prioritas pertama)
 | # | Tugas | Pelaksana | Kriteria selesai |
@@ -19,8 +19,8 @@ Aturan: satu tahap per batch, verifikasi lewat run CI berikutnya. Urutan di bawa
 Sumber target: lint hint run13.
 | Tahap | Perubahan | Risiko | Gerbang |
 |---|---|---|---|
-| 2a [KODE SELESAI v2_Batch81, menunggu run CI] | Room 2.8.3 → 2.8.5 (runtime+ktx+compiler harus sama) | Rendah (patch) | CI |
-| 2b | work-runtime-ktx 2.11.0 → 2.12.0, okio 3.16.0 → 3.18.2 | Rendah | CI |
+| 2a [VERIFIED run15, Batch81] | Room 2.8.3 → 2.8.5 (runtime+ktx+compiler harus sama) | Rendah (patch) | CI |
+| 2b [KODE SELESAI v2_Batch82, menunggu run CI] | work-runtime-ktx 2.11.0 → 2.12.0, okio 3.16.0 → 3.18.2 | Rendah | CI |
 | 2c | core-ktx 1.17.0 → 1.20.0, activity-compose 1.11.0 → 1.13.1 | Sedang | CI + device ringan |
 | 2d | lifecycle-runtime-ktx & viewmodel-compose 2.9.4 → 2.11.1 | Sedang | CI + device ringan |
 | 2e | navigation-compose 2.8.5 → 2.10.x | **TINGGI**: invarian NavHost None/None (PROJECT_STATE §3 poin 3) | CI + WAJIB cek visual ghosting di device |

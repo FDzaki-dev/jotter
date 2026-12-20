@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [v2_Batch82] - 2026-12-20
+### Changed
+- Tahap 2b pembaruan dependensi bertahap: androidx.work:work-runtime-ktx 2.11.0 -> 2.12.0, com.squareup.okio:okio 3.16.0 -> 3.18.2 (minor/patch; API yang dipakai tidak diubah)
+- `PROJECT_STATE.md`: larangan keras ZIP docs-only dikodifikasi sebagai aturan permanen (bagian 1)
+- 0 file kode aplikasi diubah; `release.yml` TIDAK diubah
+
+### Verified
+- Laporan CI run15 (Batch81): build debug/release PASS (termasuk KSP Room 2.8.5), lint error=0 warning=0, guard PASS 8/8
+
 ## [v2_Batch81] - 2026-12-20
 ### Changed
 - Tahap 2a pembaruan dependensi bertahap: androidx.room runtime/ktx/compiler 2.8.3 -> 2.8.5 (rilis patch; versi ketiganya tetap seragam; skema DB v2 dan Migration(1,2) tidak diubah)

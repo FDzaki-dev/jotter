@@ -121,12 +121,12 @@ dependencies {
     implementation("androidx.security:security-crypto:1.1.0")
     implementation("androidx.biometric:biometric:1.4.0")
 
-    implementation("androidx.work:work-runtime-ktx:2.11.0")
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
 
     // In-app updater: cek & download rilis dari GitHub Releases API.
     // WAJIB streaming chunk-by-chunk (bukan readBytes() penuh ke RAM) - lihat ReleaseDownloader.kt.
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("com.squareup.okio:okio:3.16.0")
+    implementation("com.squareup.okio:okio:3.18.2")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

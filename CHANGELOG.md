@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [v2_Batch90] - 2026-12-20
+### Fixed
+- Build Batch89 gagal (`Unresolved reference 'OpaqueSurfaceContainer'` di `SettingsScreen.kt`, 4 dialog konfirmasi): import dikembalikan
+### Changed
+- `release.yml` (Protected, atas permintaan user): artifact kegagalan build APK dinamai `logs_fail_Jotter_batch<N>_run<N>` (N batch dibaca dari heading teratas `CHANGELOG.md`, fallback `unknown`)
+- 1 file kode (`SettingsScreen.kt`) + `release.yml`; Manifest, DAO, DB, ViewModel TIDAK diubah
+### Verified
+- Batch90 NOT_VERIFIED: perlu run CI + cek device (lihat Batch89)
+
 ## [v2_Batch89] - 2026-12-20
 ### Fixed
 - Teks terpotong di ujung bawah Pengaturan: footer "Jotter · 100% offline…" kini hanya digambar bila muat penuh (tidak lagi tertutup bar tab)

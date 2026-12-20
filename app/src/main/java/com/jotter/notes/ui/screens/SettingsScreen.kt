@@ -46,6 +46,7 @@ import com.jotter.notes.ui.components.JotterSheet
 import com.jotter.notes.ui.components.NoWindowInsets
 import com.jotter.notes.ui.components.UpdateDialog
 import com.jotter.notes.ui.theme.AppTheme
+import com.jotter.notes.ui.theme.OpaqueSurfaceContainer
 import com.jotter.notes.ui.theme.ThemeManager
 import com.jotter.notes.updater.UpdateChecker
 import com.jotter.notes.viewmodel.SettingsViewModel

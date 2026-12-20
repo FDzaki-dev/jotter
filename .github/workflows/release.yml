@@ -32,6 +32,8 @@ jobs:
           BASE_VERSION=$(grep -oP 'jotterBaseVersion\s*=\s*\K.+' gradle.properties | tr -d '[:space:]')
           APP_VERSION="${BASE_VERSION}-build${{ github.run_number }}"
           SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
+          BATCH=$(grep -oP '^## \[v2_Batch\K[0-9]+' CHANGELOG.md | head -n 1)
+          echo "batch=${BATCH:-unknown}" >> "$GITHUB_OUTPUT"
           echo "app_version=$APP_VERSION" >> "$GITHUB_OUTPUT"
           echo "short_sha=$SHORT_SHA" >> "$GITHUB_OUTPUT"
           echo "tag=build-$(date +%Y%m%d)-${{ github.run_number }}" >> "$GITHUB_OUTPUT"
@@ -88,7 +90,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v6
         with:
-          name: logs_fail_${{ steps.ver.outputs.app_version }}_${{ github.run_number }}_${{ steps.ver.outputs.short_sha }}
+          name: logs_fail_Jotter_batch${{ steps.ver.outputs.batch }}_run${{ github.run_number }}
           path: |
             build_output.log
             app/build/reports/

@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [v2_Batch97] - 2026-12-21
+### Changed
+- SpotBugs tahap 4: 81 temuan (run 31) dipetakan ke 3 pola hasil generator Kotlin/Compose dan difilter di `exclude.xml` dengan alasan per entri: `BC_VACUOUS_INSTANCEOF` (cek Applier Compose), `NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE` (codegen `remember` / hasil suspend call), `EI_EXPOSE_STATIC_REP2` (singleton Room)
+- Filter dibatasi ke kelas `*Kt`, metode `invokeSuspend`, dan fungsi suspend bernama; bukan pola global
+- Hanya `config/spotbugs/exclude.xml`; kode app, Manifest, DB, skrip CI TIDAK diubah
+### Verified
+- Run 31 (Batch96): gerbang PASS, auxclasspath berhasil (kelas tak ditemukan 495 → 5), SpotBugs 81 temuan, lainnya LULUS. Batch97 NOT_VERIFIED sampai run CI
+
 ## [v2_Batch96] - 2026-12-20
 ### Changed
 - SpotBugs tahap 3: analisis kini memakai `-auxclasspath` (android.jar + classpath runtime debug lewat init script Gradle) sehingga hirarki kelas Android/library terbaca; sebelumnya 495 kelas tidak ditemukan

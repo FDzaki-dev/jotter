@@ -21,11 +21,14 @@ Sumber target: lint hint run13.
 |---|---|---|---|
 | 2a [VERIFIED run15, Batch81] | Room 2.8.3 → 2.8.5 (runtime+ktx+compiler harus sama) | Rendah (patch) | CI |
 | 2b [VERIFIED run16, Batch82] | work-runtime-ktx 2.11.0 → 2.12.0, okio 3.16.0 → 3.18.2 | Rendah | CI |
-| 2c [SEBAGIAN v2_Batch83, menunggu run CI] | activity-compose 1.11.0 → 1.13.1 (SELESAI kode). core-ktx 1.17.0 → 1.20.0 DITAHAN: core ≥1.18 butuh compileSdk 36.1 (perlu keputusan compileSdk/AGP terpisah) | Sedang | CI + cek back gesture di device |
-| 2d | lifecycle-runtime-ktx & viewmodel-compose 2.9.4 → 2.11.1 | Sedang | CI + device ringan |
+| 2c [SEBAGIAN VERIFIED run17 Batch83 + gesture back OK di device] | activity-compose 1.11.0 → 1.13.1 (SELESAI kode). core-ktx 1.17.0 → 1.20.0 DITAHAN: core ≥1.18 butuh compileSdk 36.1 (perlu keputusan compileSdk/AGP terpisah) | Sedang | CI + cek back gesture di device |
+| 2d [SEBAGIAN v2_Batch84, menunggu run CI] | lifecycle-runtime-ktx & viewmodel-compose 2.9.4 → 2.10.0 (SELESAI kode). 2.11.x DITAHAN: Compose compileSdk 37 + AGP ≥ 9.2.0 | Sedang | CI + device ringan |
 | 2e | navigation-compose 2.8.5 → 2.10.x | **TINGGI**: invarian NavHost None/None (PROJECT_STATE §3 poin 3) | CI + WAJIB cek visual ghosting di device |
 | 2f | Compose BOM 2025.06.00 → terbaru (hanya bila perlu) | Sedang | CI + device |
 | — | OkHttp 5.x (mayor) tetap DITUNDA; `androidx.fragment` tetap pin 1.9.2 | — | hanya bila user minta |
+
+## Blocker bersama (butuh keputusan user)
+core-ktx ≥ 1.18 (compileSdk 36.1) dan lifecycle 2.11.x (Compose compileSdk 37, AGP ≥ 9.2.0) tertahan di versi compileSdk/AGP. Opsi: (a) tetap di versi sekarang (stabil); (b) satu batch khusus upgrade AGP 9.x + compileSdk (RISIKO tinggi: AGP mayor, KSP/Kotlin plugin, build script) — hanya bila user minta.
 
 ## Fase 3 — Platform
 - **3a. targetSdk 35 → 36** (Android 16): perilaku runtime berubah (mis. predictive back default → cek `BackHandler`/NavHost, penegakan edge-to-edge/insets, batasan job/alarm). Wajib Fase 0b/0c lebih dulu; lalu verifikasi device (back gesture, reminder exact alarm, updater install). Menghilangkan hint `OldTargetApi`.

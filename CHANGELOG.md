@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [v2_Batch84] - 2026-12-20
+### Changed
+- Tahap 2d pembaruan dependensi bertahap (dipersempit): androidx.lifecycle:lifecycle-runtime-ktx & lifecycle-viewmodel-compose 2.9.4 -> 2.10.0 (API yang berganti nama di 2.10 tidak dipakai di source)
+- lifecycle 2.11.x SENGAJA ditahan: 2.11.0 menaikkan Compose compileSdk ke 37 dan mensyaratkan AGP >= 9.2.0 (proyek AGP 8.13.2, compileSdk 36); perlu keputusan upgrade AGP/compileSdk terpisah
+- 0 file kode aplikasi diubah; `release.yml` TIDAK diubah
+
+### Verified
+- Laporan CI run17 (Batch83): build debug/release PASS, lint error=0 warning=0, guard PASS 8/8 (hint activity-compose hilang)
+- Device: user konfirmasi gesture back aman setelah activity-compose 1.13.1
+
 ## [v2_Batch83] - 2026-12-20
 ### Changed
 - Tahap 2c pembaruan dependensi bertahap (dipersempit): androidx.activity:activity-compose 1.11.0 -> 1.13.1 (rilis stabil; activity 1.12+ menulis ulang OnBackPressed di atas NavigationEvent, kompatibel mundur)

@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [v2_Batch76] - 2026-12-20
+### Changed
+- Docs-only: `PROJECT_STATE.md` ([RESUME POINT], tahap 4b, riwayat) dan `CHANGELOG.md` disinkronkan dengan hasil run12
+- 0 file kode aplikasi diubah; `release.yml` TIDAK diubah
+
+### Verified
+- Laporan CI run12 (Batch75): build debug/release PASS (3 APK per ABI valid), lint error=0 warning=0, guard PASS 8/8; log kompilasi tanpa warning `AuthManager` (10 warning deprecation sebelumnya hilang)
+
 ## [v2_Batch75] - 2026-12-20
 ### Fixed
 - 10 warning deprecation `EncryptedSharedPreferences`/`MasterKey` di `AuthManager.kt` (muncul setelah security-crypto 1.1.0): `@file:Suppress("DEPRECATION")` terbatas pada file itu; nama file prefs, skema enkripsi, dan logika PIN/biometrik TIDAK diubah (PIN lama tetap valid)

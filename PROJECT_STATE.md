@@ -6,9 +6,9 @@
 > Prioritas sumber: source terbaru > file ini > README > CHANGELOG. Status fitur per-item → `docs/MAIN_GOALS.md`.
 
 ## [RESUME POINT]
-- FEAT/BUG: v2_Batch75 (bersihkan 10 warning deprecation security-crypto 1.1.0: `@file:Suppress("DEPRECATION")` di `AuthManager.kt` + komentar alasan; logika/penyimpanan PIN TIDAK diubah) → STATUS: kode DONE, NOT_VERIFIED sampai run CI berikutnya (cek run12: log kompilasi tanpa `w:` AuthManager, build/lint/guard PASS). Batch74 TERVERIFIKASI build (run11: PASS, lint warning=0, guard 8/8) tetapi menimbulkan 10 warning deprecation (ditangani di sini). Migrasi permanen dari `EncryptedSharedPreferences` (library deprecated) = pekerjaan terpisah dan RISIKO tinggi (PIN lama hilang bila tanpa migrasi data) — hanya bila user minta. WAJIB device (belum ada konfirmasi Batch70–75): update di atas versi lama → PIN lama tetap valid, sidik jari OK.
+- FEAT/BUG: v2_Batch76 (docs-only: catat verifikasi run12) → STATUS: Batch75 TERVERIFIKASI build (run12: build debug+release PASS, lint error=0 warning=0, guard 8/8; log kompilasi tanpa `w:` — 10 warning deprecation `AuthManager` hilang). Batch74 (run11) juga terverifikasi. Tidak ada kode diubah di Batch76. Migrasi permanen dari `EncryptedSharedPreferences` (library deprecated) = pekerjaan terpisah dan RISIKO tinggi (PIN lama hilang bila tanpa migrasi data) — hanya bila user minta. WAJIB device (belum ada konfirmasi Batch70–75): update di atas versi lama → PIN lama tetap valid, sidik jari OK.
 - NEXT (belum dipilih user — AI DILARANG mengasumsikan): (a) jalankan `workflow_dispatch` "Android CI Gate" sekali (isi cache); (a3) user verifikasi Batch61/70–75 di device; (b) putuskan UX "Pin ke status bar" → Slice 2/3 + 3/3; (c) instruksi lain.
-- TAHAPAN BERIKUTNYA (usulan, satu tahap per batch, verifikasi via run CI): (1) SELESAI Batch68; (2) VERIFIED Batch69; (3a–3c) VERIFIED Batch70–72; (4a) VERIFIED Batch73; (4b) SELESAI Batch74 + fix warning Batch75 (menunggu run12); (3d) navigation-compose 2.8.5 → 2.9.x — RISIKO invarian NavHost transisi None/None (bagian 3 poin 3), WAJIB cek visual device (ghosting); (3e) Compose BOM bila diperlukan; (5) targetSdk 36 (perilaku runtime berubah, WAJIB verifikasi device). OkHttp 5.x (mayor) ditunda; fragment pin tetap.
+- TAHAPAN BERIKUTNYA (usulan, satu tahap per batch, verifikasi via run CI): (1) SELESAI Batch68; (2) VERIFIED Batch69; (3a–3c) VERIFIED Batch70–72; (4a) VERIFIED Batch73; (4b) VERIFIED Batch74–75 (run11–12); (3d) navigation-compose 2.8.5 → 2.9.x — RISIKO invarian NavHost transisi None/None (bagian 3 poin 3), WAJIB cek visual device (ghosting); (3e) Compose BOM bila diperlukan; (5) targetSdk 36 (perilaku runtime berubah, WAJIB verifikasi device). OkHttp 5.x (mayor) ditunda; fragment pin tetap.
 
 ## 1. ATURAN PERMANEN
 - `jotter` (kecil) = folder lokal / repo GitHub / package (`com.jotter.notes`). `Jotter` (kapital) = branding / nama ZIP: `Jotter_v2_BatchN.zip`. Jangan ditukar (Termux case-sensitive).
@@ -84,6 +84,7 @@
 - Signature APK Kotlin awal ≠ APK Flutter lama (Batch6): biaya migrasi sekali, ditutup; sinyal bahaya = update Kotlin→Kotlin minta uninstall.
 
 ## 7. RIWAYAT TERBARU (ringkas; detail penuh di arsip)
+- **v2_Batch76** (2026-12-20): docs-only. Run12 memverifikasi Batch75 (PASS, lint 0, guard 8/8, tanpa warning kompilasi). 0 file kode.
 - **v2_Batch75** (2026-12-20): `@file:Suppress("DEPRECATION")` di `AuthManager.kt` (10 warning security-crypto 1.1.0). Run11 memverifikasi build Batch74.
 - **v2_Batch74** (2026-12-20): tahap 4b: security-crypto 1.1.0 (`app/build.gradle.kts` saja). Run10 memverifikasi Batch73.
 - **v2_Batch73** (2026-12-20): tahap 4a: androidx.biometric 1.4.0 (`app/build.gradle.kts` saja). Run9 memverifikasi Batch72.

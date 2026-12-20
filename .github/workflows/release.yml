@@ -24,6 +24,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
+          add-job-summary: never   # ringkasan Gradle per-job dimatikan; hanya summary gate (fan-in) yang tampil
           gradle-version: '8.14'
 
       - name: Determine version identifiers

@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [v2_Batch95] - 2026-12-20
+### Fixed
+- `ThemeManager`: inisialisasi aliran tema kini thread-safe (`@Volatile` + double-checked locking); sebelumnya dua thread bisa menginisialisasi bersamaan
+- `MainApplication`: kegagalan menulis crash log kini dicatat (`Log.e`), tidak lagi ditelan diam-diam
+- SpotBugs tahap 2: temuan false-positive khas Kotlin/Compose (`$stable`, cast Collection→List, accessor sintetis, nama composable, state machine coroutine) difilter dengan alasan tercatat di `exclude.xml`
+### Changed
+- Halaman Summary run CI: ringkasan Gradle per-job (build/lint/spotbugs/tes) dimatikan; hanya summary gate (fan-in) yang tampil (`add-job-summary: never` di `android-ci.yml` dan `release.yml`)
+- 2 file kode (`Theme.kt`, `MainApplication.kt`) + 2 workflow + `exclude.xml`
+### Verified
+- Run 28 (Batch94): gerbang PASS, SpotBugs 44 temuan (turun dari 54), lainnya LULUS. Batch95 NOT_VERIFIED sampai run CI; detekt lokal 0 temuan baru
+
 ## [v2_Batch94] - 2026-12-20
 ### Fixed
 - SpotBugs tahap 1: `AuthManager` memakai satu `SecureRandom` bersama (bukan membuat baru tiap pembuatan salt)

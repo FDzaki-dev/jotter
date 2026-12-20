@@ -14,6 +14,16 @@
   <Match><Bug pattern="REC_CATCH_EXCEPTION"/></Match>
   <!-- State machine coroutine (ContinuationImpl, mis. Foo$bar$1): parameter null disuntikkan kompiler -->
   <Match><Bug pattern="NP_NONNULL_PARAM_VIOLATION"/><Class name="~.*\$[A-Za-z0-9_]+\$[0-9]+"/></Match>
+  <!-- Compose: field penanda stabilitas `$stable` dibuat compiler, tidak pernah dibaca kode -->
+  <Match><Bug pattern="UUF_UNUSED_PUBLIC_OR_PROTECTED_FIELD"/><Field name="$stable"/></Match>
+  <!-- Kotlin: checkcast Collection->List disisipkan compiler pada hasil stdlib (toList/filter/sorted) -->
+  <Match><Bug pattern="BC_BAD_CAST_TO_ABSTRACT_COLLECTION"/></Match>
+  <!-- Kotlin: List read-only (getNoteColors) dan accessor sintetis bukan kebocoran representasi -->
+  <Match><Bug pattern="MS_EXPOSE_REP"/></Match>
+  <!-- Compose: fungsi @Composable memakai nama huruf besar (+ nama termangling inline class) -->
+  <Match><Bug pattern="NM_METHOD_NAMING_CONVENTION"/><Class name="~.*Kt"/></Match>
+  <!-- State machine coroutine: pemeriksaan null hasil smart-cast kompiler -->
+  <Match><Bug pattern="NP_LOAD_OF_KNOWN_NULL_VALUE"/><Method name="invokeSuspend"/></Match>
   <!-- Data class/lambda Kotlin mengekspos state mutable by design -->
   <Match><Bug pattern="EI_EXPOSE_REP"/></Match>
   <Match><Bug pattern="EI_EXPOSE_REP2"/></Match>

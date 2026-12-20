@@ -38,21 +38,27 @@ enum class AppTheme(val label: String, val previewSwatch: List<Color>) {
 // jadi StateFlow di object lebih simpel drpd nembus ViewModel lewat banyak layer. Reuse
 // SharedPreferences "ui_prefs" - file yang sama dipakai view_mode/swipe_hint_dismissed.
 object ThemeManager {
+    private val lock = Any()
+
+    // @Volatile + double-checked locking: inisialisasi pertama aman dari balapan antar-thread
+    // (SpotBugs ST_WRITE_TO_STATIC_FROM_INSTANCE_METHOD, P1).
+    @Volatile
     private var themeFlow: MutableStateFlow<AppTheme>? = null
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences("ui_prefs", Context.MODE_PRIVATE)
 
-    fun flow(context: Context): StateFlow<AppTheme> {
-        var f = themeFlow
-        if (f == null) {
-            val saved = prefs(context).getString("app_theme", AppTheme.AMOLED.name)
-            f = MutableStateFlow(runCatching { AppTheme.valueOf(saved ?: "") }.getOrDefault(AppTheme.AMOLED))
-            themeFlow = f
+    @JvmStatic
+    fun flow(context: Context): StateFlow<AppTheme> =
+        themeFlow ?: synchronized(lock) {
+            themeFlow ?: run {
+                val saved = prefs(context).getString("app_theme", AppTheme.AMOLED.name)
+                MutableStateFlow(runCatching { AppTheme.valueOf(saved ?: "") }.getOrDefault(AppTheme.AMOLED))
+                    .also { themeFlow = it }
+            }
         }
-        return f
-    }
 
+    @JvmStatic
     fun setTheme(context: Context, theme: AppTheme) {
         prefs(context).edit { putString("app_theme", theme.name) }
         flow(context) // pastikan sudah diinisialisasi

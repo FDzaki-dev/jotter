@@ -3,6 +3,7 @@ package com.jotter.notes
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.util.Log
 
 class MainApplication : Application() {
     override fun onCreate() {
@@ -14,7 +15,8 @@ class MainApplication : Application() {
             try {
                 CrashLogWriter.writeThrowable(applicationContext, "Jotter", appVersion, throwable, thread.name, "native")
             } catch (e: Exception) {
-                // never block the crash from propagating
+                // Jangan pernah menghalangi crash asli merambat; cukup catat kegagalan penulisan log.
+                Log.e("Jotter", "Gagal menulis crash log", e)
             }
             defaultHandler?.uncaughtException(thread, throwable)
         }

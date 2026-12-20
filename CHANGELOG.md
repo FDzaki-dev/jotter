@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [v2_Batch64] - 2026-12-20
+### Added
+- Workflow `android-ci.yml` (Android CI Gate), berdampingan dengan `release.yml`: fan-out matrix build debug/release (blocking) dan analisis lint/guard (non-blocking), fan-in job gate yang menggabungkan hasil, membuat laporan + timeline, dan menghapus artifact sementara
+- `.github/scripts/*.sh`: logika gerbang (build + validasi APK/manifest/R8 mapping, analisis, ringkasan, cleanup)
+### Changed
+- `release.yml` TIDAK diubah; 0 file kode diubah
+
 ## [v2_Batch63] - 2026-12-20
 ### Changed
 - README.md ditulis ulang: badge CI/rilis, fitur, instalasi, build, teknologi, struktur repositori, tautan dokumentasi

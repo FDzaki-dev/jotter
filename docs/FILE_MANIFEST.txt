@@ -3,6 +3,12 @@
 .github/ISSUE_TEMPLATE/bug_report.md
 .github/ISSUE_TEMPLATE/feature_request.md
 .github/pull_request_template.md
+.github/scripts/ci-common.sh
+.github/scripts/gate-analysis.sh
+.github/scripts/gate-build.sh
+.github/scripts/gate-cleanup.sh
+.github/scripts/gate-summary.sh
+.github/workflows/android-ci.yml
 .github/workflows/release.yml
 .gitignore
 CHANGELOG.md

@@ -1,0 +1,166 @@
+name: Android CI Gate
+
+# Gerbang validasi hasil kompilasi, berdampingan dengan release.yml (build + rilis APK).
+# Topologi fan-out / fan-in:
+#   build    (matrix debug|release, BLOCKING)    -+
+#   analysis (matrix lint|guard, NON-BLOCKING)   -+--> gate (fan-in: merge lf-part-*, laporan, hapus part)
+# Logika ada di .github/scripts/*.sh (set +e, exit 0, byte cap); hasil lewat file status.
+# Status: PASS | FAIL | NOT_VERIFIED (bagian hilang / tidak bisa dijalankan tidak pernah dihitung PASS).
+
+on:
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.editorconfig'
+      - '.github/ISSUE_TEMPLATE/**'
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.editorconfig'
+      - '.github/ISSUE_TEMPLATE/**'
+  workflow_dispatch:
+  schedule:
+    # Periodik (Minggu 20:00 UTC = Senin 04:00 WITA): satu-satunya jalur selain dispatch yang menulis cache Gradle.
+    - cron: '0 20 * * 0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GRADLE_VERSION: '8.14'
+  JAVA_VERSION: '17'
+  # Cache Gradle hanya ditulis oleh workflow_dispatch / schedule; event lain read-only.
+  CACHE_READ_ONLY: ${{ github.event_name != 'workflow_dispatch' && github.event_name != 'schedule' }}
+
+jobs:
+  build:
+    name: build (${{ matrix.variant }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [debug, release]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+          cache-read-only: ${{ env.CACHE_READ_ONLY }}
+
+      - name: Compile and validate output (${{ matrix.variant }})
+        run: bash .github/scripts/gate-build.sh "${{ matrix.variant }}"
+
+      - name: Upload part
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: lf-part-build-${{ matrix.variant }}
+          path: ci-parts/
+          retention-days: 1
+          if-no-files-found: warn
+
+      - name: Enforce (blocking)
+        run: |
+          grep -qx 'STATUS=PASS' "ci-parts/build-${{ matrix.variant }}.status" || {
+            echo "::error::build ${{ matrix.variant }} tidak PASS"; cat "ci-parts/build-${{ matrix.variant }}.status" 2>/dev/null; exit 1; }
+
+  analysis:
+    name: analysis (${{ matrix.check }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [lint, guard]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        if: ${{ matrix.check == 'lint' }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Gradle
+        if: ${{ matrix.check == 'lint' }}
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+          cache-read-only: ${{ env.CACHE_READ_ONLY }}
+
+      - name: Analyze (${{ matrix.check }})
+        run: bash .github/scripts/gate-analysis.sh "${{ matrix.check }}"
+
+      - name: Upload part
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: lf-part-analysis-${{ matrix.check }}
+          path: ci-parts/
+          retention-days: 1
+          if-no-files-found: warn
+
+  gate:
+    name: gate (fan-in)
+    needs: [build, analysis]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout (scripts)
+        uses: actions/checkout@v4
+
+      - name: Download parts
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: lf-part-*
+          merge-multiple: true
+          path: ci-parts
+
+      - name: Summarize
+        id: summary
+        run: bash .github/scripts/gate-summary.sh
+
+      - name: Upload final report
+        id: final
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-report-${{ github.run_number }}
+          path: ci-parts/
+          retention-days: 7
+
+      - name: Delete part artifacts
+        if: ${{ steps.final.outcome == 'success' }}
+        run: bash .github/scripts/gate-cleanup.sh
+
+      - name: Enforce gate
+        run: |
+          [ "${{ steps.summary.outputs.gate_status }}" = "PASS" ] || {
+            echo "::error::Gate = ${{ steps.summary.outputs.gate_status }}"; exit 1; }

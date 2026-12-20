@@ -6,8 +6,8 @@
 > Prioritas sumber: source terbaru > file ini > README > CHANGELOG. Status fitur per-item → `docs/MAIN_GOALS.md`.
 
 ## [RESUME POINT]
-- FEAT/BUG: v2_Batch61 (fix ikon Petak/Petak Besar + konsolidasi constant opaque) → STATUS: kode DONE, belum diverifikasi CI/device. v2_Batch62 (restrukturisasi state) & v2_Batch63 (rapikan repo) = docs-only, 0 file kode diubah.
-- NEXT (belum dipilih user — AI DILARANG mengasumsikan): (a) user verifikasi Batch61 di device lalu tentukan task baru; (b) putuskan UX "Pin ke status bar" (long-press vs ikon eksplisit) → baru kerjakan Slice 2/3 + 3/3; (c) instruksi lain.
+- FEAT/BUG: v2_Batch61 (fix ikon Petak/Petak Besar + konsolidasi constant opaque) → STATUS: kode DONE, belum diverifikasi CI/device. v2_Batch62 (restrukturisasi state) & v2_Batch63 (rapikan repo) & v2_Batch64 (gerbang CI) = non-kode, 0 file kode diubah.
+- NEXT (belum dipilih user — AI DILARANG mengasumsikan): (a) jalankan `workflow_dispatch` "Android CI Gate" sekali (isi cache + buktikan gerbang), kirim laporan/log bila FAIL; (a2) perbaiki 4 dialog/sheet belum opaque (pending #1b);(a3) user verifikasi Batch61 di device lalu tentukan task baru; (b) putuskan UX "Pin ke status bar" (long-press vs ikon eksplisit) → baru kerjakan Slice 2/3 + 3/3; (c) instruksi lain.
 
 ## 1. ATURAN PERMANEN
 - `jotter` (kecil) = folder lokal / repo GitHub / package (`com.jotter.notes`). `Jotter` (kapital) = branding / nama ZIP: `Jotter_v2_BatchN.zip`. Jangan ditukar (Termux case-sensitive).
@@ -16,13 +16,21 @@
 - **Versioning Lock**: DILARANG bump `versionCode`/`versionName` manual. CI inject dari `GITHUB_RUN_NUMBER` (`-PappVersionCode`, `-PappVersionName`) → `2.0.0-buildN`; fallback lokal `2.0.0-dev`. `jotterBaseVersion` di `gradle.properties` diubah HANYA untuk milestone besar.
 - **Gradle wrapper TIDAK ada** (sengaja; binary jar tak bisa dibuat di sandbox). CI pakai `gradle/actions/setup-gradle@v4` (Gradle 8.14). Build lokal butuh Gradle terpasang.
 - **Sandbox tanpa Android SDK**: semua perubahan kode berstatus NOT_VERIFIED sampai CI hijau / dites device. Validasi sandbox = sanity check (brace/paren, grep referensi).
-- **Protected files** (sentuh hanya bila perlu + alasan 1 baris): `AndroidManifest.xml`, `build.gradle.kts` (root & app), `settings.gradle.kts`, `gradle.properties`, `MainActivity.kt`, `MainApplication.kt`, DB (`AppDatabase.kt`, `NoteDao.kt`, `Note.kt`), `.gitignore`, `.gitattributes`, `.github/workflows/release.yml`, `release.keystore`, `key.properties`.
+- **Protected files** (sentuh hanya bila perlu + alasan 1 baris): `AndroidManifest.xml`, `build.gradle.kts` (root & app), `settings.gradle.kts`, `gradle.properties`, `MainActivity.kt`, `MainApplication.kt`, DB (`AppDatabase.kt`, `NoteDao.kt`, `Note.kt`), `.gitignore`, `.gitattributes`, `.github/workflows/release.yml`, `.github/workflows/android-ci.yml`, `release.keystore`, `key.properties`.
 
 ## 1b. TATA LETAK REPO (v2_Batch63)
 - Root hanya: `README.md`, `CHANGELOG.md`, `PROJECT_STATE.md` (WAJIB di root — script DAILY_UPDATE), `.editorconfig`, file Gradle, `app/`, `docs/`, `.github/`.
 - `docs/MAIN_GOALS.md` (status fitur), `docs/FILE_MANIFEST.txt` (daftar file, regenerasi tiap batch yang menambah/menghapus file), `docs/archive/` (read-only: PROJECT_STATE lama v2 & Flutter, `AUDIT_ISSUES.md`).
-- `.github/`: `workflows/release.yml` (Protected), `ISSUE_TEMPLATE/{bug_report,feature_request}.md`, `pull_request_template.md`.
+- `.github/`: `workflows/release.yml` (Protected), `workflows/android-ci.yml` + `scripts/*.sh` (gerbang CI, Batch64), `ISSUE_TEMPLATE/{bug_report,feature_request}.md`, `pull_request_template.md`.
 - DAILY_UPDATE dijalankan dengan `git rm --cached` untuk `key.properties`/`release.keystore` sebelum `git add -A` (jaga-jaga bila pernah ter-track).
+
+## 1c. GERBANG CI (`.github/workflows/android-ci.yml`, v2_Batch64) — STATUS: NOT_VERIFIED (belum pernah jalan di GitHub)
+- Berdampingan dengan `release.yml` (TIDAK diubah, TIDAK digerbang olehnya — release tetap terbit dari push `main` seperti biasa). Trigger: PR→main, push main, `workflow_dispatch`, cron mingguan (Minggu 20:00 UTC); `paths-ignore` untuk `**.md`, `docs/**`, `.editorconfig`, `.github/ISSUE_TEMPLATE/**`.
+- Fan-out: `build` matrix `[debug, release]` (BLOCKING; `assembleDebug`/`assembleRelease` tanpa secret — release memakai fallback kunci debug; validasi: 3 APK ABI ada + `unzip -t` + aapt2 package/minSdk 31 + `mapping.txt` R8) dan `analysis` matrix `[lint, guard]` (NON-BLOCKING; `continue-on-error`). `fail-fast: false`.
+- Fan-in: job `gate` (`if: always()`) men-download `lf-part-*` (`merge-multiple: true`), `gate-summary.sh` → laporan + timeline (`gh api .../jobs`), upload `gate-report-<run>` (7 hari), lalu `gate-cleanup.sh` menghapus artifact `lf-part-*` via API (part retention 1 hari). Gate PASS hanya bila SEMUA blocking PASS; bagian hilang = NOT_VERIFIED (strict, gate gagal).
+- Kebijakan: runner `ubuntu-24.04`; `concurrency` per-ref dengan `cancel-in-progress: true`; `setup-gradle` `cache-read-only: true` kecuali dispatch/schedule (**jalankan `workflow_dispatch` sekali untuk mengisi cache**); logika di `.github/scripts/{ci-common,gate-build,gate-analysis,gate-summary,gate-cleanup}.sh` (`set +e`, `exit 0`, byte cap log 200 KB).
+- `guard` memeriksa invarian repo: secret tidak ter-track, `.gitignore`/dotfile kritis, Versioning Lock, pin `androidx.fragment`, Room seragam ≥ 2.7.0, NavGraph tanpa animasi transisi, ratchet dialog/sheet tanpa opaque (baseline 4). Jika invarian sah berubah, ubah script dalam batch yang sama.
+- Tervalidasi lokal (sandbox): `actionlint` bersih, `bash -n` semua script, dry-run guard pada source asli (PASS) + kasus negatif, build/summary dengan Gradle & aapt2 tiruan (PASS/FAIL/NOT_VERIFIED). Belum dijalankan di runner GitHub: nama task Gradle, path output APK/mapping, dan `lintDebug` belum terbukti sampai run pertama.
 
 ## 2. ARSITEKTUR & STACK (terverifikasi dari source, sesi Batch62)
 - Package/appId `com.jotter.notes`; minSdk 31, compileSdk/targetSdk 35; JDK 17 (CI temurin 17).
@@ -37,7 +45,7 @@
 
 ## 3. DESAIN & INVARIAN KODE (jangan dilanggar tanpa instruksi eksplisit)
 1. **Tema gradasi = surface transparan.** `Theme.kt`: tema Aurora/Senja/Samudra memakai `background=Transparent`, `surface=0x1FFFFFFF` (putih alpha 12%), `surfaceContainer*` di-override. AMOLED = default. Gradient dirender sekali di root `JotterTheme`. **Wajib baca definisi token di `Theme.kt` (termasuk alpha) sebelum memakai token tema.**
-2. **Komponen yang butuh latar solid harus eksplisit opaque**: kartu note → `JotterSurface` (`0xFF1C1C1E`, Color.kt); semua `ModalBottomSheet` & `AlertDialog` → `containerColor = OpaqueSurfaceContainer` (`0xFF242426`, Color.kt; 13 situs). Kedua shade SENGAJA terpisah. Teks sekunder = `JotterSecondaryLabel` (`0xFFAEAEB2`), judul kartu `Color.White`; hindari `Color.Gray`.
+2. **Komponen yang butuh latar solid harus eksplisit opaque**: kartu note → `JotterSurface` (`0xFF1C1C1E`, Color.kt); `ModalBottomSheet` & `AlertDialog` → `containerColor = OpaqueSurfaceContainer` (`0xFF242426`, Color.kt). Terverifikasi di source (Batch64): 17 pemanggilan, 13 sudah opaque (Home 2 sheet, UpdateDialog 7, Settings 4); **4 BELUM** (lihat pending #1b). Komponen baru WAJIB opaque. Kedua shade SENGAJA terpisah. Teks sekunder = `JotterSecondaryLabel` (`0xFFAEAEB2`), judul kartu `Color.White`; hindari `Color.Gray`.
 3. **Transisi NavHost = instan** (`EnterTransition.None`/`ExitTransition.None` di KEDUA NavHost). Fade/crossfade APAPUN menyebabkan 2 layar transparan bertumpuk (Batch58/59/60). Jangan dicoba lagi tanpa permintaan eksplisit; satu-satunya kandidat belum-diuji = slide (animasi posisi), usulkan dulu sebelum eksekusi.
 4. **Note terkunci**: `NoteEditorScreen` menampilkan `LockScreen(VERIFY)` sebelum konten dirender (note baru dikecualikan). PIN dihapus setelah ada note terkunci → note tak bisa dibuka (deny-by-default, disengaja). Notifikasi reminder note terkunci = teks generik; judul+isi di-mask di NoteCard/Calendar.
 5. **Aksi konsekuensial wajib konfirmasi** (Batch46): matikan PIN, Backup Data, restore (otomatis & manual SAF) → AlertDialog. Aksi reversibel (arsip/sampah/hapus item checklist) → Snackbar + Urungkan. Hapus permanen → dialog.
@@ -57,6 +65,7 @@
 - **BLOCKER keputusan user**: UX trigger (long-press vs ikon eksplisit) + perilaku untuk note terkunci (notifikasi harus generik).
 
 ## 5. PENDING QUEUE AKTIF
+1b. **UTANG TEKNIS (ditemukan Batch64, belum diperbaiki)**: 4 pemanggilan tanpa `containerColor` opaque → kemungkinan transparan di tema gradasi (kelas bug sama dgn Batch57/58, terlewat audit): `FilteredNotesScreen.kt` AlertDialog "Hapus Permanen?"; `HomeScreen.kt` AlertDialog "Pulihkan Catatan?"; `NoteEditorScreen.kt` 2 ModalBottomSheet (color picker, reminder). Fix = tambah `containerColor = OpaqueSurfaceContainer` (3 file, murni kosmetik). Belum dikonfirmasi visual; guard CI memakai baseline 4 (turunkan ke 0 setelah diperbaiki).
 1. Verifikasi device Batch61: ikon Petak (`Apps`, 3×3) / Petak Besar (`GridView`, 2×2) benar; sheet/dialog/kartu tampil sama seperti sebelumnya (refactor murni).
 2. Pin ke status bar Slice 2/3 + 3/3 (menunggu keputusan UX, bagian 4).
 3. `BootReceiver` masih placeholder kosong (terverifikasi): reminder hanya di-reschedule saat `MainActivity.onCreate` (app dibuka), bukan saat boot.
@@ -74,6 +83,7 @@
 - Signature APK Kotlin awal ≠ APK Flutter lama (Batch6): biaya migrasi sekali, ditutup; sinyal bahaya = update Kotlin→Kotlin minta uninstall.
 
 ## 7. RIWAYAT TERBARU (ringkas; detail penuh di arsip)
+- **v2_Batch64** (2026-12-20): gerbang CI `android-ci.yml` (fan-out build/analysis → fan-in gate) + `.github/scripts/`; temuan 4 dialog/sheet belum opaque. 0 file kode.
 - **v2_Batch63** (2026-12-20): rapikan repo — README profesional (badge CI/rilis, fitur, build, struktur), dokumen dipindah ke `docs/` (`MAIN_GOALS.md`, `FILE_MANIFEST.txt`, `archive/AUDIT_ISSUES.md`), `.editorconfig`, template issue/PR. 0 file kode.
 - **v2_Batch62** (2026-12-20): restrukturisasi PROJECT_STATE (docs-only), arsip verbatim ke `docs/archive/`, update CHANGELOG, `AUDIT_ISSUES.md` (pointer arsip), `FILE_MANIFEST.txt`.
 - **v2_Batch61** (09-18): ikon Petak/Petak Besar dibetulkan; koreksi temuan Batch58 ("4 salinan identik" tidak akurat → 2 grup: `OpaqueCardBase`≡`JotterSurface`; 3 salinan 0xFF242426 → `OpaqueSurfaceContainer`). 5 file kode.

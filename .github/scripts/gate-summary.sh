@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Fan-in: baca semua bagian (ci-parts/*.status), tentukan status gerbang, tulis laporan + timeline.
+# Blocking = build-debug, build-release. Non-blocking = analysis-lint, analysis-guard.
+# Bagian yang hilang -> NOT_VERIFIED (strict). Gerbang hanya PASS bila SEMUA blocking PASS.
+set +e
+PARTS_DIR="${PARTS_DIR:-ci-parts}"
+BLOCKING="build-debug build-release"
+NONBLOCKING="analysis-lint analysis-guard"
+REPORT="$PARTS_DIR/gate-report.md"
+mkdir -p "$PARTS_DIR"
+
+field() { sed -n "s/^$2=//p" "$PARTS_DIR/$1.status" 2>/dev/null | head -1; }
+
+row() { # part
+  local p="$1" s d t
+  if [ -f "$PARTS_DIR/$p.status" ]; then
+    s="$(field "$p" STATUS)"; d="$(field "$p" DURATION_S)"; t="$(field "$p" DETAIL)"
+  else
+    s="NOT_VERIFIED"; d="-"; t="bagian tidak ditemukan (job dibatalkan/dilewati/gagal sebelum upload)"
+  fi
+  [ "$d" = "-" ] && d="-" || d="${d}s"
+  printf '| %s | %s | %s | %s |\n' "$p" "${s:-NOT_VERIFIED}" "$d" "$t"
+}
+status_of() { [ -f "$PARTS_DIR/$1.status" ] && field "$1" STATUS || echo NOT_VERIFIED; }
+
+GATE=PASS
+for p in $BLOCKING; do
+  s="$(status_of "$p")"
+  case "$s" in
+    PASS) ;;
+    FAIL) GATE=FAIL ;;
+    *) [ "$GATE" = "PASS" ] && GATE=NOT_VERIFIED ;;
+  esac
+done
+
+{
+  echo "# Android CI Gate: ${GATE}"
+  echo
+  echo "Run #${GITHUB_RUN_NUMBER:-?} | commit \`${GITHUB_SHA:-?}\` | event \`${GITHUB_EVENT_NAME:-?}\`"
+  echo
+  echo "## Blocking (kompilasi dan validasi hasil)"
+  echo "| Bagian | Status | Durasi | Detail |"
+  echo "|---|---|---|---|"
+  for p in $BLOCKING; do row "$p"; done
+  echo
+  echo "## Non-blocking (analisis)"
+  echo "| Bagian | Status | Durasi | Detail |"
+  echo "|---|---|---|---|"
+  for p in $NONBLOCKING; do row "$p"; done
+  echo
+  echo "## Timeline job"
+  if [ -n "${GITHUB_REPOSITORY:-}" ] && [ -n "${GITHUB_RUN_ID:-}" ] && command -v gh > /dev/null 2>&1; then
+    TL="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs?per_page=100" \
+      --jq '.jobs[] | select(.completed_at != null) | [.started_at, .name, (.conclusion // "-"), ((.completed_at|fromdateiso8601) - (.started_at|fromdateiso8601))] | @tsv' 2>/dev/null | sort)"
+    if [ -n "$TL" ]; then
+      echo "| Mulai (UTC) | Job | Hasil | Durasi |"
+      echo "|---|---|---|---|"
+      printf '%s\n' "$TL" | awk -F'\t' '{printf "| %s | %s | %s | %ss |\n", $1, $2, $3, $4}'
+    else
+      echo "_Timeline tidak tersedia (gh api gagal atau belum ada job selesai)._"
+    fi
+  else
+    echo "_Timeline tidak tersedia (gh/konteks run tidak ada)._"
+  fi
+  echo
+  echo "STATUS=${GATE}"
+} > "$REPORT"
+
+echo "STATUS=${GATE}" > "$PARTS_DIR/gate.status"
+[ -n "${GITHUB_STEP_SUMMARY:-}" ] && cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+[ -n "${GITHUB_OUTPUT:-}" ] && echo "gate_status=${GATE}" >> "$GITHUB_OUTPUT"
+cat "$REPORT"
+exit 0

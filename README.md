@@ -1,6 +1,7 @@
 # Jotter
 
 [![Build and Release APK](https://github.com/FDzaki-dev/jotter/actions/workflows/release.yml/badge.svg)](https://github.com/FDzaki-dev/jotter/actions/workflows/release.yml)
+[![Android CI Gate](https://github.com/FDzaki-dev/jotter/actions/workflows/android-ci.yml/badge.svg)](https://github.com/FDzaki-dev/jotter/actions/workflows/android-ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/FDzaki-dev/jotter?label=release)](https://github.com/FDzaki-dev/jotter/releases/latest)
 ![Platform](https://img.shields.io/badge/Android-12%2B%20(API%2031)-3DDC84)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.20-7F52FF)
@@ -30,6 +31,8 @@ Unduh APK dari halaman [Releases](https://github.com/FDzaki-dev/jotter/releases/
 
 Build resmi berjalan otomatis lewat GitHub Actions: push ke `main` membangun, menandatangani, dan menerbitkan APK sebagai GitHub Release.
 
+`Android CI Gate` memvalidasi hasil kompilasi (debug dan release, termasuk R8) di setiap PR dan push ke `main`, secara paralel dengan analisis lint dan pemeriksaan invarian repo.
+
 Build manual membutuhkan JDK 17, Android SDK, dan Gradle 8.14 (proyek ini tidak menyertakan Gradle wrapper):
 
 ```bash
@@ -53,7 +56,8 @@ APK per arsitektur ada di `app/build/outputs/apk/release/`. Tanpa `key.propertie
 
 ```
 app/                  modul aplikasi (com.jotter.notes)
-.github/workflows/    CI build dan rilis
+.github/workflows/    release.yml (build + rilis), android-ci.yml (gerbang validasi)
+.github/scripts/      logika gerbang CI
 docs/                 dokumentasi proyek
   MAIN_GOALS.md       status fitur dan target
   archive/            riwayat lama (read-only)

@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [v2_Batch86] - 2026-12-20
+### Added
+- Home: chip filter cepat (Semua / Disematkan / Pengingat / Checklist / Terkunci) dengan jumlah; tombol "Catatan baru" (FAB); ringkasan di header ("N catatan · M disematkan · K pengingat"); empty state dengan ikon dan aksi (belum ada catatan, tanpa hasil pencarian, filter kosong)
+- Pin status bar selesai: tahan kartu (long-press, haptic) untuk menyematkan/melepas dengan Snackbar Urungkan; ikon pin di kartu; notifikasi pin dipasang ulang setelah reboot (`BootReceiver`)
+### Changed
+- Home: header kompak (TopAppBar) menggantikan LargeTopAppBar, pencarian bergaya pill, ruang bawah daftar agar tidak tertutup FAB, tombol "+" pindah ke FAB
+- Petunjuk gestur kini juga menjelaskan long-press (tampil sekali lagi: key `gesture_hint_dismissed_v2`)
+- 3 file kode berubah (`HomeScreen.kt`, `NoteCard.kt`, `BootReceiver.kt`); Manifest, DAO, DB, NavGraph, tema, `release.yml` TIDAK diubah
+
+### Verified
+- Laporan CI run19 (Batch85): build debug/release PASS, lint error=0 warning=0, guard PASS 8/8
+- Rekaman layar user: pergantian tab instan tanpa ghosting (invarian NavHost None/None utuh)
+- Batch86 NOT_VERIFIED: perlu run CI + cek device
+
 ## [v2_Batch85] - 2026-12-20
 ### Added
 - Pin catatan ke status bar (Slice 2/3 + trigger editor): ikon pin di editor menyematkan catatan sebagai notifikasi ongoing (channel baru `jotter_pinned`, tanpa suara) dengan aksi "Lepas Pin"; catatan terkunci menampilkan teks generik; checklist tampil sebagai daftar ☐/☑

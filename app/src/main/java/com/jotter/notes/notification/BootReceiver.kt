@@ -29,6 +29,8 @@ class BootReceiver : BroadcastReceiver() {
                     val notes = AppDatabase.getInstance(appContext).noteDao()
                         .observeWithReminders().first()
                     notes.forEach { ReminderScheduler.schedule(appContext, it) }
+                    // Notifikasi pin hilang tiap reboot: posting ulang semua catatan yang disematkan.
+                    PinnedNotificationManager.restoreMissing(appContext)
                 }
             } catch (e: Exception) {
                 // Jangan pernah membuat proses boot crash; MainActivity tetap re-arm saat app dibuka.

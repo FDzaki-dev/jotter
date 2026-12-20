@@ -8,7 +8,9 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
@@ -16,10 +18,14 @@ import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -27,9 +33,11 @@ import com.jotter.notes.backup.BackupFileInfo
 import com.jotter.notes.backup.BackupManager
 import com.jotter.notes.backup.RestoreResult
 import com.jotter.notes.data.Note
+import com.jotter.notes.data.NoteType
 import com.jotter.notes.data.SortMode
 import com.jotter.notes.ui.components.CardDensity
 import com.jotter.notes.ui.components.NoteCard
+import com.jotter.notes.ui.theme.JotterSecondaryLabel
 import com.jotter.notes.ui.theme.OpaqueSurfaceContainer
 import com.jotter.notes.viewmodel.NotesViewModel
 import com.jotter.notes.viewmodel.ViewMode
@@ -48,6 +56,23 @@ private var restoreCheckDoneThisProcess = false
 // PROJECT_STATE.md). v2_Batch61: constant-nya (`OpaqueSheetContainer`) dikonsolidasi ke
 // `OpaqueSurfaceContainer` di Color.kt (nilai sama, 0xFF242426, dipakai bareng UpdateDialog.kt).
 
+// v2_Batch86: konstanta visual Home dihitung SEKALI di top-level (bukan dalam @Composable).
+private val SearchShape = RoundedCornerShape(28.dp)
+private val SearchContainer = Color.White.copy(alpha = 0.10f)
+private val ChipContainer = Color.White.copy(alpha = 0.10f)
+private val EmptyIconBackdrop = Color.White.copy(alpha = 0.08f)
+private val ListBottomPadding = 96.dp // ruang agar kartu terakhir tidak tertutup FAB
+
+/** Filter cepat Home (state UI saja, tanpa perubahan DB). Dihitung dari daftar yang sudah
+ * melewati pencarian+urutan, jadi jumlah di chip selalu cocok dengan isi daftar. */
+private enum class HomeFilter(val label: String, val matches: (Note) -> Boolean) {
+    ALL("Semua", { true }),
+    PINNED("Disematkan", { it.isPinned }),
+    REMINDER("Pengingat", { it.reminderAt != null }),
+    CHECKLIST("Checklist", { it.type == NoteType.CHECKLIST }),
+    LOCKED("Terkunci", { it.isLocked })
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -63,7 +88,6 @@ fun HomeScreen(
     // 4 mode (parity video showcase ColorNote "Lihat": Daftar/Detail/Petak/Petak Besar) gak muat
     // di pola toggle sederhana - butuh sheet pilihan, pola PERSIS sama dgn showSortSheet di atas.
     var showViewSheet by remember { mutableStateOf(false) }
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -72,7 +96,8 @@ fun HomeScreen(
     // (SharedPreferences, bukan per-sesi) biar gak ganggu user yang udah tau caranya.
     val context = LocalContext.current
     val uiPrefs = remember { context.getSharedPreferences("ui_prefs", Context.MODE_PRIVATE) }
-    var showSwipeHint by remember { mutableStateOf(!uiPrefs.getBoolean("swipe_hint_dismissed", false)) }
+    // v2_Batch86: key baru — petunjuk kini juga mengajarkan long-press (sematkan), tampil sekali lagi.
+    var showSwipeHint by remember { mutableStateOf(!uiPrefs.getBoolean("gesture_hint_dismissed_v2", false)) }
 
     // Deteksi kandidat "app baru di-uninstall+instal ulang / DB corrupt" (Batch39/40 slice 2/2)
     // — Documents/<App>/backup TIDAK ikut kehapus pas uninstall (di luar sandbox app), beda dari
@@ -115,29 +140,82 @@ fun HomeScreen(
         }
     }
 
+    // Long-press kartu = sematkan/lepas pin ke status bar (keputusan user), dengan umpan balik + Urungkan.
+    fun togglePinWithUndo(note: Note) {
+        val pin = !note.isPinned
+        scope.launch {
+            val shown = viewModel.setPinned(note.id, pin)
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = when {
+                    !pin -> "Pin dilepas"
+                    shown -> "Disematkan ke status bar"
+                    else -> "Disematkan, tetapi notifikasi Jotter dimatikan — aktifkan di pengaturan sistem"
+                },
+                actionLabel = "Urungkan",
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) viewModel.setPinned(note.id, !pin)
+        }
+    }
+
+    var filter by rememberSaveable { mutableStateOf(HomeFilter.ALL) }
+    val counts = remember(notes) { HomeFilter.entries.associateWith { f -> notes.count { f.matches(it) } } }
+    val visibleNotes = remember(notes, filter) {
+        if (filter == HomeFilter.ALL) notes else notes.filter { filter.matches(it) }
+    }
+    val chipFilters = remember(counts, filter) {
+        HomeFilter.entries.filter { it == HomeFilter.ALL || it == filter || counts.getValue(it) > 0 }
+    }
+    val summary = remember(notes, searchQuery, counts) {
+        when {
+            searchQuery.isNotBlank() -> "${notes.size} hasil pencarian"
+            notes.isEmpty() -> "Mulai tulis sesuatu"
+            else -> listOfNotNull(
+                "${notes.size} catatan",
+                counts.getValue(HomeFilter.PINNED).takeIf { it > 0 }?.let { "$it disematkan" },
+                counts.getValue(HomeFilter.REMINDER).takeIf { it > 0 }?.let { "$it pengingat" }
+            ).joinToString(" · ")
+        }
+    }
+
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        // v2_Batch86: header kompak (judul + ringkasan) menggantikan LargeTopAppBar yang menyisakan
+        // ruang kosong besar; konsisten dengan header Kalender/Pengaturan. "+" pindah ke FAB.
         topBar = {
-            LargeTopAppBar(
-                title = { Text("Catatan") },
-                scrollBehavior = scrollBehavior,
+            TopAppBar(
+                title = {
+                    Column {
+                        Text("Catatan", style = MaterialTheme.typography.headlineSmall)
+                        Text(summary, style = MaterialTheme.typography.labelSmall, color = JotterSecondaryLabel)
+                    }
+                },
                 actions = {
                     IconButton(onClick = { showSortSheet = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Urutkan") }
                     IconButton(onClick = { showViewSheet = true }) {
                         Icon(viewModeIcon(viewMode), "Tampilan")
                     }
-                    IconButton(onClick = { onOpenNote(null) }) { Icon(Icons.Default.Add, "Tambah") }
                 }
+            )
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = { onOpenNote(null) },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = Color.White,
+                elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+                icon = { Icon(Icons.Default.Add, null) },
+                text = { Text("Catatan baru") }
             )
         }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            OutlinedTextField(
+            TextField(
                 value = searchQuery,
                 onValueChange = { viewModel.setSearchQuery(it) },
-                placeholder = { Text("Cari catatan") },
-                leadingIcon = { Icon(Icons.Default.Search, null) },
+                placeholder = { Text("Cari catatan", color = JotterSecondaryLabel) },
+                leadingIcon = { Icon(Icons.Default.Search, null, tint = JotterSecondaryLabel) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { viewModel.setSearchQuery("") }) {
@@ -145,9 +223,41 @@ fun HomeScreen(
                         }
                     }
                 },
+                shape = SearchShape,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = SearchContainer,
+                    unfocusedContainerColor = SearchContainer,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    disabledIndicatorColor = Color.Transparent
+                ),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 singleLine = true
             )
+
+            // Chip filter cepat: hanya yang punya isi (+ yang sedang aktif) supaya tidak ada chip mati.
+            if (chipFilters.size > 1 || filter != HomeFilter.ALL) {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(bottom = 8.dp)
+                ) {
+                    items(chipFilters, key = { it.name }) { f ->
+                        FilterChip(
+                            selected = filter == f,
+                            onClick = { filter = f },
+                            label = { Text("${f.label} ${counts.getValue(f)}") },
+                            border = null,
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = ChipContainer,
+                                labelColor = JotterSecondaryLabel,
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = Color.White
+                            )
+                        )
+                    }
+                }
+            }
 
             if (showSwipeHint && notes.isNotEmpty()) {
                 Row(
@@ -158,69 +268,83 @@ fun HomeScreen(
                         .clip(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                         .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(Icons.Default.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        "Geser kartu ke kanan untuk arsip, ke kiri untuk hapus",
+                        "Geser kartu: kanan untuk arsip, kiri untuk hapus. Tahan kartu untuk menyematkan ke status bar",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(onClick = {
                         showSwipeHint = false
-                        uiPrefs.edit { putBoolean("swipe_hint_dismissed", true) }
+                        uiPrefs.edit { putBoolean("gesture_hint_dismissed_v2", true) }
                     }) {
                         Icon(Icons.Default.Close, "Tutup", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                     }
                 }
             }
 
-            if (notes.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                    Text(
-                        if (searchQuery.isNotEmpty()) "Tidak ada catatan yang cocok dengan \"$searchQuery\""
-                        else "Belum ada catatan · ketuk + di kanan atas untuk membuat catatan baru",
-                        color = androidx.compose.ui.graphics.Color.Gray,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 32.dp)
-                    )
-                }
-            } else if (viewMode == ViewMode.GRID || viewMode == ViewMode.GRID_LARGE) {
-                // v2_Batch55: FIX laporan user - video showcase ke-2 (hasil nyata mode "Petak"
-                // ColorNote, bukan cuma menu-nya) confirm 3 KOLOM, bukan 2 spt asumsi Batch54.
-                // "Petak Besar" = 2 kolom (tile lebih besar/lebar) - penamaan "besar" = kartu lebih
-                // besar, bukan lebih banyak baris teks dijejalkan ke kartu sempit (itu kesalahan
-                // Batch54 yang bikin readability buruk).
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(if (viewMode == ViewMode.GRID_LARGE) 2 else 3),
-                    contentPadding = PaddingValues(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(notes, key = { it.id }) { note ->
-                        NoteCard(
-                            note = note,
-                            onTap = { onOpenNote(note.id) },
-                            onArchive = { archiveWithUndo(note) },
-                            onDelete = { deleteWithUndo(note) },
-                            density = if (viewMode == ViewMode.GRID_LARGE) CardDensity.GRID_LARGE else CardDensity.GRID
-                        )
+            when {
+                notes.isEmpty() && searchQuery.isNotEmpty() -> HomeEmptyState(
+                    icon = Icons.Default.SearchOff,
+                    title = "Tidak ada hasil",
+                    message = "Tidak ada catatan yang cocok dengan \"$searchQuery\"",
+                    actionLabel = "Hapus pencarian",
+                    onAction = { viewModel.setSearchQuery("") }
+                )
+                notes.isEmpty() -> HomeEmptyState(
+                    icon = Icons.Default.EditNote,
+                    title = "Belum ada catatan",
+                    message = "Tulis ide, daftar belanja, atau pengingat pertama Anda.",
+                    actionLabel = "Buat catatan",
+                    onAction = { onOpenNote(null) }
+                )
+                visibleNotes.isEmpty() -> HomeEmptyState(
+                    icon = Icons.Default.FilterList,
+                    title = "Tidak ada catatan ${filter.label.lowercase()}",
+                    message = "Belum ada catatan yang cocok dengan filter ini.",
+                    actionLabel = "Tampilkan semua",
+                    onAction = { filter = HomeFilter.ALL }
+                )
+                viewMode == ViewMode.GRID || viewMode == ViewMode.GRID_LARGE -> {
+                    // v2_Batch55: Petak = 3 kolom, Petak Besar = 2 kolom (bukti video showcase ColorNote).
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(if (viewMode == ViewMode.GRID_LARGE) 2 else 3),
+                        contentPadding = PaddingValues(start = 12.dp, top = 4.dp, end = 12.dp, bottom = ListBottomPadding),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(visibleNotes, key = { it.id }) { note ->
+                            NoteCard(
+                                note = note,
+                                onTap = { onOpenNote(note.id) },
+                                onArchive = { archiveWithUndo(note) },
+                                onDelete = { deleteWithUndo(note) },
+                                onLongPress = { togglePinWithUndo(note) },
+                                density = if (viewMode == ViewMode.GRID_LARGE) CardDensity.GRID_LARGE else CardDensity.GRID
+                            )
+                        }
                     }
                 }
-            } else {
-                // "Daftar" (LIST) & "Detail" - sama2 1 kolom, beda cuma COMPACT (0 preview) vs
-                // DETAIL (preview penuh + tanggal, perilaku lama, TIDAK berubah dari Batch54).
-                LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(notes, key = { it.id }) { note ->
-                        NoteCard(
-                            note = note,
-                            onTap = { onOpenNote(note.id) },
-                            onArchive = { archiveWithUndo(note) },
-                            onDelete = { deleteWithUndo(note) },
-                            density = if (viewMode == ViewMode.LIST) CardDensity.COMPACT else CardDensity.DETAIL
-                        )
+                else -> {
+                    // "Daftar" (COMPACT, 0 preview) & "Detail" (DETAIL, preview penuh + tanggal).
+                    LazyColumn(
+                        contentPadding = PaddingValues(start = 12.dp, top = 4.dp, end = 12.dp, bottom = ListBottomPadding),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(visibleNotes, key = { it.id }) { note ->
+                            NoteCard(
+                                note = note,
+                                onTap = { onOpenNote(note.id) },
+                                onArchive = { archiveWithUndo(note) },
+                                onDelete = { deleteWithUndo(note) },
+                                onLongPress = { togglePinWithUndo(note) },
+                                density = if (viewMode == ViewMode.LIST) CardDensity.COMPACT else CardDensity.DETAIL
+                            )
+                        }
                     }
                 }
             }
@@ -331,4 +455,33 @@ private fun viewModeIcon(mode: ViewMode): androidx.compose.ui.graphics.vector.Im
     ViewMode.DETAIL -> Icons.AutoMirrored.Filled.ViewList
     ViewMode.GRID -> Icons.Default.Apps
     ViewMode.GRID_LARGE -> Icons.Default.GridView
+}
+
+/** v2_Batch86: empty state dengan ikon, judul, penjelasan, dan satu aksi jelas (bukan teks abu-abu polos). */
+@Composable
+private fun HomeEmptyState(
+    icon: ImageVector,
+    title: String,
+    message: String,
+    actionLabel: String,
+    onAction: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 32.dp).padding(bottom = 64.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            Modifier.size(72.dp).clip(CircleShape).background(EmptyIconBackdrop),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, null, tint = JotterSecondaryLabel, modifier = Modifier.size(36.dp))
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(title, style = MaterialTheme.typography.titleLarge, color = Color.White, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(6.dp))
+        Text(message, style = MaterialTheme.typography.bodyMedium, color = JotterSecondaryLabel, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(20.dp))
+        Button(onClick = onAction) { Text(actionLabel) }
+    }
 }

@@ -1,7 +1,8 @@
 package com.jotter.notes.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -13,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,6 +46,7 @@ fun NoteCard(
     deleteLabel: String = "Hapus",
     deleteIcon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Default.Delete,
     density: CardDensity = CardDensity.DETAIL,
+    onLongPress: (() -> Unit)? = null,
 ) {
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
@@ -76,12 +80,14 @@ fun NoteCard(
             }
         }
     ) {
-        NoteCardContent(note = note, onTap = onTap, density = density)
+        NoteCardContent(note = note, onTap = onTap, onLongPress = onLongPress, density = density)
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun NoteCardContent(note: Note, onTap: () -> Unit, density: CardDensity) {
+private fun NoteCardContent(note: Note, onTap: () -> Unit, onLongPress: (() -> Unit)?, density: CardDensity) {
+    val haptic = LocalHapticFeedback.current
     val accentColor = noteColorFor(note.colorIndex)
     // v2_Batch56: base warna kartu SELALU opaque (bukan MaterialTheme.colorScheme.surface yg
     // transparan di tema gradasi - lihat riwayat Batch56 di PROJECT_STATE.md utk detail lengkap).
@@ -129,12 +135,25 @@ private fun NoteCardContent(note: Note, onTap: () -> Unit, density: CardDensity)
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(cardBackground)
-            .clickable(onClick = onTap)
+            // v2_Batch86: long-press = sematkan ke status bar (onLongPress null di layar lain = perilaku lama).
+            .combinedClickable(
+                onClick = onTap,
+                onLongClick = onLongPress?.let { action ->
+                    {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        action()
+                    }
+                }
+            )
     ) {
         Box(Modifier.width(4.dp).fillMaxHeight().background(accentColor))
         Column(modifier = Modifier.weight(1f).padding(contentPadding)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (note.isLocked) Icon(Icons.Default.Lock, null, tint = secondaryColor, modifier = Modifier.size(14.dp))
+            if (note.isPinned) {
+                if (note.isLocked) Spacer(Modifier.width(4.dp))
+                Icon(Icons.Default.PushPin, "Disematkan", tint = secondaryColor, modifier = Modifier.size(14.dp))
+            }
             Spacer(Modifier.weight(1f))
             note.reminderAt?.let { reminderAt ->
                 if (note.isLocked) {

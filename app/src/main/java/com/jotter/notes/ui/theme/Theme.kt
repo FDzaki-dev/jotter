@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -53,7 +54,7 @@ object ThemeManager {
     }
 
     fun setTheme(context: Context, theme: AppTheme) {
-        prefs(context).edit().putString("app_theme", theme.name).apply()
+        prefs(context).edit { putString("app_theme", theme.name) }
         flow(context) // pastikan sudah diinisialisasi
         themeFlow?.value = theme
     }

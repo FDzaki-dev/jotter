@@ -12,7 +12,7 @@ START="$(ci_now)"
 
 run_lint() {
   local log="$PARTS_DIR/analysis-lint.log" xml="app/build/reports/lint-results-debug.xml" rc err warn
-  gradle :app:lintDebug --no-daemon > "$log" 2>&1
+  gradle :app:lintDebug --no-daemon --warning-mode all > "$log" 2>&1
   rc=$?
   ci_cap "$log"
   [ -f "$xml" ] && cp "$xml" "$PARTS_DIR/analysis-lint.xml"
@@ -29,7 +29,7 @@ run_lint() {
 }
 
 run_guard() {
-  local out="$PARTS_DIR/analysis-guard.log" bad="" total covered uncovered BASELINE=4
+  local out="$PARTS_DIR/analysis-guard.log" bad="" total covered uncovered BASELINE=0
   : > "$out"
   note() { echo "$1" >> "$out"; }
 

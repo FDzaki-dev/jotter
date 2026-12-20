@@ -80,7 +80,7 @@ android {
 }
 
 dependencies {
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 
     val composeBom = platform("androidx.compose:compose-bom:2025.06.00")
     implementation(composeBom)
@@ -99,7 +99,7 @@ dependencies {
     // modern (dipakai rememberLauncherForActivityResult) generate request code RANDOM tanpa
     // dibatasi 16-bit. Pin eksplisit ke versi modern ini (bukan pin biometric) - fragment TIDAK
     // dipakai langsung di kode manapun di project ini, jadi 0 resiko breaking API change.
-    implementation("androidx.fragment:fragment:1.9.0")
+    implementation("androidx.fragment:fragment:1.9.2")
 
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")

@@ -2,6 +2,7 @@ package com.jotter.notes.viewmodel
 
 import android.app.Application
 import android.content.Context
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.jotter.notes.data.AppDatabase
@@ -63,7 +64,7 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
     fun setSortMode(mode: SortMode) { sortMode.value = mode }
     fun setViewMode(mode: ViewMode) {
         viewMode.value = mode
-        uiPrefs.edit().putString("view_mode", mode.name).apply()
+        uiPrefs.edit { putString("view_mode", mode.name) }
     }
     fun setSearchQuery(q: String) { searchQuery.value = q }
 

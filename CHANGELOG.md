@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [v2_Batch67] - 2026-12-20
+### Fixed
+- Semua warning dari laporan CI run3 dibersihkan: 32 lint + 5 deprecation Kotlin (ikon panah/urut/daftar/buka-baru kini AutoMirrored, edit SharedPreferences dan Uri pakai KTX)
+- `BootReceiver` hanya memproses BOOT_COMPLETED; manifest: `dataExtractionRules`, `tools:targetApi`; ikon launcher dipindah ke `mipmap-anydpi` dan ditambah ikon monochrome (ikon tema Android 13+)
+- 4 dialog/sheet sisa (Hapus Permanen, Pulihkan Catatan, pemilih warna & sheet editor) kini berlatar solid
+### Changed
+- desugar_jdk_libs 2.1.5, androidx.fragment 1.9.2; `app/lint.xml`: pemberitahuan versi baru dependensi/targetSdk jadi informasional
+- CI: build dan lint memakai `--warning-mode all`; guard ratchet dialog/sheet baseline 0
+- `release.yml` TIDAK diubah
+
 ## [v2_Batch66] - 2026-12-20
 ### Fixed
 - Gerbang CI: validasi minSdk salah baca keluaran aapt2 (`sdkVersion` vs `minSdkVersion`) sehingga build debug/release selalu FAIL padahal minSdk benar 31

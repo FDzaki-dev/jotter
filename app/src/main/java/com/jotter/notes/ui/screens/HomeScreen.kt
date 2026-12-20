@@ -11,6 +11,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jotter.notes.backup.BackupFileInfo
 import com.jotter.notes.backup.BackupManager
@@ -120,7 +123,7 @@ fun HomeScreen(
                 title = { Text("Catatan") },
                 scrollBehavior = scrollBehavior,
                 actions = {
-                    IconButton(onClick = { showSortSheet = true }) { Icon(Icons.Default.Sort, "Urutkan") }
+                    IconButton(onClick = { showSortSheet = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Urutkan") }
                     IconButton(onClick = { showViewSheet = true }) {
                         Icon(viewModeIcon(viewMode), "Tampilan")
                     }
@@ -167,7 +170,7 @@ fun HomeScreen(
                     )
                     IconButton(onClick = {
                         showSwipeHint = false
-                        uiPrefs.edit().putBoolean("swipe_hint_dismissed", true).apply()
+                        uiPrefs.edit { putBoolean("swipe_hint_dismissed", true) }
                     }) {
                         Icon(Icons.Default.Close, "Tutup", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                     }
@@ -227,6 +230,7 @@ fun HomeScreen(
     restoreSuggestion?.let { info ->
         AlertDialog(
             onDismissRequest = { restoreSuggestion = null },
+            containerColor = OpaqueSurfaceContainer,
             title = { Text("Pulihkan Catatan?") },
             text = {
                 val dateStr = java.text.SimpleDateFormat("d MMM yyyy, HH:mm", java.util.Locale("id", "ID"))
@@ -324,7 +328,7 @@ fun HomeScreen(
 // Ditukar biar ikon match jumlah kolom sebenarnya.
 private fun viewModeIcon(mode: ViewMode): androidx.compose.ui.graphics.vector.ImageVector = when (mode) {
     ViewMode.LIST -> Icons.Default.ViewHeadline
-    ViewMode.DETAIL -> Icons.Default.ViewList
+    ViewMode.DETAIL -> Icons.AutoMirrored.Filled.ViewList
     ViewMode.GRID -> Icons.Default.Apps
     ViewMode.GRID_LARGE -> Icons.Default.GridView
 }

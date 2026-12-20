@@ -12,6 +12,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,6 +31,7 @@ import com.jotter.notes.data.ChecklistItem
 import com.jotter.notes.data.Note
 import com.jotter.notes.data.NoteType
 import com.jotter.notes.ui.theme.NoteColors
+import com.jotter.notes.ui.theme.OpaqueSurfaceContainer
 import com.jotter.notes.ui.theme.noteColorFor
 import com.jotter.notes.viewmodel.NotesViewModel
 import kotlinx.coroutines.launch
@@ -101,7 +103,7 @@ fun NoteEditorScreen(
             TopAppBar(
                 title = { Text("Catatan") },
                 navigationIcon = {
-                    IconButton(onClick = { saveAndExit() }) { Icon(Icons.Default.ArrowBack, "Kembali") }
+                    IconButton(onClick = { saveAndExit() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali") }
                 },
                 actions = {
                     IconButton(onClick = { showColorPicker = true }) {
@@ -224,7 +226,7 @@ fun NoteEditorScreen(
     }
 
     if (showColorPicker) {
-        ModalBottomSheet(onDismissRequest = { showColorPicker = false }) {
+        ModalBottomSheet(onDismissRequest = { showColorPicker = false }, containerColor = OpaqueSurfaceContainer) {
             FlowRowColors(selectedIndex = note.colorIndex) { index ->
                 note = note.copy(colorIndex = index)
                 showColorPicker = false
@@ -304,7 +306,7 @@ private fun ReminderPickerSheet(
         initialMinute = cal.get(java.util.Calendar.MINUTE)
     )
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = OpaqueSurfaceContainer) {
         Column(
             Modifier
                 .padding(16.dp)

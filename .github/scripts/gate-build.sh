@@ -14,7 +14,7 @@ case "$VARIANT" in
 esac
 
 LOG="$PARTS_DIR/build-${VARIANT}.log"
-gradle "$TASK" --no-daemon --stacktrace > "$LOG" 2>&1
+gradle "$TASK" --no-daemon --stacktrace --warning-mode all > "$LOG" 2>&1
 RC=$?
 ci_cap "$LOG"
 

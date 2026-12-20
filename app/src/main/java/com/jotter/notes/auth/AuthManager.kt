@@ -7,6 +7,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import java.security.MessageDigest
@@ -33,7 +34,10 @@ class AuthManager(context: Context) {
 
     fun setPin(pin: String) {
         val salt = generateSalt()
-        prefs.edit().putString("pin_salt", salt).putString("pin_hash", hashPin(pin, salt)).apply()
+        prefs.edit {
+            putString("pin_salt", salt)
+            putString("pin_hash", hashPin(pin, salt))
+        }
     }
 
     fun verifyPin(pin: String): Boolean {
@@ -43,13 +47,17 @@ class AuthManager(context: Context) {
     }
 
     fun clearPin() {
-        prefs.edit().remove("pin_hash").remove("pin_salt").remove("biometric_enabled").apply()
+        prefs.edit {
+            remove("pin_hash")
+            remove("pin_salt")
+            remove("biometric_enabled")
+        }
     }
 
     fun isBiometricPreferenceEnabled(): Boolean = prefs.getBoolean("biometric_enabled", false)
 
     fun setBiometricPreference(value: Boolean) {
-        prefs.edit().putBoolean("biometric_enabled", value).apply()
+        prefs.edit { putBoolean("biometric_enabled", value) }
     }
 
     fun canUseBiometrics(): Boolean {

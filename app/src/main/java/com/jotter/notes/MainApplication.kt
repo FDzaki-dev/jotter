@@ -3,7 +3,6 @@ package com.jotter.notes
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.os.Build
 
 class MainApplication : Application() {
     override fun onCreate() {
@@ -23,12 +22,10 @@ class MainApplication : Application() {
     }
 
     private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                "jotter_reminders", "Pengingat Catatan", NotificationManager.IMPORTANCE_HIGH
-            ).apply { description = "Notifikasi pengingat untuk catatan Jotter" }
-            val manager = getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(channel)
-        }
+        val channel = NotificationChannel(
+            "jotter_reminders", "Pengingat Catatan", NotificationManager.IMPORTANCE_HIGH
+        ).apply { description = "Notifikasi pengingat untuk catatan Jotter" }
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(channel)
     }
 }

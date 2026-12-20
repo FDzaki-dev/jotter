@@ -2,6 +2,7 @@ package com.jotter.notes.updater
 
 import android.content.Context
 import android.os.Build
+import androidx.core.content.edit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -106,7 +107,7 @@ class UpdateChecker(context: Context) {
      * install intent dikonfirmasi selesai — BUKAN otomatis dipanggil setelah download selesai.
      */
     fun markTagAsInstalled(tagName: String) {
-        prefs.edit().putString(KEY_LAST_INSTALLED_TAG, tagName).apply()
+        prefs.edit { putString(KEY_LAST_INSTALLED_TAG, tagName) }
     }
 
     /**

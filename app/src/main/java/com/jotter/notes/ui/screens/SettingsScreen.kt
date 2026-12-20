@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jotter.notes.auth.AuthManager
 import com.jotter.notes.backup.BackupFileInfo
@@ -289,11 +291,11 @@ fun SettingsScreen(
             ListItem(
                 headlineContent = { Text("Lihat Rilis di GitHub") },
                 supportingContent = { Text("Buka halaman rilis & unduh APK manual di browser") },
-                leadingContent = { Icon(Icons.Default.OpenInNew, null) },
+                leadingContent = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null) },
                 trailingContent = { Icon(Icons.Default.ChevronRight, null) },
                 modifier = Modifier.clickable {
                     val url = "https://github.com/${UpdateChecker.REPO}/releases/latest"
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
                 }
             )
 

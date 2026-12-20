@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jotter.notes.data.Note
 import com.jotter.notes.ui.components.NoteCard
+import com.jotter.notes.ui.theme.OpaqueSurfaceContainer
 import com.jotter.notes.viewmodel.NotesViewModel
 import kotlinx.coroutines.launch
 
@@ -51,7 +53,7 @@ fun FilteredNotesScreen(
         topBar = {
             TopAppBar(
                 title = { Text(if (isArchive) "Arsip" else "Sampah") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Kembali") } }
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali") } }
             )
         }
     ) { padding ->
@@ -98,6 +100,7 @@ fun FilteredNotesScreen(
     pendingPermanentDelete?.let { note ->
         AlertDialog(
             onDismissRequest = { pendingPermanentDelete = null },
+            containerColor = OpaqueSurfaceContainer,
             title = { Text("Hapus Permanen?") },
             text = {
                 val displayTitle = if (note.isLocked) "Catatan Terkunci" else note.title.ifBlank { "Catatan tanpa judul" }

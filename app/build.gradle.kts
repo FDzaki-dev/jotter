@@ -119,7 +119,7 @@ dependencies {
     ksp("androidx.room:room-compiler:2.8.3")
 
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
-    implementation("androidx.biometric:biometric:1.2.0-alpha05")
+    implementation("androidx.biometric:biometric:1.4.0")
 
     implementation("androidx.work:work-runtime-ktx:2.11.0")
 

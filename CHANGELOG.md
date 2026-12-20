@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [v2_Batch73] - 2026-12-20
+### Changed
+- Tahap 4a pembaruan dependensi bertahap: androidx.biometric 1.2.0-alpha05 -> 1.4.0 (rilis stabil; API `BiometricPrompt`/`BiometricManager` di `AuthManager` tidak diubah)
+- Sengaja ditunda ke batch terpisah: security-crypto (menyimpan PIN; perlu cek deprecation) dan navigation-compose
+- 0 file kode aplikasi diubah; `release.yml` TIDAK diubah
+
+### Verified
+- Laporan CI run9 (Batch72): build debug/release PASS (termasuk KSP Room 2.8.3), lint warning=0, guard PASS 8/8
+
 ## [v2_Batch72] - 2026-12-20
 ### Changed
 - Tahap 3c pembaruan dependensi bertahap: Room runtime/ktx/compiler 2.7.0 -> 2.8.3 (ketiganya seragam; DB versi 2 dan Migration(1,2) tidak diubah, tanpa file kode berubah)

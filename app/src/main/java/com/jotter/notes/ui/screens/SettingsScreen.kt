@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -41,10 +42,10 @@ import com.jotter.notes.backup.RestoreResult
 import com.jotter.notes.data.AppDatabase
 import com.jotter.notes.ui.theme.JotterSecondaryLabel
 import com.jotter.notes.ui.components.JotterHeader
+import com.jotter.notes.ui.components.JotterSheet
 import com.jotter.notes.ui.components.NoWindowInsets
 import com.jotter.notes.ui.components.UpdateDialog
 import com.jotter.notes.ui.theme.AppTheme
-import com.jotter.notes.ui.theme.OpaqueSurfaceContainer
 import com.jotter.notes.ui.theme.ThemeManager
 import com.jotter.notes.updater.UpdateChecker
 import com.jotter.notes.viewmodel.SettingsViewModel
@@ -219,11 +220,13 @@ fun SettingsScreen(
                     onOpenReleases = { openReleasePage() }
                 )
 
-                if (!compact) {
-                    Spacer(Modifier.weight(1f))
+                // v2_Batch89: footer menempati sisa tinggi (weight) dan HANYA digambar bila muat penuh.
+                // Sebelumnya Spacer weight + Text non-weight: bila isi sudah memenuhi layar, footer
+                // terdorong ke bawah dan terpotong bar tab.
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                     Text(
                         "Jotter · 100% offline, semua catatan tersimpan di perangkat ini",
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().showOnlyIfFits(),
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.labelSmall,
                         color = JotterSecondaryLabel
@@ -234,7 +237,7 @@ fun SettingsScreen(
     }
 
     if (activeSheet == HubSheet.SECURITY) {
-        ModalBottomSheet(onDismissRequest = { activeSheet = null }, containerColor = OpaqueSurfaceContainer) {
+        JotterSheet(onDismiss = { activeSheet = null }) {
             Column(
                 Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp).verticalScroll(rememberScrollState())
             ) {
@@ -290,7 +293,7 @@ fun SettingsScreen(
     }
 
     if (activeSheet == HubSheet.BACKUP) {
-        ModalBottomSheet(onDismissRequest = { activeSheet = null }, containerColor = OpaqueSurfaceContainer) {
+        JotterSheet(onDismiss = { activeSheet = null }) {
             Column(
                 Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp).verticalScroll(rememberScrollState())
             ) {
@@ -485,6 +488,12 @@ private val AccentBackup = HubAccent(Color(0xFF0A84FF))
 private val AccentArchive = HubAccent(Color(0xFFFF9500))
 private val AccentTrash = HubAccent(Color(0xFFFF3B30))
 private val AccentUpdate = HubAccent(Color(0xFFAF52DE))
+
+/** Tidak menggambar apa pun (ukuran 0) bila tinggi isi melebihi ruang yang tersedia — mencegah teks terpotong. */
+private fun Modifier.showOnlyIfFits(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
+    if (placeable.height > constraints.maxHeight) layout(0, 0) {} else layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+}
 
 @Composable
 private fun HubTile(

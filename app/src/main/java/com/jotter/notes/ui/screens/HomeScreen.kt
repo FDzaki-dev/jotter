@@ -37,6 +37,7 @@ import com.jotter.notes.data.NoteType
 import com.jotter.notes.data.SortMode
 import com.jotter.notes.ui.components.CardDensity
 import com.jotter.notes.ui.components.JotterHeader
+import com.jotter.notes.ui.components.JotterSheet
 import com.jotter.notes.ui.components.NoWindowInsets
 import com.jotter.notes.ui.components.NoteCard
 import com.jotter.notes.ui.theme.JotterSecondaryLabel
@@ -267,7 +268,7 @@ fun HomeScreen(
                     Icon(Icons.Default.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        "Geser kartu: kanan untuk arsip, kiri untuk hapus. Tahan kartu untuk menyematkan ke status bar",
+                        "Geser kartu SAMPAI JAUH: kanan untuk arsip, kiri untuk hapus (geser pendek/cepat dibatalkan). Pindah tab lewat navbar. Tahan kartu untuk menyematkan ke status bar",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
@@ -381,7 +382,7 @@ fun HomeScreen(
     }
 
     if (showSortSheet) {
-        ModalBottomSheet(onDismissRequest = { showSortSheet = false }, containerColor = OpaqueSurfaceContainer) {
+        JotterSheet(onDismiss = { showSortSheet = false }) {
             Column(Modifier.padding(16.dp)) {
                 Text("Urutkan berdasarkan", style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(12.dp))
@@ -411,7 +412,7 @@ fun HomeScreen(
     // v2_Batch54: sheet pemilih mode tampilan - pola identik showSortSheet di atas (Column+ListItem),
     // 4 opsi sesuai menu "Lihat" di video showcase ColorNote (Daftar/Detail/Petak/Petak Besar).
     if (showViewSheet) {
-        ModalBottomSheet(onDismissRequest = { showViewSheet = false }, containerColor = OpaqueSurfaceContainer) {
+        JotterSheet(onDismiss = { showViewSheet = false }) {
             Column(Modifier.padding(16.dp)) {
                 Text("Tampilan", style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(12.dp))

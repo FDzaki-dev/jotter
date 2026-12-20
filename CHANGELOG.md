@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## [v2_Batch89] - 2026-12-20
+### Fixed
+- Teks terpotong di ujung bawah Pengaturan: footer "Jotter · 100% offline…" kini hanya digambar bila muat penuh (tidak lagi tertutup bar tab)
+- Bottom sheet tidak lagi tampil setengah layar: semua sheet (Keamanan, Cadangan, Urutkan, Tampilan, Warna, Pengingat) langsung terbuka penuh lewat `JotterSheet`
+- Salah gestur navigasi vs aksi kartu: arsip/hapus lewat geser kartu kini hanya berjalan bila digeser jauh (>= 45% lebar); geser pendek atau flick cepat dibatalkan, latar aksi redup sampai siap
+### Added
+- Navbar: drag horizontal pada bar bawah berpindah antar tab (Catatan / Kalender / Pengaturan) dengan umpan haptic; ketuk tetap berfungsi
+### Changed
+- Petunjuk geser di Home diperbarui sesuai perilaku baru
+- 6 file kode (`ScreenChrome.kt`, `SettingsScreen.kt`, `HomeScreen.kt`, `NoteEditorScreen.kt`, `NoteCard.kt`, `NavGraph.kt`); Manifest, DAO, DB, ViewModel, CI TIDAK diubah
+### Verified
+- Batch89 NOT_VERIFIED: perlu run CI (build, lintDebug, detekt, guard) + cek device
+
 ## [v2_Batch88] - 2026-12-20
 ### Fixed
 - Header atas dan bar bawah oversize: inset status bar/navigation bar sebelumnya dihitung dua kali (Scaffold luar + dalam) dan komponen M3 memaksa tinggi 64dp/80dp; kini header kompak (`JotterHeader`) dan bar tab kompak (`CompactTabBar`) dengan tinggi mengikuti isi

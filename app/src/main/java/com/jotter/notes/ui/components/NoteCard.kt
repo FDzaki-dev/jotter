@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -25,11 +26,21 @@ import com.jotter.notes.ui.theme.JotterSecondaryLabel
 import com.jotter.notes.ui.theme.JotterSurface
 import com.jotter.notes.ui.theme.noteColorFor
 import java.util.Calendar
+import kotlin.math.abs
 
 // v2_Batch61: local `OpaqueCardBase` (nilai 0xFF1C1C1E, alasan lengkap kenapa harus opaque - lihat
 // Batch56 - dipindah ke Color.kt) dikonsolidasi ke `JotterSurface` yang sudah ada di Color.kt,
 // nilai literalnya PERSIS SAMA - 0 perubahan visual, cuma hapus duplikat.
 enum class CardDensity { COMPACT, DETAIL, GRID, GRID_LARGE }
+
+private const val ArmedFraction = 0.45f
+
+@OptIn(ExperimentalMaterial3Api::class)
+private fun SwipeToDismissBoxState?.dragOffsetOrZero(): Float {
+    if (this == null) return 0f
+    val v = runCatching { requireOffset() }.getOrDefault(0f)
+    return if (v.isNaN()) 0f else v
+}
 
 // Native Compose swipe-to-reveal-actions - real gesture handling via SwipeToDismissBox,
 // no third-party plugin indirection (this replaces the flaky flutter_slidable approach).
@@ -48,19 +59,33 @@ fun NoteCard(
     density: CardDensity = CardDensity.DETAIL,
     onLongPress: (() -> Unit)? = null,
 ) {
+    // v2_Batch89: PENCEGAHAN SALAH GESTUR navigasi vs aksi kartu. Default M3 membuat swipe pendek
+    // atau flick cepat (gestur khas pindah tab) langsung mengarsipkan/menghapus. Kini aksi hanya
+    // berjalan bila kartu digeser SAMPAI JAUH (>= 45% lebar, ambang posisi 50%); geser pendek atau
+    // flick dibatalkan (kartu kembali), berapa pun kecepatannya. Pindah tab = navbar (ketuk/drag).
+    var widthPx by remember { mutableFloatStateOf(0f) }
+    val stateHolder = remember { arrayOfNulls<SwipeToDismissBoxState>(1) }
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
-            when (value) {
-                SwipeToDismissBoxValue.EndToStart -> { onDelete(); false }
-                SwipeToDismissBoxValue.StartToEnd -> { onArchive(); false }
-                else -> false
+            val deliberate = abs(stateHolder[0].dragOffsetOrZero()) >= widthPx * ArmedFraction
+            if (deliberate) {
+                when (value) {
+                    SwipeToDismissBoxValue.EndToStart -> onDelete()
+                    SwipeToDismissBoxValue.StartToEnd -> onArchive()
+                    else -> Unit
+                }
             }
-        }
+            false
+        },
+        positionalThreshold = { total -> total * 0.5f }
     )
-
+    stateHolder[0] = dismissState
     SwipeToDismissBox(
         state = dismissState,
+        modifier = Modifier.onSizeChanged { widthPx = it.width.toFloat() },
         backgroundContent = {
+            // Dibaca di sini (bukan di badan NoteCard) agar recomposition saat drag hanya menyentuh latar.
+            val armed = widthPx > 0f && abs(dismissState.dragOffsetOrZero()) >= widthPx * ArmedFraction
             val (bg, icon, label, alignment) = when (dismissState.dismissDirection) {
                 SwipeToDismissBoxValue.StartToEnd -> listOf(archiveColor, archiveIcon, archiveLabel, Alignment.CenterStart)
                 SwipeToDismissBoxValue.EndToStart -> listOf(Color(0xFFFF3B30), deleteIcon, deleteLabel, Alignment.CenterEnd)
@@ -70,7 +95,7 @@ fun NoteCard(
                 Modifier
                     .fillMaxSize()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(bg as Color)
+                    .background((bg as Color).copy(alpha = if (armed || bg == Color.Transparent) 1f else 0.45f))
                     .padding(horizontal = 20.dp),
                 contentAlignment = alignment as Alignment
             ) {

@@ -32,7 +32,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -79,11 +83,34 @@ private val TabIndicatorShape = RoundedCornerShape(14.dp)
 // tinggi mengikuti isi (ikon + 1 baris label) dan inset navigation bar ditambahkan SEKALI.
 @Composable
 private fun CompactTabBar(selectedPage: Int, onSelect: (Int) -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    val currentOnSelect by rememberUpdatedState(onSelect)
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(TabBarDivider))
         Row(
             Modifier
                 .fillMaxWidth()
+                // v2_Batch89: drag horizontal di navbar = "scrub" antar tab (jari bergeser ke zona tab
+                // lain -> pindah). Ketuk tetap lewat selectable di bawah. Gestur ini hanya hidup di
+                // navbar sehingga tidak pernah bentrok dengan geser aksi kartu catatan.
+                .pointerInput(Unit) {
+                    var last = -1
+                    fun zone(x: Float): Int = (x / size.width * tabs.size).toInt().coerceIn(0, tabs.size - 1)
+                    detectHorizontalDragGestures(
+                        onDragStart = { start -> last = zone(start.x) },
+                        onDragEnd = { last = -1 },
+                        onDragCancel = { last = -1 },
+                        onHorizontalDrag = { change, _ ->
+                            change.consume()
+                            val z = zone(change.position.x)
+                            if (z != last) {
+                                last = z
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                currentOnSelect(z)
+                            }
+                        }
+                    )
+                }
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(horizontal = 8.dp, vertical = 6.dp)
                 .selectableGroup(),

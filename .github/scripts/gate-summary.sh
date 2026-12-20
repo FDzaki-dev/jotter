@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Fan-in: baca semua bagian (ci-parts/*.status), tentukan status gerbang, tulis laporan + timeline,
 # lalu gabungkan semuanya ke SATU file laporan-untuk-claude.txt (isi tunggal artifact final).
-# Blocking = build-debug, build-release. Non-blocking = analysis-lint, analysis-guard.
+# Blocking = build-debug, build-release. Non-blocking = analysis-lint, guard, archunit, spotbugs, detekt, test.
 # Bagian yang hilang -> NOT_VERIFIED (strict). Gerbang hanya PASS bila SEMUA blocking PASS.
 set +e
 PARTS_DIR="${PARTS_DIR:-ci-parts}"
 BLOCKING="build-debug build-release"
-NONBLOCKING="analysis-lint analysis-guard"
+NONBLOCKING="analysis-archunit analysis-spotbugs analysis-detekt analysis-lint analysis-test analysis-guard"
 REPORT="$PARTS_DIR/gate-report.md"
 mkdir -p "$PARTS_DIR"
 
@@ -63,13 +63,16 @@ BULLETS="$(
   echo "## 🔎 Laporan untuk Claude"
   echo
   echo "- Gerbang: $(lbl "$GATE") (blocking: build debug + release)"
-  echo "- Mode: penuh, selalu (build debug + release + lintDebug + guard invarian)"
+  echo "- Mode: penuh, selalu (build + lint + SpotBugs + tes + ArchUnit + detekt + guard)"
   part_line "Build debug" build-debug "$BD_D"
   part_line "Build release" build-release "$BR_D"
+  part_line "ArchUnit" analysis-archunit
+  part_line "SpotBugs" analysis-spotbugs
+  part_line "detekt" analysis-detekt
   part_line "lintDebug" analysis-lint "$LINT_D"
-  part_line "Guard invarian" analysis-guard "$GUARD_D"
+  part_line "Tes unit" analysis-test
   echo "$KW_LINE"
-  echo "- ArchUnit, SpotBugs, detekt, tes unit: ➖ TIDAK DIPASANG di Jotter"
+  part_line "Guard invarian" analysis-guard "$GUARD_D"
   echo "- Artifact: \`${ART_NAME}\`"
 )"
 

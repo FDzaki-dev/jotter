@@ -1,0 +1,52 @@
+# Konfigurasi detekt Jotter (dibangun di atas default). Disesuaikan untuk kode Jetpack Compose.
+# Temuan lama dibekukan di baseline.xml; CI hanya GAGAL bila ada temuan BARU (ratchet).
+build:
+  maxIssues: 0
+style:
+  MagicNumber:
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreAnnotation: true
+    ignoreNamedArgument: true
+    ignoreEnums: true
+    ignoreRanges: true
+    ignoreExtensionFunctions: true
+    excludes: ['**/test/**', '**/androidTest/**', '**/ui/theme/**']
+  MaxLineLength:
+    maxLineLength: 160
+    excludeCommentStatements: true
+  WildcardImport:
+    active: false
+  ReturnCount:
+    max: 4
+    excludeGuardClauses: true
+naming:
+  MatchingDeclarationName:
+    active: false
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+  TopLevelPropertyNaming:
+    constantPattern: '[A-Z][A-Za-z0-9_]*'
+complexity:
+  LongMethod:
+    threshold: 120
+    ignoreAnnotated: ['Composable']
+  CyclomaticComplexMethod:
+    ignoreAnnotated: ['Composable']
+  LongParameterList:
+    functionThreshold: 8
+    constructorThreshold: 8
+    ignoreDefaultParameters: true
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    thresholdInClasses: 15
+    thresholdInFiles: 20
+    thresholdInInterfaces: 15
+    thresholdInObjects: 15
+  NestedBlockDepth:
+    threshold: 5
+exceptions:
+  TooGenericExceptionCaught:
+    active: false
+  SwallowedException:
+    active: false

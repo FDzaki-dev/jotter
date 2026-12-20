@@ -1,0 +1,43 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:ReleaseDownloader.kt$ReleaseDownloader$suspend fun download( asset: ReleaseAsset, onProgress: (bytesRead: Long, totalBytes: Long) -&gt; Unit = { _, _ -&gt; } ): DownloadResult</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:NoteCard.kt$val (bg, icon, label, alignment) = when (dismissState.dismissDirection) { SwipeToDismissBoxValue.StartToEnd -&gt; listOf(archiveColor, archiveIcon, archiveLabel, Alignment.CenterStart) SwipeToDismissBoxValue.EndToStart -&gt; listOf(Color(0xFFFF3B30), deleteIcon, deleteLabel, Alignment.CenterEnd) else -&gt; listOf(Color.Transparent, Icons.Default.MoreHoriz, "", Alignment.Center) }</ID>
+    <ID>MagicNumber:AuthManager.kt$AuthManager$16</ID>
+    <ID>MagicNumber:CalendarScreen.kt$7</ID>
+    <ID>MagicNumber:FilteredNotesScreen.kt$0xFF007AFF</ID>
+    <ID>MagicNumber:FilteredNotesScreen.kt$0xFF34C759</ID>
+    <ID>MagicNumber:FilteredNotesScreen.kt$0xFFFF3B30</ID>
+    <ID>MagicNumber:HomeScreen.kt$1000L</ID>
+    <ID>MagicNumber:HomeScreen.kt$3</ID>
+    <ID>MagicNumber:LockScreen.kt$3</ID>
+    <ID>MagicNumber:LockScreen.kt$4</ID>
+    <ID>MagicNumber:NavGraph.kt$4</ID>
+    <ID>MagicNumber:NoteCard.kt$0.32f</ID>
+    <ID>MagicNumber:NoteCard.kt$0xFFFF3B30</ID>
+    <ID>MagicNumber:NoteCard.kt$0xFFFF9500</ID>
+    <ID>MagicNumber:NoteCard.kt$3</ID>
+    <ID>MagicNumber:NoteCard.kt$4</ID>
+    <ID>MagicNumber:NoteCard.kt$5</ID>
+    <ID>MagicNumber:NoteCard.kt$6</ID>
+    <ID>MagicNumber:ReminderReceiver.kt$ReminderReceiver$33</ID>
+    <ID>MagicNumber:SettingsScreen.kt$0.8f</ID>
+    <ID>MagicNumber:SettingsScreen.kt$0.97f</ID>
+    <ID>MagicNumber:SettingsScreen.kt$0xFFFF3B30</ID>
+    <ID>MagicNumber:SettingsScreen.kt$1000L</ID>
+    <ID>MagicNumber:SettingsViewModel.kt$SettingsViewModel$100</ID>
+    <ID>MagicNumber:UpdateDialog.kt$100</ID>
+    <ID>MagicNumber:UpdateDialog.kt$1024</ID>
+    <ID>MaxLineLength:HomeScreen.kt$"Geser kartu SAMPAI JAUH: kanan untuk arsip, kiri untuk hapus (geser pendek/cepat dibatalkan). Pindah tab lewat navbar. Tahan kartu untuk menyematkan ke status bar"</ID>
+    <ID>MaxLineLength:HomeScreen.kt$Text("Jotter tidak menemukan catatan tersimpan di perangkat ini, tapi ada file backup dari $dateStr. Ini bisa terjadi kalau aplikasi baru saja dipasang ulang. Mau pulihkan catatan dari backup itu?")</ID>
+    <ID>MaxLineLength:NoteCard.kt$else -&gt; Text(note.content, maxLines = previewTextMaxLines, overflow = TextOverflow.Ellipsis, color = secondaryColor, style = MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$"$base (${result.lockedPlaceholderCount} di antaranya catatan terkunci — isinya placeholder, bukan konten asli, sesuai desain keamanan backup)"</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$Text("File backup ditemukan dari $dateStr. Catatan dari file ini akan ditambahkan ke catatan yang ada sekarang (catatan dengan ID sama akan ditimpa versi backup). Lanjutkan?")</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$message = "Tidak ketemu otomatis di Documents/Jotter/backup. Kalau kamu yakin sudah pernah backup, coba \"Pilih File Backup Manual\" di menu Cadangan."</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$supportingContent = { Text("Simpan salinan semua catatan ke Documents/Jotter/backup (catatan terkunci disimpan tanpa isi asli, demi keamanan)") }</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$text = { Text("Aplikasi tidak lagi meminta PIN/biometrik saat dibuka. Catatan yang masih terkunci butuh PIN baru lagi nanti untuk dibuka. Lanjutkan?") }</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$text = { Text("Catatan dari file yang dipilih akan ditambahkan ke catatan yang ada sekarang (catatan dengan ID sama akan ditimpa versi backup). Lanjutkan?") }</ID>
+    <ID>MaxLineLength:UpdateDialog.kt$"Build #${buildNumberOf(installedVersionName) ?: installedVersionName} → Build #${buildNumberOf(state.release.tagName) ?: state.release.tagName}"</ID>
+  </CurrentIssues>
+</SmellBaseline>

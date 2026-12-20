@@ -91,6 +91,13 @@ dependencies {
     implementation(composeBom)
     androidTestImplementation(composeBom)
 
+    // v2_Batch93: tes unit JVM (Converters/Note) + ArchUnit (aturan arsitektur antar-paket). Hanya
+    // classpath TES: tidak mempengaruhi assembleDebug/assembleRelease. org.json asli dibutuhkan karena
+    // android.jar untuk unit test hanya stub.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
+    testImplementation("com.tngtech.archunit:archunit:1.4.1")
+
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")

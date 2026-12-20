@@ -3,7 +3,7 @@ name: Android CI Gate
 # Gerbang validasi hasil kompilasi, berdampingan dengan release.yml (build + rilis APK).
 # Topologi fan-out / fan-in:
 #   build    (matrix debug|release, BLOCKING)    -+
-#   analysis (matrix lint|guard, NON-BLOCKING)   -+--> gate (fan-in: merge lf-part-*, laporan, hapus part; artifact akhir = 1: PASS -> Jotter_laporan-untuk-claude_run<N>, gagal -> LogFail_Jotter_debug_run<N>)
+#   analysis (matrix lint|guard|test|detekt|spotbugs, NON-BLOCKING)   -+--> gate (fan-in: merge lf-part-*, laporan, hapus part; artifact akhir = 1: PASS -> Jotter_laporan-untuk-claude_run<N>, gagal -> LogFail_Jotter_debug_run<N>)
 # Logika ada di .github/scripts/*.sh (set +e, exit 0, byte cap); hasil lewat file status.
 # Status: PASS | FAIL | NOT_VERIFIED (bagian hilang / tidak bisa dijalankan tidak pernah dihitung PASS).
 
@@ -90,20 +90,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [lint, guard]
+        check: [lint, guard, test, detekt, spotbugs]
     steps:
       - name: Checkout
         uses: actions/checkout@v5
 
       - name: Set up JDK
-        if: ${{ matrix.check == 'lint' }}
+        if: ${{ matrix.check != 'guard' }}
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: ${{ env.JAVA_VERSION }}
 
       - name: Set up Gradle
-        if: ${{ matrix.check == 'lint' }}
+        if: ${{ matrix.check == 'lint' || matrix.check == 'test' || matrix.check == 'spotbugs' }}
         uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: ${{ env.GRADLE_VERSION }}

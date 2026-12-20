@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [v2_Batch93] - 2026-12-20
+### Added
+- Tes unit (`NoteModelTest`) dan ArchUnit (`ArchitectureTest`, 7 aturan arsitektur antar-paket)
+- detekt (CLI, baseline 37 temuan lama; hanya temuan baru yang gagal) dan SpotBugs (CLI, filter kode generated) di CI
+- Ringkasan CI menampilkan ArchUnit, SpotBugs, detekt, lintDebug, Tes unit, kompilator Kotlin, Guard dengan status LULUS / GAGAL / BELUM TERVERIFIKASI
+### Changed
+- Matriks `analysis` di `android-ci.yml`: lint, guard, test, detekt, spotbugs (non-blocking)
+- `app/build.gradle.kts`: hanya `testImplementation` (junit, org.json, archunit); kode app TIDAK diubah
+### Verified
+- detekt lokal: 0 temuan baru; skrip `bash -n` OK, dry-run ringkasan OK; tes/ArchUnit/SpotBugs NOT_VERIFIED sampai run CI
+
 ## [v2_Batch92] - 2026-12-20
 ### Changed
 - Ringkasan CI (Summary run + `laporan-untuk-claude.txt`) kini diawali blok \"🔎 Laporan untuk Claude\": satu baris per pemeriksaan dengan status LULUS / GAGAL / BELUM TERVERIFIKASI (Gerbang, Build debug/release, lintDebug, Guard invarian, peringatan kompilator Kotlin, nama artifact); tabel detail lama tetap ada di bawahnya

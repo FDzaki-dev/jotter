@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Gerbang non-blocking: analisis statis. Hasil dilaporkan, tidak menggagalkan gerbang.
-# Pakai: gate-analysis.sh <lint|guard>
-#   lint  : Android Lint (:app:lintDebug), hitung error/warning dari XML.
-#   guard : pemeriksaan invarian repo (tanpa Gradle).
+# Pakai: gate-analysis.sh <lint|guard|test|detekt|spotbugs>
+#   lint     : Android Lint (:app:lintDebug), hitung error/warning dari XML.
+#   guard    : pemeriksaan invarian repo (tanpa Gradle).
+#   test     : :app:testDebugUnitTest; menulis DUA status: analysis-test (semua tes) + analysis-archunit (kelas ArchitectureTest).
+#   detekt   : detekt-cli 1.23.8 (jar diunduh) + config/detekt (baseline: hanya temuan BARU yang gagal).
+#   spotbugs : SpotBugs 4.10.5 (tgz diunduh) atas bytecode debug + config/spotbugs/exclude.xml.
 # Status: PASS (jalan & bersih) | FAIL (jalan & ada temuan) | NOT_VERIFIED (tidak bisa dijalankan / laporan tidak ada).
 set +e
 . "$(dirname "$0")/ci-common.sh"
@@ -80,9 +83,98 @@ run_guard() {
   fi
 }
 
+sum_attr() { # attr file... -> jumlah atribut <testsuite attr="N">
+  local attr="$1"; shift
+  grep -ho "<testsuite [^>]*" "$@" 2>/dev/null | grep -o " ${attr}=\"[0-9]*\"" | grep -o '[0-9]*' | awk '{s+=$1} END{print s+0}'
+}
+
+run_test() {
+  local log="$PARTS_DIR/analysis-test.log" dir="app/build/test-results/testDebugUnitTest" rc t f e k at af ae
+  gradle :app:testDebugUnitTest --no-daemon --warning-mode all --continue > "$log" 2>&1
+  rc=$?
+  ci_cap "$log"
+  if ! ls "$dir"/TEST-*.xml > /dev/null 2>&1; then
+    if grep -qE '^e: |Compilation error|compileDebugUnitTest.*FAILED' "$log"; then
+      ci_write_status analysis test FAIL "$START" "tes gagal dikompilasi (gradle exit ${rc})"
+    else
+      ci_write_status analysis test NOT_VERIFIED "$START" "laporan tes tidak ada (gradle exit ${rc})"
+    fi
+    ci_write_status analysis archunit NOT_VERIFIED "$START" "laporan tes tidak ada"
+    return 0
+  fi
+  mkdir -p "$PARTS_DIR/test-results" && cp "$dir"/TEST-*.xml "$PARTS_DIR/test-results/"
+  t="$(sum_attr tests "$dir"/TEST-*.xml)"; f="$(sum_attr failures "$dir"/TEST-*.xml)"
+  e="$(sum_attr errors "$dir"/TEST-*.xml)"; k="$(sum_attr skipped "$dir"/TEST-*.xml)"
+  if [ "${t:-0}" -eq 0 ]; then
+    ci_write_status analysis test NOT_VERIFIED "$START" "0 tes dieksekusi"
+  elif [ "$((f + e))" -gt 0 ]; then
+    ci_write_status analysis test FAIL "$START" "${t} tes, ${f} gagal, ${e} error, ${k} dilewati"
+  else
+    ci_write_status analysis test PASS "$START" "${t} tes, ${k} dilewati"
+  fi
+  local arch="$dir/TEST-com.jotter.notes.ArchitectureTest.xml"
+  if [ -f "$arch" ]; then
+    at="$(sum_attr tests "$arch")"; af="$(sum_attr failures "$arch")"; ae="$(sum_attr errors "$arch")"
+    if [ "${at:-0}" -eq 0 ]; then ci_write_status analysis archunit NOT_VERIFIED "$START" "0 aturan dieksekusi"
+    elif [ "$((af + ae))" -gt 0 ]; then ci_write_status analysis archunit FAIL "$START" "${at} aturan, $((af + ae)) pelanggaran"
+    else ci_write_status analysis archunit PASS "$START" "${at} aturan, 0 pelanggaran"; fi
+  else
+    ci_write_status analysis archunit NOT_VERIFIED "$START" "laporan ArchitectureTest tidak ada"
+  fi
+}
+
+run_detekt() {
+  local log="$PARTS_DIR/analysis-detekt.log" jar="${RUNNER_TEMP:-/tmp}/detekt-cli-1.23.8-all.jar" rc n base
+  if ! curl -fsSL --retry 3 -o "$jar" "https://github.com/detekt/detekt/releases/download/v1.23.8/detekt-cli-1.23.8-all.jar" > "$log" 2>&1; then
+    ci_write_status analysis detekt NOT_VERIFIED "$START" "unduh detekt-cli gagal"; return 0
+  fi
+  java -jar "$jar" --input app/src/main/java --config config/detekt/detekt.yml --build-upon-default-config \
+    --baseline config/detekt/baseline.xml --report "txt:$PARTS_DIR/analysis-detekt.txt" >> "$log" 2>&1
+  rc=$?
+  ci_cap "$log"
+  base="$(grep -c '<ID>' config/detekt/baseline.xml 2>/dev/null)"
+  n="$(grep -c . "$PARTS_DIR/analysis-detekt.txt" 2>/dev/null)"
+  if [ "$rc" -eq 0 ]; then
+    ci_write_status analysis detekt PASS "$START" "0 temuan baru; baseline ${base:-0} temuan lama"
+  elif [ "$rc" -eq 2 ] || [ "$rc" -eq 3 ]; then
+    ci_write_status analysis detekt FAIL "$START" "${n:-?} temuan baru (baseline ${base:-0})"
+  else
+    ci_write_status analysis detekt NOT_VERIFIED "$START" "detekt tidak bisa dijalankan (exit ${rc})"
+  fi
+}
+
+run_spotbugs() {
+  local log="$PARTS_DIR/analysis-spotbugs.log" tgz="${RUNNER_TEMP:-/tmp}/spotbugs.tgz" home="${RUNNER_TEMP:-/tmp}/spotbugs-4.10.5" xml="$PARTS_DIR/analysis-spotbugs.xml" n rc dirs=""
+  gradle :app:compileDebugKotlin :app:compileDebugJavaWithJavac --no-daemon --warning-mode all > "$log" 2>&1
+  rc=$?
+  for d in app/build/tmp/kotlin-classes/debug app/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes; do
+    [ -d "$d" ] && dirs="$dirs $d"
+  done
+  if [ -z "$dirs" ]; then
+    ci_cap "$log"; ci_write_status analysis spotbugs NOT_VERIFIED "$START" "bytecode debug tidak ada (gradle exit ${rc})"; return 0
+  fi
+  if ! curl -fsSL --retry 3 -o "$tgz" "https://github.com/spotbugs/spotbugs/releases/download/4.10.5/spotbugs-4.10.5.tgz" >> "$log" 2>&1 \
+     || ! tar -xzf "$tgz" -C "${RUNNER_TEMP:-/tmp}" >> "$log" 2>&1; then
+    ci_cap "$log"; ci_write_status analysis spotbugs NOT_VERIFIED "$START" "unduh SpotBugs gagal"; return 0
+  fi
+  # shellcheck disable=SC2086
+  "$home/bin/spotbugs" -textui -effort:default -xml:withMessages -exclude config/spotbugs/exclude.xml -output "$xml" $dirs >> "$log" 2>&1
+  rc=$?
+  ci_cap "$log"
+  if [ ! -s "$xml" ]; then
+    ci_write_status analysis spotbugs NOT_VERIFIED "$START" "laporan SpotBugs tidak ada (exit ${rc})"; return 0
+  fi
+  n="$(grep -c '<BugInstance' "$xml")"
+  if [ "${n:-0}" -eq 0 ]; then ci_write_status analysis spotbugs PASS "$START" "0 temuan"
+  else ci_write_status analysis spotbugs FAIL "$START" "${n} temuan; lihat analysis-spotbugs.xml"; fi
+}
+
 case "$CHECK" in
   lint)  run_lint ;;
   guard) run_guard ;;
+  test) run_test ;;
+  detekt) run_detekt ;;
+  spotbugs) run_spotbugs ;;
   *) ci_write_status analysis "${CHECK:-unknown}" NOT_VERIFIED "$START" "pemeriksaan tidak dikenal" ;;
 esac
 exit 0

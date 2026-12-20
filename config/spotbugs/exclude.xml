@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Filter SpotBugs Jotter: kode hasil generator + pola yang dikenal sebagai false-positive pada bytecode Kotlin. -->
+<FindBugsFilter>
+  <!-- Kode generated: Room (*_Impl), Compose (ComposableSingletons), R/BuildConfig -->
+  <Match><Class name="~.*_Impl(\$.*)?"/></Match>
+  <Match><Class name="~.*ComposableSingletons.*"/></Match>
+  <Match><Class name="~.*\.R(\$.*)?"/></Match>
+  <Match><Class name="~.*\.BuildConfig"/></Match>
+  <!-- Null-check yang disisipkan kompiler Kotlin (Intrinsics.checkNotNull*): bukan bug -->
+  <Match><Bug pattern="RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE"/></Match>
+  <Match><Bug pattern="RCN_REDUNDANT_NULLCHECK_WOULD_HAVE_BEEN_A_NPE"/></Match>
+  <Match><Bug pattern="NP_PARAMETER_MUST_BE_NONNULL_BUT_MARKED_AS_NULLABLE"/></Match>
+  <!-- Data class/lambda Kotlin mengekspos state mutable by design -->
+  <Match><Bug pattern="EI_EXPOSE_REP"/></Match>
+  <Match><Bug pattern="EI_EXPOSE_REP2"/></Match>
+</FindBugsFilter>

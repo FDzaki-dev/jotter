@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [v2_Batch117] - 2026-12-22
+### Changed
+- Impor Google Keep: label masuk ke label Jotter, tidak lagi ditulis sebagai `#label` di isi catatan
+### Verified
+- Run 49 (Batch116): semua LULUS (tes 52). Batch117 NOT_VERIFIED sampai run CI
+
 ## [v2_Batch116] - 2026-12-22
 ### Added
 - Filter catatan menurut label di layar utama

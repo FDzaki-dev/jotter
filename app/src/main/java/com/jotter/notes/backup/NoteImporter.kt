@@ -9,6 +9,7 @@ import com.jotter.notes.data.AppDatabase
 import com.jotter.notes.data.ChecklistItem
 import com.jotter.notes.data.Note
 import com.jotter.notes.data.NoteDao
+import com.jotter.notes.data.NoteLabels
 import com.jotter.notes.data.NoteType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -127,9 +128,7 @@ internal object KeepNotes {
     internal fun buildKeepNote(f: KeepFields, now: Long): Note {
         val created = usecToMs(f.createdUsec, now)
         val modified = usecToMs(f.editedUsec, created)
-        val labelLine = f.labels.joinToString(" ") { "#" + it.trim().replace(' ', '_') }
-        val body = f.text.trimEnd()
-        val content = listOf(body, labelLine).filter { it.isNotEmpty() }.joinToString("\n\n").take(MAX_TEXT_CHARS)
+        val content = f.text.trimEnd().take(MAX_TEXT_CHARS)
         val id = stableId("keep", f.createdUsec.toString(), f.title, f.text.take(ID_TEXT_PREFIX_CHARS), f.items.size.toString())
         return Note(
             id = id,
@@ -141,7 +140,8 @@ internal object KeepNotes {
             createdAt = created,
             modifiedAt = modified,
             isArchived = f.archived,
-            isPinned = f.pinned
+            isPinned = f.pinned,
+            labels = NoteLabels.encode(f.labels)
         )
     }
 }
@@ -155,7 +155,7 @@ internal fun stableId(vararg parts: String): String =
  *
  * Kontrak:
  * - KEEP: Google Takeout (semua file .json di folder Keep, dalam ZIP atau terpisah). Teks, daftar centang, warna, pin, arsip,
- *   waktu buat/ubah diambil; label ditambahkan sebagai baris `#label` di akhir isi (Jotter belum punya label);
+ *   waktu buat/ubah diambil; label masuk ke label Jotter (batas [NoteLabels]: 10 label, 30 karakter);
  *   catatan SAMPAH Keep dilewati; lampiran (gambar/audio) TIDAK diimpor, hanya dihitung.
  * - TEXT: satu file .txt/.md = satu catatan (judul = nama file); file/ZIP berisi baris `[ ]`/`[V]`/`[x]`
  *   (gaya ColorNote & Markdown) semuanya → jadi checklist.

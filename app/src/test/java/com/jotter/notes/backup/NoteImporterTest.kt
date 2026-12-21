@@ -31,7 +31,8 @@ class NoteImporterTest {
         assertEquals(2_000L, note.createdAt)
         assertEquals(5_000L, note.modifiedAt)
         assertTrue(note.isPinned && note.isArchived)
-        assertEquals("isi\n\n#kerja #ide_baru", note.content)
+        assertEquals("isi", note.content)
+        assertEquals("kerja\nide baru", note.labels)
         assertEquals(NoteType.TEXT, note.type)
     }
 

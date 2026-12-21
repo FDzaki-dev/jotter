@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [v2_Batch102] - 2026-12-21
+### Added
+- Backup otomatis mingguan (Pengaturan > Cadangan > switch): WorkManager, tanpa jaringan, hanya simpan 4 file otomatis terakhir (`jotter_autobackup_*.json`); backup manual tidak pernah dihapus otomatis; DB kosong dilewati
+### Changed
+- `BackupManager.backup` menerima `filePrefix` (default lama tak berubah); `BackupManager.pruneBackups` baru
+### Verified
+- Run 34 (Batch101): semua LULUS (SpotBugs 0, detekt 0 baru, lint 0/0, tes 17, guard 8/8); ekspor Markdown/Teks lolos build. Batch102 NOT_VERIFIED sampai run CI
+
 ## [v2_Batch101] - 2026-12-21
 ### Added
 - Ekspor catatan ke satu file Markdown (.md) atau Teks (.txt) dari Pengaturan > Cadangan (lokasi dipilih lewat file picker); isi = catatan aktif + arsip; catatan terkunci dilewati dan jumlahnya dilaporkan

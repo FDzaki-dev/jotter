@@ -35,6 +35,7 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jotter.notes.auth.AuthManager
+import com.jotter.notes.backup.AutoBackupScheduler
 import com.jotter.notes.backup.BackupFileInfo
 import com.jotter.notes.backup.BackupManager
 import com.jotter.notes.backup.BackupResult
@@ -90,6 +91,8 @@ fun SettingsScreen(
     var isBackingUp by remember { mutableStateOf(false) }
     var isRestoring by remember { mutableStateOf(false) }
     var isExporting by remember { mutableStateOf(false) }
+    // v2_Batch102 (B2): status backup otomatis = ada tidaknya pekerjaan unik WorkManager (tanpa pref sendiri).
+    val autoBackupEnabled by remember(context) { AutoBackupScheduler.isEnabledFlow(context) }.collectAsState(initial = false)
     var pendingRestore by remember { mutableStateOf<BackupFileInfo?>(null) }
     // [Batch46] Guard aksi konsekuensial dari touch gak sengaja (senggol dikit → langsung jalan,
     // 0 konfirmasi). 3 titik ini SEBELUMNYA eksekusi langsung di dalam clickable/onCheckedChange:
@@ -366,6 +369,22 @@ fun SettingsScreen(
                     modifier = Modifier.clickable(enabled = !isRestoring) {
                         activeSheet = null
                         restoreFilePicker.launch(arrayOf("application/json"))
+                    }
+                )
+                ListItem(
+                    colors = sheetItemColors,
+                    headlineContent = { Text("Backup otomatis mingguan") },
+                    supportingContent = { Text("Salinan ke Documents/Jotter/backup tiap 7 hari, 4 terakhir disimpan (terkunci tanpa isi asli)") },
+                    leadingContent = { Icon(Icons.Default.Schedule, null) },
+                    trailingContent = { Switch(checked = autoBackupEnabled, onCheckedChange = null) },
+                    modifier = Modifier.clickable(role = Role.Switch) {
+                        val enable = !autoBackupEnabled
+                        if (enable) AutoBackupScheduler.enable(context) else AutoBackupScheduler.disable(context)
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                if (enable) "Backup otomatis aktif — dijalankan segera, lalu tiap 7 hari" else "Backup otomatis dimatikan"
+                            )
+                        }
                     }
                 )
                 ListItem(

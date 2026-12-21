@@ -23,6 +23,7 @@ app/src/main/java/com/jotter/notes/CrashLogWriter.kt
 app/src/main/java/com/jotter/notes/MainActivity.kt
 app/src/main/java/com/jotter/notes/MainApplication.kt
 app/src/main/java/com/jotter/notes/auth/AuthManager.kt
+app/src/main/java/com/jotter/notes/backup/AutoBackupWorker.kt
 app/src/main/java/com/jotter/notes/backup/BackupManager.kt
 app/src/main/java/com/jotter/notes/backup/NoteExporter.kt
 app/src/main/java/com/jotter/notes/data/AppDatabase.kt

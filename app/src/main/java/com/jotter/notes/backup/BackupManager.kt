@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
+import android.util.Log
 import com.jotter.notes.data.AppDatabase
 import com.jotter.notes.data.ChecklistItem
 import com.jotter.notes.data.Note
@@ -59,13 +60,13 @@ sealed class RestoreResult {
  */
 object BackupManager {
 
-    suspend fun backup(context: Context, appName: String): BackupResult {
+    suspend fun backup(context: Context, appName: String, filePrefix: String = "jotter_backup"): BackupResult {
         return try {
             val notes = AppDatabase.getInstance(context).noteDao().getAllForBackup()
             val json = notesToJson(notes)
 
             val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(System.currentTimeMillis())
-            val fileName = "jotter_backup_$ts.json"
+            val fileName = "${filePrefix}_$ts.json"
             val relativePath = Environment.DIRECTORY_DOCUMENTS + "/" + appName + "/backup"
 
             val resolver = context.applicationContext.contentResolver
@@ -84,6 +85,39 @@ object BackupManager {
             BackupResult.Success(fileName, notes.size)
         } catch (e: Exception) {
             BackupResult.Error(e.message ?: "Gagal membuat backup")
+        }
+    }
+
+    /** Pangkas backup berawalan [filePrefix] di `Documents/<App>/backup/`: simpan [keep] terbaru (DATE_ADDED), hapus sisanya.
+     * Dipakai HANYA oleh backup otomatis (v2_Batch102) — backup manual (awalan `jotter_backup`) tidak pernah dipangkas.
+     * File yang bukan milik app ini (mis. pasca install ulang) menolak dihapus: dilewati, bukan error. Mengembalikan jumlah terhapus. */
+    fun pruneBackups(context: Context, appName: String, filePrefix: String, keep: Int): Int {
+        return try {
+            val relativePath = Environment.DIRECTORY_DOCUMENTS + "/" + appName + "/backup"
+            val resolver = context.applicationContext.contentResolver
+            val uriExternal = MediaStore.Files.getContentUri("external")
+            val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} = ? AND ${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?"
+            val selectionArgs = arrayOf("$relativePath/", "${filePrefix}_%")
+            val ids = mutableListOf<Long>()
+            resolver.query(
+                uriExternal, arrayOf(MediaStore.MediaColumns._ID), selection, selectionArgs,
+                "${MediaStore.MediaColumns.DATE_ADDED} DESC"
+            )?.use { cursor ->
+                val idCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+                while (cursor.moveToNext()) ids.add(cursor.getLong(idCol))
+            }
+            var deleted = 0
+            ids.drop(keep).forEach { id ->
+                try {
+                    if (resolver.delete(MediaStore.Files.getContentUri("external", id), null, null) > 0) deleted++
+                } catch (e: SecurityException) {
+                    Log.w("Jotter", "Backup lama bukan milik app ini, dilewati", e)
+                }
+            }
+            deleted
+        } catch (e: Exception) {
+            Log.w("Jotter", "Gagal memangkas backup otomatis", e)
+            0
         }
     }
 

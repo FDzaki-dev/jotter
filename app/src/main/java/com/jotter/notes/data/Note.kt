@@ -61,6 +61,24 @@ enum class ReminderRepeat(val code: Int, val label: String) {
     }
 }
 
+/** Label kata per catatan, disimpan di kolom `labels` sebagai satu label per baris. */
+object NoteLabels {
+    private const val SEPARATOR = "\n"
+    private const val MAX_LENGTH = 30
+    private const val MAX_COUNT = 10
+    private val whitespace = Regex("\\s+")
+
+    fun parse(stored: String): List<String> = stored.split(SEPARATOR).filter { it.isNotBlank() }
+
+    /** Rapikan masukan: buang `#` di depan, satukan spasi, batasi panjang/jumlah, hapus duplikat tanpa beda huruf besar. */
+    fun encode(labels: List<String>): String = labels
+        .map { it.replace(whitespace, " ").trim().trimStart('#').trim().take(MAX_LENGTH).trim() }
+        .filter { it.isNotEmpty() }
+        .distinctBy { it.lowercase() }
+        .take(MAX_COUNT)
+        .joinToString(SEPARATOR)
+}
+
 data class ChecklistItem(
     val id: String = UUID.randomUUID().toString(),
     var text: String,
@@ -114,8 +132,9 @@ data class Note(
     var isDeleted: Boolean = false,
     var isLocked: Boolean = false,
     var isPinned: Boolean = false,
-    var reminderRepeat: Int = 0
+    var reminderRepeat: Int = 0,
+    var labels: String = ""
 ) {
     fun searchableText(): String =
-        (title + " " + content + " " + checklistItems.joinToString(" ") { it.text }).lowercase()
+        (title + " " + content + " " + checklistItems.joinToString(" ") { it.text } + " " + labels).lowercase()
 }

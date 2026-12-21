@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [v2_Batch114] - 2026-12-22
+### Added
+- Label catatan, tahap 1 backend: kolom `labels` + migrasi DB 3→4, ikut backup/restore dan pencarian. UI menyusul
+### Verified
+- Run 46 (Batch113): semua LULUS (tes 46). Batch114 NOT_VERIFIED sampai run CI
+
 ## [v2_Batch113] - 2026-12-22
 ### Fixed
 - Kalender: tanggal tidak lagi bergeser satu kolom terhadap nama hari

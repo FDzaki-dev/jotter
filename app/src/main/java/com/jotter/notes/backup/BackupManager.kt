@@ -9,6 +9,7 @@ import android.util.Log
 import com.jotter.notes.data.AppDatabase
 import com.jotter.notes.data.ChecklistItem
 import com.jotter.notes.data.Note
+import com.jotter.notes.data.NoteLabels
 import com.jotter.notes.data.NoteType
 import org.json.JSONArray
 import org.json.JSONObject
@@ -185,6 +186,9 @@ object BackupManager {
                     )
                 }
 
+                val labelArray = obj.optJSONArray("labels") ?: JSONArray()
+                val labels = NoteLabels.encode((0 until labelArray.length()).map { labelArray.optString(it) })
+
                 dao.upsert(
                     Note(
                         id = obj.getString("id"),
@@ -200,7 +204,8 @@ object BackupManager {
                         isDeleted = obj.optBoolean("isDeleted", false),
                         isLocked = isLocked,
                         isPinned = obj.optBoolean("isPinned", false),
-                        reminderRepeat = obj.optInt("reminderRepeat", 0)
+                        reminderRepeat = obj.optInt("reminderRepeat", 0),
+                        labels = labels
                     )
                 )
                 restored++
@@ -235,6 +240,7 @@ object BackupManager {
                     })
                 }
                 obj.put("checklistItems", itemsArray)
+                obj.put("labels", JSONArray(NoteLabels.parse(note.labels)))
             }
             obj.put("type", note.type.name)
             obj.put("colorIndex", note.colorIndex)

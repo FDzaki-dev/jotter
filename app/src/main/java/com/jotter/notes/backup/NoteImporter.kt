@@ -2,6 +2,7 @@ package com.jotter.notes.backup
 
 import android.content.ContentResolver
 import android.content.Context
+import android.database.sqlite.SQLiteException
 import android.net.Uri
 import android.provider.OpenableColumns
 import com.jotter.notes.data.AppDatabase
@@ -28,7 +29,9 @@ data class ImportSummary(
     val skippedTrashed: Int,
     val attachmentsIgnored: Int,
     val unreadableFiles: Int,
-    val skippedLocked: Int = 0
+    val skippedLocked: Int = 0,
+    val failedNotes: Int = 0,
+    val reason: String? = null
 )
 
 /** Field Google Keep (Takeout JSON) yang dipakai; dipisah dari parsing org.json agar pemetaan bisa diuji unit. */
@@ -53,12 +56,18 @@ private class Counter {
     var attachments = 0
     var unreadable = 0
     var locked = 0
+    var failed = 0
+    var reason: String? = null
 }
 
 private const val MAX_NOTES = 5_000
 private const val MAX_ENTRY_BYTES = 5_000_000
 private const val MAX_BACKUP_BYTES = 20_000_000
 private const val MAX_TEXT_CHARS = 200_000
+private const val MAX_REASON_CHARS = 80
+
+/** Ringkas sebuah error jadi satu baris untuk pesan ke pengguna. */
+private fun reasonOf(e: Throwable): String = "${e.javaClass.simpleName}: ${e.message.orEmpty().take(MAX_REASON_CHARS)}"
 private const val READ_BUFFER_BYTES = 8_192
 private const val USEC_PER_MS = 1_000L
 private const val COLOR_DEFAULT = 0
@@ -169,10 +178,12 @@ object NoteImporter {
                     importUri(resolver, dao, uri, source, now, counter)
                 } catch (e: Exception) {
                     counter.unreadable++
+                    counter.reason = counter.reason ?: reasonOf(e)
                 }
             }
             ImportSummary(
-                counter.imported, counter.existing, counter.trashed, counter.attachments, counter.unreadable, counter.locked
+                counter.imported, counter.existing, counter.trashed, counter.attachments, counter.unreadable, counter.locked,
+                counter.failed, counter.reason
             )
         }
 
@@ -184,6 +195,8 @@ object NoteImporter {
         if (summary.skippedLocked > 0) parts.add("${summary.skippedLocked} terkunci di ColorNote dilewati")
         if (summary.attachmentsIgnored > 0) parts.add("${summary.attachmentsIgnored} punya lampiran (lampiran tidak diimpor)")
         if (summary.unreadableFiles > 0) parts.add("${summary.unreadableFiles} file tidak terbaca")
+        if (summary.failedNotes > 0) parts.add("${summary.failedNotes} catatan gagal disimpan")
+        summary.reason?.let { parts.add("Penyebab: $it") }
         return parts.joinToString(" · ")
     }
 
@@ -255,9 +268,12 @@ object NoteImporter {
     }
 
     private suspend fun importColorNote(dao: NoteDao, input: InputStream, now: Long, counter: Counter) {
-        val result = readCapped(input, MAX_BACKUP_BYTES)?.let { ColorNoteBackup.read(it, now) }
+        val bytes = readCapped(input, MAX_BACKUP_BYTES)
+        val outcome = bytes?.let { ColorNoteBackup.readDetailed(it, now) }
+        val result = outcome?.result
         if (result == null) {
             counter.unreadable++
+            counter.reason = counter.reason ?: ColorNoteBackup.explain(outcome?.failure)
             return
         }
         counter.trashed += result.trashed
@@ -266,11 +282,16 @@ object NoteImporter {
     }
 
     private suspend fun save(dao: NoteDao, note: Note, counter: Counter) {
-        if (dao.getById(note.id) != null) {
-            counter.existing++
-        } else {
-            dao.upsert(note)
-            counter.imported++
+        try {
+            if (dao.getById(note.id) != null) {
+                counter.existing++
+            } else {
+                dao.upsert(note)
+                counter.imported++
+            }
+        } catch (e: SQLiteException) {
+            counter.failed++
+            counter.reason = counter.reason ?: reasonOf(e)
         }
     }
 

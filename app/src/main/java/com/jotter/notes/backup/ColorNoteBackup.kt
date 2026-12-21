@@ -13,6 +13,11 @@ import javax.crypto.spec.SecretKeySpec
 
 internal data class ColorNoteResult(val notes: List<Note>, val trashed: Int, val locked: Int)
 
+/** Alasan sebuah cadangan ColorNote tak bisa dibaca; dipakai untuk pesan yang jelas ke pengguna. */
+internal enum class ColorNoteFailure { NOT_BACKUP, UNDECRYPTABLE, NO_RECORDS }
+
+internal data class ColorNoteOutcome(val result: ColorNoteResult?, val failure: ColorNoteFailure?)
+
 /**
  * Pembaca cadangan `.backup` ColorNote dengan kata sandi bawaan. Format: header 28 byte ("NOTE" UTF-16),
  * lalu AES-128-CBC (turunan kunci MD5 gaya OpenSSL). Hasil dekripsi: awalan yang
@@ -26,6 +31,8 @@ internal object ColorNoteBackup {
     private const val TYPE_SYSTEM = 256
     private const val SPACE_ARCHIVE = 16
     private const val MAX_CHARS = 200_000
+    private const val AES_BLOCK = 16
+    private const val MAX_HEADER_SCAN = 64
     private val MAGIC = "NOTE".toByteArray(Charsets.UTF_16BE)
 
     /** Warna ColorNote 1..6 (merah, oranye, kuning, hijau, biru, ungu) ke palet Jotter; lainnya 0. */
@@ -34,15 +41,47 @@ internal object ColorNoteBackup {
     fun isBackup(data: ByteArray): Boolean = data.size > HEADER_BYTES && data.copyOf(MAGIC.size).contentEquals(MAGIC)
 
     /** null = bukan cadangan ColorNote, kata sandi cadangan bukan bawaan, atau file rusak. */
-    fun read(data: ByteArray, now: Long): ColorNoteResult? {
-        val plain = if (isBackup(data)) decrypt(data) else null
-        val records = plain?.let { records(it) }.orEmpty()
-        if (records.isEmpty()) return null
+    fun read(data: ByteArray, now: Long): ColorNoteResult? = readDetailed(data, now).result
+
+    /** Seperti [read], tapi menyertakan alasan gagal bila hasilnya null. */
+    fun readDetailed(data: ByteArray, now: Long): ColorNoteOutcome {
+        val backup = isBackup(data)
+        val records = if (backup) recordsFrom(data) else null
+        return when {
+            !backup -> ColorNoteOutcome(null, ColorNoteFailure.NOT_BACKUP)
+            records == null -> ColorNoteOutcome(null, ColorNoteFailure.UNDECRYPTABLE)
+            records.isEmpty() -> ColorNoteOutcome(null, ColorNoteFailure.NO_RECORDS)
+            else -> ColorNoteOutcome(build(records, now), null)
+        }
+    }
+
+    /** Kalimat alasan gagal untuk Snackbar; null = file terlalu besar / tak terbaca. */
+    fun explain(failure: ColorNoteFailure?): String = when (failure) {
+        ColorNoteFailure.NOT_BACKUP -> "file ini bukan cadangan ColorNote (.backup)"
+        ColorNoteFailure.UNDECRYPTABLE -> "cadangan tidak bisa dibuka, kemungkinan memakai kata sandi sendiri (bukan bawaan)"
+        ColorNoteFailure.NO_RECORDS -> "cadangan terbuka tapi isinya tidak dikenali (versi ColorNote berbeda)"
+        null -> "file terlalu besar atau tidak terbaca"
+    }
+
+    private fun build(records: List<JSONObject>, now: Long): ColorNoteResult {
         val user = records.filter { it.optInt("type") != TYPE_SYSTEM }
         val (trash, kept) = user.partition { it.optInt("active_state") != 0 }
         val (locked, open) = kept.partition { it.optInt("encrypted") != 0 }
         return ColorNoteResult(open.mapNotNull { toNote(it, now) }, trash.size, locked.size)
     }
+
+    /** Coba awal data terenkripsi di 28 dulu, lalu offset lain yang sejajar blok AES (header versi lain). */
+    private fun headerOffsets(size: Int): List<Int> =
+        (MAGIC.size..MAX_HEADER_SCAN)
+            .filter { size - it > 0 && (size - it) % AES_BLOCK == 0 }
+            .sortedBy { if (it == HEADER_BYTES) 0 else 1 }
+
+    /**
+     * null = tak satu pun offset bisa didekripsi; kosong = terdekripsi tapi tak ada rekaman catatan. Offset yang salah
+     * hanya merusak blok pertama, jadi dipilih offset dengan rekaman TERBANYAK (seri = urutan [headerOffsets]).
+     */
+    private fun recordsFrom(data: ByteArray): List<JSONObject>? =
+        headerOffsets(data.size).mapNotNull { decrypt(data, it) }.map { records(it) }.maxByOrNull { it.size }
 
     private fun derive(previous: ByteArray): ByteArray {
         val md5 = MessageDigest.getInstance("MD5")
@@ -52,11 +91,11 @@ internal object ColorNoteBackup {
         return md5.digest()
     }
 
-    private fun decrypt(data: ByteArray): ByteArray? = try {
+    private fun decrypt(data: ByteArray, offset: Int): ByteArray? = try {
         val key = derive(ByteArray(0))
         val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
         cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), IvParameterSpec(derive(key)))
-        cipher.doFinal(data, HEADER_BYTES, data.size - HEADER_BYTES)
+        cipher.doFinal(data, offset, data.size - offset)
     } catch (e: GeneralSecurityException) {
         null
     }

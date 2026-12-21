@@ -2,7 +2,9 @@ package com.jotter.notes.backup
 
 import com.jotter.notes.data.NoteType
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
@@ -18,7 +20,7 @@ class ColorNoteBackupTest {
         digest()
     }
 
-    private fun backup(vararg records: String): ByteArray {
+    private fun backup(vararg records: String, header: Int = 28): ByteArray {
         val plain = ByteArrayOutputStream()
         DataOutputStream(plain).use { out ->
             out.write(ByteArray(16))
@@ -33,7 +35,7 @@ class ColorNoteBackupTest {
         val key = md5(pass, salt)
         val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
         cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), IvParameterSpec(md5(key, pass, salt)))
-        return "NOTE".toByteArray(Charsets.UTF_16BE).copyOf(28) + cipher.doFinal(plain.toByteArray())
+        return "NOTE".toByteArray(Charsets.UTF_16BE).copyOf(header) + cipher.doFinal(plain.toByteArray())
     }
 
     private fun record(id: Int, type: Int = 0, state: Int = 0, locked: Int = 0, space: Int = 0, note: String = "isi") =
@@ -64,5 +66,32 @@ class ColorNoteBackupTest {
     @Test
     fun bukan_cadangan_colornote_ditolak() {
         assertNull(ColorNoteBackup.read("halo dunia, ini bukan cadangan apa pun".toByteArray(), now = 1L))
+    }
+
+    @Test
+    fun header_lebih_pendek_tetap_terbaca_utuh() {
+        val result = ColorNoteBackup.read(backup(record(1), record(2), record(3), header = 12), now = 9L)!!
+        assertEquals(listOf("T1", "T2", "T3"), result.notes.map { it.title })
+    }
+
+    @Test
+    fun header_standar_tidak_kehilangan_rekaman() {
+        val result = ColorNoteBackup.read(backup(record(1), record(2)), now = 9L)!!
+        assertEquals(listOf("T1", "T2"), result.notes.map { it.title })
+    }
+
+    @Test
+    fun alasan_gagal_dilaporkan() {
+        val garbage = "NOTE".toByteArray(Charsets.UTF_16BE).copyOf(28) + ByteArray(48) { it.toByte() }
+        assertEquals(ColorNoteFailure.NOT_BACKUP, ColorNoteBackup.readDetailed("bukan cadangan".toByteArray(), now = 1L).failure)
+        val outcome = ColorNoteBackup.readDetailed(garbage, now = 1L)
+        assertNull(outcome.result)
+        assertNotNull(outcome.failure)
+    }
+
+    @Test
+    fun pesan_menyebut_penyebab_bila_file_gagal() {
+        val msg = NoteImporter.describe(ImportSummary(0, 0, 0, 0, 1, reason = ColorNoteBackup.explain(ColorNoteFailure.UNDECRYPTABLE)))
+        assertTrue(msg.contains("1 file tidak terbaca") && msg.contains("Penyebab: cadangan tidak bisa dibuka"))
     }
 }

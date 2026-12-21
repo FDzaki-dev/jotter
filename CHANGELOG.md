@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [v2_Batch106] - 2026-12-21
+### Fixed
+- Impor ColorNote: pesan hasil kini menyebut `Penyebab:` bila file gagal (bukan cadangan ColorNote, sandi bukan bawaan, isi tak dikenali, atau nama error)
+- Impor ColorNote: header cadangan dibaca fleksibel (offset sejajar blok AES, dipilih yang rekamannya terbanyak)
+- Impor: satu catatan yang gagal disimpan tidak lagi menggagalkan seluruh file (dilaporkan sebagai "gagal disimpan")
+### Verified
+- Run 38 (Batch105): semua LULUS (SpotBugs 0, detekt 0 baru, lint 0/0, tes 26, guard 8/8); impor `.backup` lolos build. Batch106 NOT_VERIFIED sampai run CI
+
 ## [v2_Batch105] - 2026-12-21
 ### Added
 - Impor dari ColorNote (Pengaturan > Cadangan): file `.backup` berkata sandi bawaan; checklist, warna, arsip, waktu; sampah dan catatan terkunci dilewati; pengingat tidak diimpor

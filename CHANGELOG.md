@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [v2_Batch108] - 2026-12-21
+### Added
+- Impor ColorNote: catatan di sampah ColorNote kini ikut diimpor ke Sampah Jotter (bisa dipulihkan); sampah terenkripsi tetap dilewati
+- Pesan hasil impor menyebut "N di antaranya masuk ke Sampah"
+### Verified
+- Run 40 (Batch107): semua LULUS (SpotBugs 0, detekt 0 baru, lint 0/0, tes 32, guard 8/8); baca `.backup` + ZIP lolos build. Batch108 NOT_VERIFIED sampai run CI
+
 ## [v2_Batch107] - 2026-12-21
 ### Fixed
 - Impor ColorNote: file `.backup` yang dibungkus ZIP (mis. `colornote-YYYYMMDD.zip`) kini terbaca langsung; sebelumnya ditolak "bukan cadangan ColorNote"

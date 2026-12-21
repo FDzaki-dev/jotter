@@ -31,7 +31,8 @@ data class ImportSummary(
     val unreadableFiles: Int,
     val skippedLocked: Int = 0,
     val failedNotes: Int = 0,
-    val reason: String? = null
+    val reason: String? = null,
+    val importedToTrash: Int = 0
 )
 
 /** Field Google Keep (Takeout JSON) yang dipakai; dipisah dari parsing org.json agar pemetaan bisa diuji unit. */
@@ -57,6 +58,7 @@ private class Counter {
     var unreadable = 0
     var locked = 0
     var failed = 0
+    var toTrash = 0
     var reason: String? = null
 }
 
@@ -183,13 +185,14 @@ object NoteImporter {
             }
             ImportSummary(
                 counter.imported, counter.existing, counter.trashed, counter.attachments, counter.unreadable, counter.locked,
-                counter.failed, counter.reason
+                counter.failed, counter.reason, counter.toTrash
             )
         }
 
     fun describe(summary: ImportSummary): String {
         if (summary == ImportSummary(0, 0, 0, 0, 0)) return "Tidak ada catatan yang bisa diimpor dari file itu"
         val parts = mutableListOf("Impor selesai — ${summary.imported} catatan ditambahkan")
+        if (summary.importedToTrash > 0) parts.add("${summary.importedToTrash} di antaranya masuk ke Sampah")
         if (summary.skippedExisting > 0) parts.add("${summary.skippedExisting} sudah ada (dilewati)")
         if (summary.skippedTrashed > 0) parts.add("${summary.skippedTrashed} di sampah dilewati")
         if (summary.skippedLocked > 0) parts.add("${summary.skippedLocked} terkunci di ColorNote dilewati")
@@ -276,9 +279,13 @@ object NoteImporter {
             counter.reason = counter.reason ?: ColorNoteBackup.explain(outcome?.failure, bytes)
             return
         }
-        counter.trashed += result.trashed
         counter.locked += result.locked
         for (note in result.notes.take(MAX_NOTES)) save(dao, note, counter)
+        for (note in result.trashedNotes.take(MAX_NOTES)) {
+            val before = counter.imported
+            save(dao, note, counter)
+            if (counter.imported > before) counter.toTrash++
+        }
     }
 
     private suspend fun save(dao: NoteDao, note: Note, counter: Counter) {

@@ -57,6 +57,9 @@ class ColorNoteBackupTest {
         val result = ColorNoteBackup.read(data, now = 9L)!!
         assertEquals(listOf("T1", "T2"), result.notes.map { it.title })
         assertEquals(1, result.trashed)
+        assertEquals(listOf("T3"), result.trashedNotes.map { it.title })
+        assertEquals(true, result.trashedNotes[0].isDeleted)
+        assertEquals(false, result.notes[0].isDeleted)
         assertEquals(1, result.locked)
         assertEquals(3, result.notes[0].colorIndex)
         assertEquals(2_000L, result.notes[0].modifiedAt)
@@ -119,5 +122,21 @@ class ColorNoteBackupTest {
         val outcome = ColorNoteBackup.readDetailed(data, now = 1L)
         assertEquals(ColorNoteFailure.NOT_BACKUP, outcome.failure)
         assertTrue(ColorNoteBackup.explain(outcome.failure, data).contains("504b0304"))
+    }
+
+    @Test
+    fun sampah_terkunci_dihitung_terkunci_dan_arsip_di_sampah_tidak_tersembunyi() {
+        val data = backup(record(1, state = 16, locked = 1), record(2, state = 16, space = 16))
+        val result = ColorNoteBackup.read(data, now = 9L)!!
+        assertEquals(1, result.locked)
+        assertEquals(listOf("T2"), result.trashedNotes.map { it.title })
+        assertEquals(false, result.trashedNotes[0].isArchived)
+    }
+
+    @Test
+    fun pesan_menyebut_jumlah_yang_masuk_sampah() {
+        val msg = NoteImporter.describe(ImportSummary(29, 0, 0, 0, 0, importedToTrash = 5))
+        assertTrue(msg.startsWith("Impor selesai — 29 catatan ditambahkan"))
+        assertTrue(msg.contains("5 di antaranya masuk ke Sampah"))
     }
 }

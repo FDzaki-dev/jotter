@@ -15,7 +15,9 @@ import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import java.util.zip.ZipInputStream
 
-internal data class ColorNoteResult(val notes: List<Note>, val trashed: Int, val locked: Int)
+internal data class ColorNoteResult(val notes: List<Note>, val trashedNotes: List<Note>, val locked: Int) {
+    val trashed: Int get() = trashedNotes.size
+}
 
 /** Alasan sebuah cadangan ColorNote tak bisa dibaca; dipakai untuk pesan yang jelas ke pengguna. */
 internal enum class ColorNoteFailure { NOT_BACKUP, UNDECRYPTABLE, NO_RECORDS }
@@ -68,7 +70,7 @@ internal object ColorNoteArchive {
 /**
  * Pembaca cadangan `.backup` ColorNote dengan kata sandi bawaan. Format: header 28 byte ("NOTE" UTF-16),
  * lalu AES-128-CBC (turunan kunci MD5 gaya OpenSSL). Hasil dekripsi: awalan yang
- * dilewati, lalu rekaman [panjang 4 byte][JSON] (dicari dengan sinkron ulang, tak bergantung panjang awalan). Rekaman pengaturan (berisi token akun) dan rekaman sistem tidak pernah diambil.
+ * dilewati, lalu rekaman [panjang 4 byte][JSON] (dicari dengan sinkron ulang, tak bergantung panjang awalan). Catatan di sampah ColorNote ikut sebagai catatan terhapus (masuk Sampah Jotter). Rekaman pengaturan (berisi token akun) dan rekaman sistem tidak pernah diambil.
  */
 internal object ColorNoteBackup {
     private const val HEADER_BYTES = 28
@@ -114,8 +116,13 @@ internal object ColorNoteBackup {
     private fun build(records: List<JSONObject>, now: Long): ColorNoteResult {
         val user = records.filter { it.optInt("type") != TYPE_SYSTEM }
         val (trash, kept) = user.partition { it.optInt("active_state") != 0 }
+        val (trashLocked, trashOpen) = trash.partition { it.optInt("encrypted") != 0 }
         val (locked, open) = kept.partition { it.optInt("encrypted") != 0 }
-        return ColorNoteResult(open.mapNotNull { toNote(it, now) }, trash.size, locked.size)
+        return ColorNoteResult(
+            open.mapNotNull { toNote(it, now, deleted = false) },
+            trashOpen.mapNotNull { toNote(it, now, deleted = true) },
+            locked.size + trashLocked.size
+        )
     }
 
     /** Coba awal data terenkripsi di 28 dulu, lalu offset lain yang sejajar blok AES (header versi lain). */
@@ -178,7 +185,7 @@ internal object ColorNoteBackup {
         null
     }
 
-    private fun toNote(record: JSONObject, now: Long): Note? {
+    private fun toNote(record: JSONObject, now: Long, deleted: Boolean): Note? {
         val title = record.optString("title", "").trim()
         val body = record.optString("note", "").trimEnd()
         if (title.isEmpty() && body.isEmpty()) return null
@@ -194,7 +201,8 @@ internal object ColorNoteBackup {
             colorIndex = COLOR_INDEX[record.optInt("color_index")] ?: 0,
             createdAt = created,
             modifiedAt = record.optLong("modified_date", 0L).takeIf { it > 0 } ?: created,
-            isArchived = record.optInt("space") == SPACE_ARCHIVE
+            isArchived = !deleted && record.optInt("space") == SPACE_ARCHIVE,
+            isDeleted = deleted
         )
     }
 }

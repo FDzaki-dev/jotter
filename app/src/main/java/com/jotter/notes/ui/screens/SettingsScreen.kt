@@ -423,7 +423,7 @@ fun SettingsScreen(
                 ListItem(
                     colors = sheetItemColors,
                     headlineContent = { Text("Impor dari ColorNote") },
-                    supportingContent = { Text("Pilih file .backup ColorNote (kata sandi cadangan bawaan). Sampah dan pengingat tidak ikut") },
+                    supportingContent = { Text("Pilih file .backup ColorNote (atau ZIP-nya). Catatan sampah masuk ke Sampah Jotter; pengingat tidak ikut") },
                     leadingContent = { Icon(Icons.Default.FolderOpen, null) },
                     modifier = Modifier.clickable(enabled = !isImporting) {
                         activeSheet = null

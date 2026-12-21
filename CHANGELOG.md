@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [v2_Batch118] - 2026-12-22
+### Changed
+- Kartu catatan: efek tekan halus, getar dan label aksi saat geseran cukup jauh, judul panjang tidak lagi dipotong
+- Checklist di editor: ketuk seluruh baris, item selesai dicoret, Enter menambah item
+### Verified
+- Run 50 (Batch117): semua LULUS (tes 52). Batch118 NOT_VERIFIED sampai run CI
+
 ## [v2_Batch117] - 2026-12-22
 ### Changed
 - Impor Google Keep: label masuk ke label Jotter, tidak lagi ditulis sebagai `#label` di isi catatan

@@ -1,6 +1,9 @@
 package com.jotter.notes.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -13,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
@@ -36,6 +40,7 @@ import kotlin.math.abs
 enum class CardDensity { COMPACT, DETAIL, GRID, GRID_LARGE }
 
 private const val ArmedFraction = 0.45f
+private const val PressedScale = 0.97f
 
 @OptIn(ExperimentalMaterial3Api::class)
 private fun SwipeToDismissBoxState?.dragOffsetOrZero(): Float {
@@ -82,6 +87,7 @@ fun NoteCard(
         positionalThreshold = { total -> total * 0.5f }
     )
     stateHolder[0] = dismissState
+    val haptic = LocalHapticFeedback.current
     SwipeToDismissBox(
         state = dismissState,
         modifier = Modifier.onSizeChanged { widthPx = it.width.toFloat() },
@@ -93,6 +99,10 @@ fun NoteCard(
                 SwipeToDismissBoxValue.EndToStart -> listOf(Color(0xFFFF3B30), deleteIcon, deleteLabel, Alignment.CenterEnd)
                 else -> listOf(Color.Transparent, Icons.Default.MoreHoriz, "", Alignment.Center)
             }
+            // Getar sekali saat geseran melewati ambang: tanda "lepas sekarang = aksi jalan".
+            LaunchedEffect(armed) {
+                if (armed) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
             Box(
                 Modifier
                     .fillMaxSize()
@@ -103,6 +113,10 @@ fun NoteCard(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(icon as androidx.compose.ui.graphics.vector.ImageVector, contentDescription = label as String, tint = Color.White)
+                    if (armed) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(label.toString(), color = Color.White, style = MaterialTheme.typography.labelLarge)
+                    }
                 }
             }
         }
@@ -137,7 +151,6 @@ private fun NoteCardContent(note: Note, onTap: () -> Unit, onLongPress: (() -> U
         CardDensity.DETAIL -> 14.dp
     }
     val titleStyle = if (density == CardDensity.GRID_LARGE) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium
-    val titleMaxLines = if (isGrid) 2 else 1
     val previewTextMaxLines = when (density) {
         CardDensity.GRID -> 3
         CardDensity.GRID_LARGE -> 5
@@ -157,13 +170,24 @@ private fun NoteCardContent(note: Note, onTap: () -> Unit, onLongPress: (() -> U
     // yang secara teori sama tapi gak pernah benar2 diverifikasi via compile di sandbox ini.
     val secondaryColor = JotterSecondaryLabel
 
+    // Kartu mengecil sedikit saat ditekan (pengganti ripple). Nilai dibaca di graphicsLayer: tanpa recomposition per frame.
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale = animateFloatAsState(if (pressed) PressedScale else 1f, label = "tekanKartu")
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = pressScale.value
+                scaleY = pressScale.value
+            }
             .clip(RoundedCornerShape(16.dp))
             .background(cardBackground)
             // v2_Batch86: long-press = sematkan ke status bar (onLongPress null di layar lain = perilaku lama).
             .combinedClickable(
+                interactionSource = interaction,
+                indication = null,
                 onClick = onTap,
                 onLongClick = onLongPress?.let { action ->
                     {
@@ -208,14 +232,12 @@ private fun NoteCardContent(note: Note, onTap: () -> Unit, onLongPress: (() -> U
         if (note.title.isNotEmpty() && !note.isLocked) {
             Text(
                 note.title,
-                maxLines = titleMaxLines,
-                overflow = TextOverflow.Ellipsis,
                 style = titleStyle,
                 color = if (isFullyChecked) secondaryColor else Color.White,
                 textDecoration = if (isFullyChecked) TextDecoration.LineThrough else null
             )
         } else if (note.isLocked) {
-            Text("Catatan Terkunci", maxLines = 1, overflow = TextOverflow.Ellipsis, style = titleStyle, color = secondaryColor)
+            Text("Catatan Terkunci", style = titleStyle, color = secondaryColor)
         }
 
         // "Daftar" (COMPACT): 0 preview sama sekali, cuma judul+tanggal - densitas tertinggi.

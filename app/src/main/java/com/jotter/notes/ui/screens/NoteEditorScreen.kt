@@ -3,12 +3,14 @@ package com.jotter.notes.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -23,12 +25,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -94,6 +99,12 @@ fun NoteEditorScreen(
             viewModel.saveNote(note)
         }
         onBack()
+    }
+
+    fun addChecklistItem() {
+        if (newChecklistText.isBlank()) return
+        note = note.copy(checklistItems = note.checklistItems + ChecklistItem(text = newChecklistText.trim()))
+        newChecklistText = ""
     }
 
     val requiresUnlock = !isNew && note.isLocked
@@ -208,14 +219,15 @@ fun NoteEditorScreen(
                     LazyColumn(Modifier.weight(1f)) {
                         items(note.checklistItems, key = { it.id }) { item ->
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                IconButton(onClick = {
-                                    note = note.copy(checklistItems = note.checklistItems.map {
-                                        if (it.id == item.id) it.copy(isChecked = !it.isChecked) else it
-                                    })
-                                }) {
-                                    Icon(if (item.isChecked) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked, null)
-                                }
-                                Text(item.text, modifier = Modifier.weight(1f))
+                                ChecklistToggle(
+                                    item = item,
+                                    modifier = Modifier.weight(1f),
+                                    onToggle = { checked ->
+                                        note = note.copy(checklistItems = note.checklistItems.map {
+                                            if (it.id == item.id) it.copy(isChecked = checked) else it
+                                        })
+                                    }
+                                )
                                 IconButton(onClick = {
                                     // Feedback+undo (P1.9) - sebelumnya senyap total, item lenyap
                                     // tanpa jejak. Pola identik archiveWithUndo/deleteWithUndo di
@@ -245,15 +257,13 @@ fun NoteEditorScreen(
                             value = newChecklistText,
                             onValueChange = { newChecklistText = it },
                             placeholder = { Text("Tambah item") },
+                            // Enter di keyboard menambah item; keyboard tetap terbuka untuk item berikutnya.
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { addChecklistItem() }),
                             modifier = Modifier.weight(1f),
                             singleLine = true
                         )
-                        IconButton(onClick = {
-                            if (newChecklistText.isNotBlank()) {
-                                note = note.copy(checklistItems = note.checklistItems + ChecklistItem(text = newChecklistText.trim()))
-                                newChecklistText = ""
-                            }
-                        }) { Icon(Icons.Default.AddCircle, "Tambah item") }
+                        IconButton(onClick = { addChecklistItem() }, enabled = newChecklistText.isNotBlank()) { Icon(Icons.Default.AddCircle, "Tambah item") }
                     }
                 }
             } else {
@@ -313,6 +323,42 @@ fun NoteEditorScreen(
                 }
             },
             onDismiss = { showReminderPicker = false }
+        )
+    }
+}
+
+/** Seluruh baris item bisa diketuk (min 48dp); item selesai dicoret dan diredupkan. */
+@Composable
+private fun ChecklistToggle(item: ChecklistItem, onToggle: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val haptic = LocalHapticFeedback.current
+    val interaction = remember { MutableInteractionSource() }
+    val dimmed = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        modifier
+            .heightIn(min = 48.dp)
+            .toggleable(
+                value = item.isChecked,
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Checkbox,
+                onValueChange = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onToggle(it)
+                }
+            )
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            if (item.isChecked) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+            contentDescription = null,
+            tint = if (item.isChecked) MaterialTheme.colorScheme.primary else dimmed
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            item.text,
+            color = if (item.isChecked) dimmed else Color.Unspecified,
+            textDecoration = if (item.isChecked) TextDecoration.LineThrough else null
         )
     }
 }

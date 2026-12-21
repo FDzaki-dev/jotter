@@ -60,6 +60,13 @@ class NoteExporterTest {
     }
 
     @Test
+    fun label_ditulis_di_baris_meta() {
+        val note = Note(id = "lb", title = "Berlabel", labels = "Kerja\nRumah")
+        assertTrue(render(listOf(note), ExportFormat.TEXT).text.contains("Label: Kerja, Rumah"))
+        assertFalse(render(listOf(Note(id = "x")), ExportFormat.TEXT).text.contains("Label:"))
+    }
+
+    @Test
     fun judul_kosong_diganti_dan_tanggal_memakai_zona_waktu_yang_diberikan() {
         val doc = render(listOf(Note(id = "n", content = "halo", modifiedAt = 0L, createdAt = 0L)), ExportFormat.MARKDOWN)
         assertTrue(doc.text.contains("## (Tanpa judul)"))

@@ -33,6 +33,7 @@ import com.jotter.notes.backup.BackupFileInfo
 import com.jotter.notes.backup.BackupManager
 import com.jotter.notes.backup.RestoreResult
 import com.jotter.notes.data.Note
+import com.jotter.notes.data.NoteLabels
 import com.jotter.notes.data.NoteType
 import com.jotter.notes.data.SortMode
 import com.jotter.notes.ui.components.CardDensity
@@ -75,6 +76,21 @@ private enum class HomeFilter(val label: String, val matches: (Note) -> Boolean)
     CHECKLIST("Checklist", { it.type == NoteType.CHECKLIST }),
     LOCKED("Terkunci", { it.isLocked })
 }
+
+/** Label yang bisa dipilih di Home: unik tanpa beda huruf besar, urut abjad. Catatan terkunci tidak ikut (labelnya disembunyikan). */
+internal fun availableLabels(notes: List<Note>): List<String> =
+    notes.filter { !it.isLocked }
+        .flatMap { NoteLabels.parse(it.labels) }
+        .distinctBy { it.lowercase() }
+        .sortedBy { it.lowercase() }
+
+/** Catatan berlabel [label]; null = semua. */
+internal fun notesWithLabel(notes: List<Note>, label: String?): List<Note> =
+    if (label == null) {
+        notes
+    } else {
+        notes.filter { note -> !note.isLocked && NoteLabels.parse(note.labels).any { it.equals(label, ignoreCase = true) } }
+    }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -164,11 +180,17 @@ fun HomeScreen(
 
     var filter by rememberSaveable { mutableStateOf(HomeFilter.ALL) }
     val counts = remember(notes) { HomeFilter.entries.associateWith { f -> notes.count { f.matches(it) } } }
-    val visibleNotes = remember(notes, filter) {
-        if (filter == HomeFilter.ALL) notes else notes.filter { filter.matches(it) }
+    var pickedLabel by rememberSaveable { mutableStateOf<String?>(null) }
+    val labels = remember(notes) { availableLabels(notes) }
+    // Label yang sudah tidak dipakai catatan mana pun tidak lagi menyaring.
+    val activeLabel = labels.firstOrNull { it.equals(pickedLabel, ignoreCase = true) }
+    val labelNotes = remember(notes, activeLabel) { notesWithLabel(notes, activeLabel) }
+    val labelCounts = remember(labelNotes) { HomeFilter.entries.associateWith { f -> labelNotes.count { f.matches(it) } } }
+    val visibleNotes = remember(labelNotes, filter) {
+        if (filter == HomeFilter.ALL) labelNotes else labelNotes.filter { filter.matches(it) }
     }
-    val chipFilters = remember(counts, filter) {
-        HomeFilter.entries.filter { it == HomeFilter.ALL || it == filter || counts.getValue(it) > 0 }
+    val chipFilters = remember(labelCounts, filter) {
+        HomeFilter.entries.filter { it == HomeFilter.ALL || it == filter || labelCounts.getValue(it) > 0 }
     }
     val summary = remember(notes, searchQuery, counts) {
         when {
@@ -241,13 +263,43 @@ fun HomeScreen(
                         FilterChip(
                             selected = filter == f,
                             onClick = { filter = f },
-                            label = { Text("${f.label} ${counts.getValue(f)}") },
+                            label = { Text("${f.label} ${labelCounts.getValue(f)}") },
                             border = null,
                             colors = FilterChipDefaults.filterChipColors(
                                 containerColor = ChipContainer,
                                 labelColor = JotterSecondaryLabel,
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,
                                 selectedLabelColor = Color.White
+                            )
+                        )
+                    }
+                }
+            }
+
+            if (labels.isNotEmpty()) {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(bottom = 8.dp)
+                ) {
+                    items(labels, key = { it.lowercase() }) { label ->
+                        val selected = label == activeLabel
+                        FilterChip(
+                            selected = selected,
+                            onClick = { pickedLabel = if (selected) null else label },
+                            label = { Text("#$label") },
+                            leadingIcon = if (selected) {
+                                { Icon(Icons.Default.Done, contentDescription = "Dipilih", modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                            } else {
+                                null
+                            },
+                            border = null,
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = ChipContainer,
+                                labelColor = JotterSecondaryLabel,
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = Color.White,
+                                selectedLeadingIconColor = Color.White
                             )
                         )
                     }
@@ -302,7 +354,10 @@ fun HomeScreen(
                     title = "Tidak ada catatan ${filter.label.lowercase()}",
                     message = "Belum ada catatan yang cocok dengan filter ini.",
                     actionLabel = "Tampilkan semua",
-                    onAction = { filter = HomeFilter.ALL }
+                    onAction = {
+                        filter = HomeFilter.ALL
+                        pickedLabel = null
+                    }
                 )
                 viewMode == ViewMode.GRID || viewMode == ViewMode.GRID_LARGE -> {
                     // v2_Batch55: Petak = 3 kolom, Petak Besar = 2 kolom (bukti video showcase ColorNote).

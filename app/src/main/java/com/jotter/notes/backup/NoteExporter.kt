@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import com.jotter.notes.data.AppDatabase
 import com.jotter.notes.data.Note
+import com.jotter.notes.data.NoteLabels
 import com.jotter.notes.data.NoteType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -72,6 +73,8 @@ object NoteExporter {
         if (note.isPinned) meta.add("Disematkan")
         if (note.isArchived) meta.add("Diarsipkan")
         note.reminderAt?.let { meta.add("Pengingat: ${dateFormat.format(it)}") }
+        val labels = NoteLabels.parse(note.labels)
+        if (labels.isNotEmpty()) meta.add("Label: ${labels.joinToString(", ")}")
         val metaLine = meta.joinToString(" · ")
 
         sb.append(if (markdown) "## $title\n" else "$title\n")

@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [v2_Batch116] - 2026-12-22
+### Added
+- Filter catatan menurut label di layar utama
+- Ekspor Markdown/Teks menyertakan label
+### Verified
+- Run 48 (Batch115): semua LULUS (tes 49). Batch116 NOT_VERIFIED sampai run CI
+
 ## [v2_Batch115] - 2026-12-22
 ### Added
 - Label catatan, tahap 2: tambah/hapus label di editor, label tampil di kartu catatan

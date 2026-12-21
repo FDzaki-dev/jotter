@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -182,6 +184,13 @@ fun HomeScreen(
     }
 
     var filter by rememberSaveable { mutableStateOf(HomeFilter.ALL) }
+    val listState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
+    // Ganti filter = mulai dari atas. Tanpa ini daftar bertahan di kartu lama dan kartu di atasnya tersembunyi.
+    fun scrollToTop() {
+        listState.requestScrollToItem(0)
+        gridState.requestScrollToItem(0)
+    }
     val counts = remember(notes) { HomeFilter.entries.associateWith { f -> notes.count { f.matches(it) } } }
     var pickedLabel by rememberSaveable { mutableStateOf<String?>(null) }
     val labels = remember(notes) { availableLabels(notes) }
@@ -268,6 +277,7 @@ fun HomeScreen(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 filter = f
+                                scrollToTop()
                             },
                             label = { Text("${f.label} ${labelCounts.getValue(f)}") },
                             leadingIcon = if (filter == f) {
@@ -301,6 +311,7 @@ fun HomeScreen(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 pickedLabel = if (selected) null else label
+                                scrollToTop()
                             },
                             label = { Text("#$label") },
                             leadingIcon = if (selected) {
@@ -372,18 +383,21 @@ fun HomeScreen(
                     onAction = {
                         filter = HomeFilter.ALL
                         pickedLabel = null
+                        scrollToTop()
                     }
                 )
                 viewMode == ViewMode.GRID || viewMode == ViewMode.GRID_LARGE -> {
                     // v2_Batch55: Petak = 3 kolom, Petak Besar = 2 kolom (bukti video showcase ColorNote).
                     LazyVerticalGrid(
+                        state = gridState,
                         columns = GridCells.Fixed(if (viewMode == ViewMode.GRID_LARGE) 2 else 3),
                         contentPadding = PaddingValues(start = 12.dp, top = 4.dp, end = 12.dp, bottom = ListBottomPadding),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(visibleNotes, key = { it.id }, contentType = { "catatan" }) { note ->
-                            Box(Modifier.animateItem()) {
+                            // Hanya pergeseran posisi: animasi alpha membuat kartu lama dan baru saling tembus (kedip).
+                            Box(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) {
                                 NoteCard(
                                     note = note,
                                     onTap = { onOpenNote(note.id) },
@@ -399,11 +413,13 @@ fun HomeScreen(
                 else -> {
                     // "Daftar" (COMPACT, 0 preview) & "Detail" (DETAIL, preview penuh + tanggal).
                     LazyColumn(
+                        state = listState,
                         contentPadding = PaddingValues(start = 12.dp, top = 4.dp, end = 12.dp, bottom = ListBottomPadding),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(visibleNotes, key = { it.id }, contentType = { "catatan" }) { note ->
-                            Box(Modifier.animateItem()) {
+                            // Hanya pergeseran posisi: animasi alpha membuat kartu lama dan baru saling tembus (kedip).
+                            Box(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) {
                                 NoteCard(
                                     note = note,
                                     onTap = { onOpenNote(note.id) },

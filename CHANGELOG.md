@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [v2_Batch120] - 2026-12-22
+### Fixed
+- Kedip/tembus saat ganti filter di layar utama
+- Ganti filter kini selalu menampilkan daftar dari atas
+### Verified
+- Run 52 (Batch119): semua LULUS (tes 52). Batch120 NOT_VERIFIED sampai run CI
+
 ## [v2_Batch119] - 2026-12-22
 ### Changed
 - Daftar catatan bergeser halus saat isi/urutan berubah; item checklist beranimasi saat tambah/hapus

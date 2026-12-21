@@ -219,7 +219,10 @@ fun NoteEditorScreen(
                 Column(Modifier.weight(1f)) {
                     LazyColumn(Modifier.weight(1f)) {
                         items(note.checklistItems, key = { it.id }) { item ->
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().animateItem()) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth().animateItem(fadeInSpec = null, fadeOutSpec = null)
+                            ) {
                                 ChecklistToggle(
                                     item = item,
                                     modifier = Modifier.weight(1f),

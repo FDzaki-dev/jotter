@@ -41,7 +41,9 @@ import com.jotter.notes.backup.BackupManager
 import com.jotter.notes.backup.BackupResult
 import com.jotter.notes.backup.ExportFormat
 import com.jotter.notes.backup.ExportResult
+import com.jotter.notes.backup.ImportSource
 import com.jotter.notes.backup.NoteExporter
+import com.jotter.notes.backup.NoteImporter
 import com.jotter.notes.backup.RestoreResult
 import com.jotter.notes.data.AppDatabase
 import com.jotter.notes.ui.theme.JotterSecondaryLabel
@@ -91,6 +93,7 @@ fun SettingsScreen(
     var isBackingUp by remember { mutableStateOf(false) }
     var isRestoring by remember { mutableStateOf(false) }
     var isExporting by remember { mutableStateOf(false) }
+    var isImporting by remember { mutableStateOf(false) }
     // v2_Batch102 (B2): status backup otomatis = ada tidaknya pekerjaan unik WorkManager (tanpa pref sendiri).
     val autoBackupEnabled by remember(context) { AutoBackupScheduler.isEnabledFlow(context) }.collectAsState(initial = false)
     var pendingRestore by remember { mutableStateOf<BackupFileInfo?>(null) }
@@ -165,6 +168,23 @@ fun SettingsScreen(
             isExporting = false
             snackbarHostState.showSnackbar(message, duration = SnackbarDuration.Long)
         }
+    }
+    // v2_Batch103 (B3): impor Keep (ZIP Takeout / .json) dan file teks/Markdown (ColorNote dll). Aditif & idempoten
+    // (catatan yang sudah ada dilewati), jadi tanpa dialog konfirmasi.
+    fun startImport(uris: List<Uri>, source: ImportSource) {
+        if (uris.isEmpty()) return
+        isImporting = true
+        scope.launch {
+            val message = NoteImporter.describe(NoteImporter.importFiles(context, uris, source))
+            isImporting = false
+            snackbarHostState.showSnackbar(message, duration = SnackbarDuration.Long)
+        }
+    }
+    val importKeepPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        startImport(uris, ImportSource.KEEP)
+    }
+    val importTextPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        startImport(uris, ImportSource.TEXT)
     }
     val exportMarkdownPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument(ExportFormat.MARKDOWN.mimeType)
@@ -385,6 +405,26 @@ fun SettingsScreen(
                                 if (enable) "Backup otomatis aktif — dijalankan segera, lalu tiap 7 hari" else "Backup otomatis dimatikan"
                             )
                         }
+                    }
+                )
+                ListItem(
+                    colors = sheetItemColors,
+                    headlineContent = { Text("Impor dari Google Keep") },
+                    supportingContent = { Text("Pilih ZIP Google Takeout (atau file .json Keep). Label jadi #tag, lampiran tidak ikut") },
+                    leadingContent = { Icon(Icons.Default.FolderOpen, null) },
+                    modifier = Modifier.clickable(enabled = !isImporting) {
+                        activeSheet = null
+                        importKeepPicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/json", "application/octet-stream"))
+                    }
+                )
+                ListItem(
+                    colors = sheetItemColors,
+                    headlineContent = { Text("Impor file teks / Markdown") },
+                    supportingContent = { Text("Satu file .txt/.md = satu catatan; baris [ ] / [V] jadi checklist (ekspor teks ColorNote, dll)") },
+                    leadingContent = { Icon(Icons.Default.Description, null) },
+                    modifier = Modifier.clickable(enabled = !isImporting) {
+                        activeSheet = null
+                        importTextPicker.launch(arrayOf("text/*", "application/zip", "application/x-zip-compressed", "application/octet-stream"))
                     }
                 )
                 ListItem(

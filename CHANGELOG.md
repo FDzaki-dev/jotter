@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [v2_Batch103] - 2026-12-21
+### Added
+- Impor dari Google Keep (Pengaturan > Cadangan): ZIP Google Takeout atau file .json; teks, daftar centang, warna, pin, arsip, waktu; label jadi `#tag`; sampah Keep dilewati; lampiran tidak diimpor
+- Impor file teks / Markdown (ColorNote dll): satu file = satu catatan; baris `[ ]`/`[V]`/`[x]` jadi checklist. Cadangan biner `.backup` ColorNote belum didukung (terenkripsi, butuh contoh file)
+- Impor idempoten: impor ulang melewati catatan yang sudah ada; `NoteImporterTest` 7 tes
+### Verified
+- Run 35 (Batch102): semua LULUS (SpotBugs 0, detekt 0 baru, lint 0/0, tes 17, guard 8/8); backup otomatis lolos build. Batch103 NOT_VERIFIED sampai run CI
+
 ## [v2_Batch102] - 2026-12-21
 ### Added
 - Backup otomatis mingguan (Pengaturan > Cadangan > switch): WorkManager, tanpa jaringan, hanya simpan 4 file otomatis terakhir (`jotter_autobackup_*.json`); backup manual tidak pernah dihapus otomatis; DB kosong dilewati

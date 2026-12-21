@@ -26,6 +26,7 @@ app/src/main/java/com/jotter/notes/auth/AuthManager.kt
 app/src/main/java/com/jotter/notes/backup/AutoBackupWorker.kt
 app/src/main/java/com/jotter/notes/backup/BackupManager.kt
 app/src/main/java/com/jotter/notes/backup/NoteExporter.kt
+app/src/main/java/com/jotter/notes/backup/NoteImporter.kt
 app/src/main/java/com/jotter/notes/data/AppDatabase.kt
 app/src/main/java/com/jotter/notes/data/Note.kt
 app/src/main/java/com/jotter/notes/data/NoteDao.kt
@@ -65,6 +66,7 @@ app/src/main/res/xml/file_paths.xml
 app/src/main/res/xml/note_widget_info.xml
 app/src/test/java/com/jotter/notes/ArchitectureTest.kt
 app/src/test/java/com/jotter/notes/backup/NoteExporterTest.kt
+app/src/test/java/com/jotter/notes/backup/NoteImporterTest.kt
 app/src/test/java/com/jotter/notes/data/NoteModelTest.kt
 build.gradle.kts
 config/detekt/baseline.xml

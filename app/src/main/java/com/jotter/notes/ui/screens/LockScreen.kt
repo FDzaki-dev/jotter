@@ -1,5 +1,7 @@
 package com.jotter.notes.ui.screens
 
+import android.content.Context
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -17,12 +19,43 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.withResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jotter.notes.auth.AuthManager
 import com.jotter.notes.viewmodel.SettingsViewModel
 import kotlinx.coroutines.launch
 
 enum class LockMode { SETUP, VERIFY }
+
+private const val MAX_PIN_ATTEMPTS = 5
+private const val PIN_COOLDOWN_MS = 30_000L
+private const val MS_PER_SECOND = 1_000L
+
+/** Jeda setelah PIN salah berulang. Disimpan supaya menutup paksa app tidak mengulang hitungan. */
+private class PinThrottle(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences("lock_throttle", Context.MODE_PRIVATE)
+
+    fun waitSeconds(): Long {
+        val left = prefs.getLong("until", 0L) - System.currentTimeMillis()
+        return if (left <= 0L) 0L else (left.coerceAtMost(PIN_COOLDOWN_MS) + MS_PER_SECOND - 1) / MS_PER_SECOND
+    }
+
+    fun recordFailure() {
+        val failures = prefs.getInt("failures", 0) + 1
+        prefs.edit {
+            if (failures >= MAX_PIN_ATTEMPTS) {
+                putInt("failures", 0)
+                putLong("until", System.currentTimeMillis() + PIN_COOLDOWN_MS)
+            } else {
+                putInt("failures", failures)
+            }
+        }
+    }
+
+    fun reset() = prefs.edit { clear() }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,6 +66,9 @@ fun LockScreen(
 ) {
     val context = LocalContext.current
     val auth = remember { AuthManager(context) }
+    val throttle = remember { PinThrottle(context) }
+    // Bukan `context as`: di dalam jendela kunci, context dibungkus sehingga cast langsung selalu gagal.
+    val activity = LocalActivity.current as? FragmentActivity
     val scope = rememberCoroutineScope()
 
     var pin by remember { mutableStateOf("") }
@@ -44,12 +80,10 @@ fun LockScreen(
         if (mode == LockMode.VERIFY) {
             val enabled = auth.isBiometricPreferenceEnabled()
             val available = auth.canUseBiometrics()
-            if (enabled && available) {
-                val activity = context as? androidx.fragment.app.FragmentActivity
-                if (activity != null) {
-                    val ok = auth.authenticateBiometric(activity)
-                    if (ok) onResult(true)
-                }
+            if (enabled && available && activity != null) {
+                // Prompt biometrik hanya bisa tampil setelah layar benar-benar aktif.
+                activity.lifecycle.withResumed { }
+                if (auth.authenticateBiometric(activity)) onResult(true)
             }
         }
     }
@@ -74,12 +108,29 @@ fun LockScreen(
                 }
             }
         } else {
+            val wait = throttle.waitSeconds()
+            if (wait > 0) {
+                error = "Terlalu banyak percobaan. Coba lagi dalam $wait detik"
+                pin = ""
+                return
+            }
             if (pin.length < 4) pin += d
             if (pin.length == 4) {
-                if (auth.verifyPin(pin)) onResult(true)
-                else { error = "PIN salah"; pin = "" }
+                if (auth.verifyPin(pin)) {
+                    throttle.reset()
+                    onResult(true)
+                } else {
+                    throttle.recordFailure()
+                    error = "PIN salah"
+                    pin = ""
+                }
             }
         }
+    }
+
+    // Hapus bekerja pada kolom yang sedang diisi (termasuk saat konfirmasi PIN).
+    fun onDelete() {
+        if (mode == LockMode.SETUP && isConfirming) confirmPin = confirmPin.dropLast(1) else pin = pin.dropLast(1)
     }
 
     val activePin = if (mode == LockMode.SETUP && isConfirming) confirmPin else pin
@@ -114,7 +165,6 @@ fun LockScreen(
                                     modifier = Modifier.size(64.dp),
                                     onClick = {
                                         scope.launch {
-                                            val activity = context as? androidx.fragment.app.FragmentActivity
                                             if (activity != null && auth.authenticateBiometric(activity)) onResult(true)
                                         }
                                     }
@@ -130,7 +180,7 @@ fun LockScreen(
                     } else {
                         Box(
                             Modifier.size(64.dp).clip(CircleShape).clickable {
-                                if (k == "⌫") { if (pin.isNotEmpty()) pin = pin.dropLast(1) } else onDigit(k)
+                                if (k == "⌫") onDelete() else onDigit(k)
                             },
                             contentAlignment = Alignment.Center
                         ) { Text(k, style = MaterialTheme.typography.headlineLarge) }

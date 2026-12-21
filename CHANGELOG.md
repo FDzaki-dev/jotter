@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [v2_Batch123] - 2026-12-22
+### Fixed (debugging cacat bawaan, Fase 3/4: kunci dan privasi)
+- PIN diminta lagi setelah aplikasi ditinggalkan lebih dari 30 detik (juga setelah proses dipulihkan sistem)
+- Membuat PIN tidak lagi membangun ulang tumpukan layar
+- Ketuk kembali dua kali cepat tidak menutup dua layar
+- Tombol hapus bekerja saat konfirmasi PIN
+- Lima PIN salah = jeda 30 detik
+### Verified
+- Run 55 (Batch122): semua LULUS (tes 52, SpotBugs 0)
+
 ## [v2_Batch122] - 2026-12-22
 ### Fixed (debugging cacat bawaan, Fase 2/4: notifikasi dan pengingat)
 - Izin notifikasi kini diminta saat aplikasi dibuka

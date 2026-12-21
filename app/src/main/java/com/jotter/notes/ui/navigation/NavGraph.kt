@@ -1,6 +1,9 @@
 package com.jotter.notes.ui.navigation
 
+import android.os.SystemClock
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
@@ -30,6 +33,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -43,6 +47,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.NavHost
@@ -225,20 +233,75 @@ private fun NavGraphBuilder.screen(route: String, content: @Composable (NavBackS
     composable(route) { entry -> JotterScreenBackground { content(entry) } }
 }
 
+// Jeda singkat (pemilih file, installer, pindah app sebentar) tidak meminta PIN lagi.
+private const val RELOCK_AFTER_MS = 30_000L
+private const val NOT_STOPPED = -1L
+
+/** true bila app ditinggalkan lebih lama dari [RELOCK_AFTER_MS] dan PIN aktif. Bertahan saat proses dipulihkan. */
+@Composable
+private fun rememberRelockState(auth: AuthManager): MutableState<Boolean> {
+    val relocked = rememberSaveable { mutableStateOf(false) }
+    var stoppedAt by rememberSaveable { mutableLongStateOf(NOT_STOPPED) }
+    val activity = LocalActivity.current as? ComponentActivity
+    DisposableEffect(activity) {
+        val observer = object : DefaultLifecycleObserver {
+            override fun onStop(owner: LifecycleOwner) {
+                stoppedAt = SystemClock.elapsedRealtime()
+            }
+
+            override fun onStart(owner: LifecycleOwner) {
+                val away = stoppedAt != NOT_STOPPED && SystemClock.elapsedRealtime() - stoppedAt > RELOCK_AFTER_MS
+                if (away && auth.hasPinSet()) relocked.value = true
+                stoppedAt = NOT_STOPPED
+            }
+        }
+        activity?.lifecycle?.addObserver(observer)
+        onDispose { activity?.lifecycle?.removeObserver(observer) }
+    }
+    return relocked
+}
+
+/**
+ * Layar PIN sebagai jendela di atas segalanya (termasuk sheet/dialog yang terbuka). Layar di bawahnya tetap hidup,
+ * jadi suntingan dan hasil pemilih file tidak hilang. Kembali = app ke latar belakang, bukan melewati kunci.
+ */
+@Composable
+private fun LockOverlay(onUnlocked: () -> Unit) {
+    val activity = LocalActivity.current
+    Dialog(
+        onDismissRequest = { activity?.moveTaskToBack(true) },
+        properties = DialogProperties(
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
+        JotterScreenBackground {
+            LockScreen(mode = LockMode.VERIFY, onResult = { success -> if (success) onUnlocked() })
+        }
+    }
+}
+
 @Composable
 fun JotterNavGraph() {
     val context = LocalContext.current
     val auth = remember { AuthManager(context) }
     val rootNavController = rememberNavController()
-    val startDestination = if (auth.hasPinSet()) Routes.LOCK_VERIFY else Routes.UNLOCKED_ROOT
+    // Dihitung SEKALI: bila ikut berubah saat PIN dibuat, graf navigasi dibangun ulang dan tumpukan layar hilang.
+    val startDestination = remember { if (auth.hasPinSet()) Routes.LOCK_VERIFY else Routes.UNLOCKED_ROOT }
+    var relocked by rememberRelockState(auth)
+    // Hanya layar teratas yang boleh menutup diri: ketuk "kembali" dua kali cepat tidak menutup dua layar.
+    fun close(entry: NavBackStackEntry) {
+        if (rootNavController.currentBackStackEntry?.id == entry.id) rootNavController.popBackStack()
+    }
 
     // v2_Batch91: aksi dari share sheet / shortcut ikon app. Ditahan selama layar kunci (PIN) aktif;
     // dikonsumsi sekali begitu rute berpindah ke layar yang sudah terbuka. Share disimpan LANGSUNG ke DB
     // (suspend, selesai sebelum editor dibuka) supaya teks yang dibagikan tidak hilang walau editor ditutup.
     val pendingAction by LaunchActions.pending.collectAsState()
     val currentRoute = rootNavController.currentBackStackEntryAsState().value?.destination?.route
-    LaunchedEffect(pendingAction, currentRoute) {
-        val action = pendingAction ?: return@LaunchedEffect
+    LaunchedEffect(pendingAction, currentRoute, relocked) {
+        val action = pendingAction?.takeUnless { relocked } ?: return@LaunchedEffect
         if (currentRoute == null || currentRoute == Routes.LOCK_VERIFY || currentRoute == Routes.LOCK_SETUP) return@LaunchedEffect
         LaunchActions.pending.value = null
         when (action) {
@@ -272,6 +335,7 @@ fun JotterNavGraph() {
         screen(Routes.LOCK_VERIFY) {
             LockScreen(mode = LockMode.VERIFY, onResult = { success ->
                 if (success) {
+                    relocked = false
                     rootNavController.navigate(Routes.UNLOCKED_ROOT) {
                         popUpTo(Routes.LOCK_VERIFY) { inclusive = true }
                     }
@@ -279,15 +343,15 @@ fun JotterNavGraph() {
             })
         }
 
-        screen(Routes.LOCK_SETUP) {
-            LockScreen(mode = LockMode.SETUP, onResult = { success -> rootNavController.popBackStack() })
+        screen(Routes.LOCK_SETUP) { entry ->
+            LockScreen(mode = LockMode.SETUP, onResult = { close(entry) })
         }
 
         screen(Routes.EDITOR) { backStackEntry ->
             val noteIdArg = backStackEntry.arguments?.getString("noteId")
             NoteEditorScreen(
                 noteId = if (noteIdArg == "new") null else noteIdArg,
-                onBack = { rootNavController.popBackStack() }
+                onBack = { close(backStackEntry) }
             )
         }
 
@@ -295,32 +359,34 @@ fun JotterNavGraph() {
             NoteEditorScreen(
                 noteId = null,
                 startReminderAt = backStackEntry.arguments?.getString("reminderAt")?.toLongOrNull(),
-                onBack = { rootNavController.popBackStack() }
+                onBack = { close(backStackEntry) }
             )
         }
 
-        screen(Routes.EDITOR_CHECKLIST) {
+        screen(Routes.EDITOR_CHECKLIST) { entry ->
             NoteEditorScreen(
                 noteId = null,
                 startAsChecklist = true,
-                onBack = { rootNavController.popBackStack() }
+                onBack = { close(entry) }
             )
         }
 
-        screen(Routes.ARCHIVE) {
+        screen(Routes.ARCHIVE) { entry ->
             FilteredNotesScreen(
                 mode = FilteredMode.ARCHIVE,
                 onOpenNote = { id -> rootNavController.navigate("editor/$id") },
-                onBack = { rootNavController.popBackStack() }
+                onBack = { close(entry) }
             )
         }
 
-        screen(Routes.TRASH) {
+        screen(Routes.TRASH) { entry ->
             FilteredNotesScreen(
                 mode = FilteredMode.TRASH,
                 onOpenNote = { id -> rootNavController.navigate("editor/$id") },
-                onBack = { rootNavController.popBackStack() }
+                onBack = { close(entry) }
             )
         }
     }
+
+    if (relocked && currentRoute != Routes.LOCK_VERIFY) LockOverlay(onUnlocked = { relocked = false })
 }

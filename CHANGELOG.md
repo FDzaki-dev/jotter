@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [v2_Batch101] - 2026-12-21
+### Added
+- Ekspor catatan ke satu file Markdown (.md) atau Teks (.txt) dari Pengaturan > Cadangan (lokasi dipilih lewat file picker); isi = catatan aktif + arsip; catatan terkunci dilewati dan jumlahnya dilaporkan
+- `NoteExporterTest`: 5 tes kontrak format ekspor
+### Verified
+- Run 33 (Batch100): semua LULUS (SpotBugs 0, detekt 0 baru, lint 0/0, tes 12, guard 8/8); widget + buka catatan + fontScale lolos build. Batch101 NOT_VERIFIED sampai run CI
+
 ## [v2_Batch100] - 2026-12-21
 ### Fixed
 - Widget: jumlah baris kini memperhitungkan ukuran font sistem (`fontScale`) sehingga baris terbawah tidak terpotong; header tidak lagi tinggi tetap

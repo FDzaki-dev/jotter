@@ -38,6 +38,9 @@ import com.jotter.notes.auth.AuthManager
 import com.jotter.notes.backup.BackupFileInfo
 import com.jotter.notes.backup.BackupManager
 import com.jotter.notes.backup.BackupResult
+import com.jotter.notes.backup.ExportFormat
+import com.jotter.notes.backup.ExportResult
+import com.jotter.notes.backup.NoteExporter
 import com.jotter.notes.backup.RestoreResult
 import com.jotter.notes.data.AppDatabase
 import com.jotter.notes.ui.theme.JotterSecondaryLabel
@@ -86,6 +89,7 @@ fun SettingsScreen(
     // state machine StateFlow spt updater (yg genuinely butuh multi-step: check→download→install).
     var isBackingUp by remember { mutableStateOf(false) }
     var isRestoring by remember { mutableStateOf(false) }
+    var isExporting by remember { mutableStateOf(false) }
     var pendingRestore by remember { mutableStateOf<BackupFileInfo?>(null) }
     // [Batch46] Guard aksi konsekuensial dari touch gak sengaja (senggol dikit → langsung jalan,
     // 0 konfirmasi). 3 titik ini SEBELUMNYA eksekusi langsung di dalam clickable/onCheckedChange:
@@ -141,6 +145,30 @@ fun SettingsScreen(
             pendingManualRestoreUri = uri
         }
     }
+
+    // v2_Batch101 (B1): ekspor Markdown/Teks. File tujuan dipilih user lewat SAF (CreateDocument = user sendiri yang
+    // menentukan lokasi/nama, jadi tidak perlu dialog konfirmasi tambahan). Catatan terkunci dilewati (lihat NoteExporter).
+    fun startExport(uri: Uri?, format: ExportFormat) {
+        if (uri == null) return
+        isExporting = true
+        scope.launch {
+            val message = when (val result = NoteExporter.export(context, uri, format)) {
+                is ExportResult.Success -> {
+                    val base = "Ekspor berhasil — ${result.noteCount} catatan"
+                    if (result.skippedLockedCount > 0) "$base (${result.skippedLockedCount} catatan terkunci dilewati)" else base
+                }
+                is ExportResult.Error -> "Ekspor gagal: ${result.message}"
+            }
+            isExporting = false
+            snackbarHostState.showSnackbar(message, duration = SnackbarDuration.Long)
+        }
+    }
+    val exportMarkdownPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(ExportFormat.MARKDOWN.mimeType)
+    ) { uri -> startExport(uri, ExportFormat.MARKDOWN) }
+    val exportTextPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(ExportFormat.TEXT.mimeType)
+    ) { uri -> startExport(uri, ExportFormat.TEXT) }
 
     LaunchedEffect(Unit) { viewModel.refresh() }
 
@@ -338,6 +366,26 @@ fun SettingsScreen(
                     modifier = Modifier.clickable(enabled = !isRestoring) {
                         activeSheet = null
                         restoreFilePicker.launch(arrayOf("application/json"))
+                    }
+                )
+                ListItem(
+                    colors = sheetItemColors,
+                    headlineContent = { Text("Ekspor ke Markdown (.md)") },
+                    supportingContent = { Text("Simpan catatan aktif dan arsip jadi satu file .md untuk aplikasi lain (catatan terkunci dilewati)") },
+                    leadingContent = { Icon(Icons.Default.Description, null) },
+                    modifier = Modifier.clickable(enabled = !isExporting) {
+                        activeSheet = null
+                        exportMarkdownPicker.launch(NoteExporter.suggestedFileName(ExportFormat.MARKDOWN))
+                    }
+                )
+                ListItem(
+                    colors = sheetItemColors,
+                    headlineContent = { Text("Ekspor ke Teks (.txt)") },
+                    supportingContent = { Text("Sama seperti di atas, dalam teks biasa tanpa format Markdown") },
+                    leadingContent = { Icon(Icons.Default.Description, null) },
+                    modifier = Modifier.clickable(enabled = !isExporting) {
+                        activeSheet = null
+                        exportTextPicker.launch(NoteExporter.suggestedFileName(ExportFormat.TEXT))
                     }
                 )
             }

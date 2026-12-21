@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [v2_Batch107] - 2026-12-21
+### Fixed
+- Impor ColorNote: file `.backup` yang dibungkus ZIP (mis. `colornote-YYYYMMDD.zip`) kini terbaca langsung; sebelumnya ditolak "bukan cadangan ColorNote"
+- Pesan gagal "bukan cadangan ColorNote" menyertakan ukuran dan awal byte file untuk diagnosis
+### Verified
+- Run 39 (Batch106): semua LULUS (SpotBugs 0, detekt 0 baru, lint 0/0, tes 30, guard 8/8). Batch107 NOT_VERIFIED sampai run CI
+
 ## [v2_Batch106] - 2026-12-21
 ### Fixed
 - Impor ColorNote: pesan hasil kini menyebut `Penyebab:` bila file gagal (bukan cadangan ColorNote, sandi bukan bawaan, isi tak dikenali, atau nama error)

@@ -8,6 +8,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import java.security.MessageDigest
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
@@ -93,5 +95,29 @@ class ColorNoteBackupTest {
     fun pesan_menyebut_penyebab_bila_file_gagal() {
         val msg = NoteImporter.describe(ImportSummary(0, 0, 0, 0, 1, reason = ColorNoteBackup.explain(ColorNoteFailure.UNDECRYPTABLE)))
         assertTrue(msg.contains("1 file tidak terbaca") && msg.contains("Penyebab: cadangan tidak bisa dibuka"))
+    }
+
+    private fun zipOf(name: String, content: ByteArray): ByteArray {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { zip ->
+            zip.putNextEntry(ZipEntry(name))
+            zip.write(content)
+            zip.closeEntry()
+        }
+        return out.toByteArray()
+    }
+
+    @Test
+    fun cadangan_dibungkus_zip_tetap_terbaca() {
+        val result = ColorNoteBackup.read(zipOf("colornote.backup", backup(record(1), record(2))), now = 9L)!!
+        assertEquals(listOf("T1", "T2"), result.notes.map { it.title })
+    }
+
+    @Test
+    fun zip_tanpa_cadangan_dilaporkan_beserta_awal_file() {
+        val data = zipOf("catatan.txt", "halo".toByteArray())
+        val outcome = ColorNoteBackup.readDetailed(data, now = 1L)
+        assertEquals(ColorNoteFailure.NOT_BACKUP, outcome.failure)
+        assertTrue(ColorNoteBackup.explain(outcome.failure, data).contains("504b0304"))
     }
 }

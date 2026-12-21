@@ -4,12 +4,16 @@ import com.jotter.notes.data.Note
 import com.jotter.notes.data.NoteType
 import org.json.JSONException
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.nio.ByteBuffer
 import java.security.GeneralSecurityException
 import java.security.MessageDigest
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
+import java.util.zip.ZipInputStream
 
 internal data class ColorNoteResult(val notes: List<Note>, val trashed: Int, val locked: Int)
 
@@ -17,6 +21,49 @@ internal data class ColorNoteResult(val notes: List<Note>, val trashed: Int, val
 internal enum class ColorNoteFailure { NOT_BACKUP, UNDECRYPTABLE, NO_RECORDS }
 
 internal data class ColorNoteOutcome(val result: ColorNoteResult?, val failure: ColorNoteFailure?)
+
+/** Pembungkus ZIP di sekitar cadangan ColorNote + cuplikan awal file untuk pesan gagal. */
+internal object ColorNoteArchive {
+    private const val HEAD_PEEK = 4
+    private const val MAX_UNZIPPED = 20_000_000
+    private const val READ_BUFFER = 8192
+    private val ZIP_MAGIC = byteArrayOf(0x50, 0x4B, 0x03, 0x04)
+
+    /** Bila [data] berupa ZIP (cadangan dibungkus), ambil entri pertama yang cadangan ColorNote; selain itu apa adanya. */
+    fun unwrap(data: ByteArray): ByteArray {
+        val zipped = data.size > ZIP_MAGIC.size && data.copyOf(ZIP_MAGIC.size).contentEquals(ZIP_MAGIC)
+        return if (zipped) firstBackupIn(data) ?: data else data
+    }
+
+    private fun firstBackupIn(data: ByteArray): ByteArray? {
+        var found: ByteArray? = null
+        ZipInputStream(ByteArrayInputStream(data)).use { zip ->
+            var entry = zip.nextEntry
+            while (entry != null && found == null) {
+                val bytes = if (entry.isDirectory) null else readLimited(zip)
+                if (bytes != null && ColorNoteBackup.isBackup(bytes)) found = bytes
+                entry = if (found == null) zip.nextEntry else null
+            }
+        }
+        return found
+    }
+
+    private fun readLimited(stream: InputStream): ByteArray? {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(READ_BUFFER)
+        var tooBig = false
+        while (!tooBig) {
+            val n = stream.read(buffer)
+            if (n < 0) break
+            out.write(buffer, 0, n)
+            tooBig = out.size() > MAX_UNZIPPED
+        }
+        return if (tooBig) null else out.toByteArray()
+    }
+
+    fun headHex(data: ByteArray?): String =
+        if (data == null) "" else " [awal file ${data.size} byte: " + data.take(HEAD_PEEK).joinToString("") { "%02x".format(it) } + "]"
+}
 
 /**
  * Pembaca cadangan `.backup` ColorNote dengan kata sandi bawaan. Format: header 28 byte ("NOTE" UTF-16),
@@ -44,7 +91,8 @@ internal object ColorNoteBackup {
     fun read(data: ByteArray, now: Long): ColorNoteResult? = readDetailed(data, now).result
 
     /** Seperti [read], tapi menyertakan alasan gagal bila hasilnya null. */
-    fun readDetailed(data: ByteArray, now: Long): ColorNoteOutcome {
+    fun readDetailed(raw: ByteArray, now: Long): ColorNoteOutcome {
+        val data = ColorNoteArchive.unwrap(raw)
         val backup = isBackup(data)
         val records = if (backup) recordsFrom(data) else null
         return when {
@@ -55,9 +103,9 @@ internal object ColorNoteBackup {
         }
     }
 
-    /** Kalimat alasan gagal untuk Snackbar; null = file terlalu besar / tak terbaca. */
-    fun explain(failure: ColorNoteFailure?): String = when (failure) {
-        ColorNoteFailure.NOT_BACKUP -> "file ini bukan cadangan ColorNote (.backup)"
+    /** Kalimat alasan gagal untuk Snackbar; null = file terlalu besar / tak terbaca. [data] dipakai untuk menampilkan awal file. */
+    fun explain(failure: ColorNoteFailure?, data: ByteArray? = null): String = when (failure) {
+        ColorNoteFailure.NOT_BACKUP -> "file ini bukan cadangan ColorNote (.backup)" + ColorNoteArchive.headHex(data)
         ColorNoteFailure.UNDECRYPTABLE -> "cadangan tidak bisa dibuka, kemungkinan memakai kata sandi sendiri (bukan bawaan)"
         ColorNoteFailure.NO_RECORDS -> "cadangan terbuka tapi isinya tidak dikenali (versi ColorNote berbeda)"
         null -> "file terlalu besar atau tidak terbaca"

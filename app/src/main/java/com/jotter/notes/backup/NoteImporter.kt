@@ -273,7 +273,7 @@ object NoteImporter {
         val result = outcome?.result
         if (result == null) {
             counter.unreadable++
-            counter.reason = counter.reason ?: ColorNoteBackup.explain(outcome?.failure)
+            counter.reason = counter.reason ?: ColorNoteBackup.explain(outcome?.failure, bytes)
             return
         }
         counter.trashed += result.trashed

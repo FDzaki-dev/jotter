@@ -21,6 +21,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -109,6 +111,7 @@ fun HomeScreen(
     var showViewSheet by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
 
     // Discoverability (sisa P1.8): swipe kiri/kanan di NoteCard utk arsip/hapus selama ini
     // TANPA petunjuk visual apapun - user baru gak bakal nemu sendiri. Dismiss PERMANEN
@@ -262,14 +265,23 @@ fun HomeScreen(
                     items(chipFilters, key = { it.name }) { f ->
                         FilterChip(
                             selected = filter == f,
-                            onClick = { filter = f },
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                filter = f
+                            },
                             label = { Text("${f.label} ${labelCounts.getValue(f)}") },
+                            leadingIcon = if (filter == f) {
+                                { Icon(Icons.Default.Done, contentDescription = "Dipilih", modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                            } else {
+                                null
+                            },
                             border = null,
                             colors = FilterChipDefaults.filterChipColors(
                                 containerColor = ChipContainer,
                                 labelColor = JotterSecondaryLabel,
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = Color.White
+                                selectedLabelColor = Color.White,
+                                selectedLeadingIconColor = Color.White
                             )
                         )
                     }
@@ -286,7 +298,10 @@ fun HomeScreen(
                         val selected = label == activeLabel
                         FilterChip(
                             selected = selected,
-                            onClick = { pickedLabel = if (selected) null else label },
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                pickedLabel = if (selected) null else label
+                            },
                             label = { Text("#$label") },
                             leadingIcon = if (selected) {
                                 { Icon(Icons.Default.Done, contentDescription = "Dipilih", modifier = Modifier.size(FilterChipDefaults.IconSize)) }
@@ -367,15 +382,17 @@ fun HomeScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        items(visibleNotes, key = { it.id }) { note ->
-                            NoteCard(
-                                note = note,
-                                onTap = { onOpenNote(note.id) },
-                                onArchive = { archiveWithUndo(note) },
-                                onDelete = { deleteWithUndo(note) },
-                                onLongPress = { togglePinWithUndo(note) },
-                                density = if (viewMode == ViewMode.GRID_LARGE) CardDensity.GRID_LARGE else CardDensity.GRID
-                            )
+                        items(visibleNotes, key = { it.id }, contentType = { "catatan" }) { note ->
+                            Box(Modifier.animateItem()) {
+                                NoteCard(
+                                    note = note,
+                                    onTap = { onOpenNote(note.id) },
+                                    onArchive = { archiveWithUndo(note) },
+                                    onDelete = { deleteWithUndo(note) },
+                                    onLongPress = { togglePinWithUndo(note) },
+                                    density = if (viewMode == ViewMode.GRID_LARGE) CardDensity.GRID_LARGE else CardDensity.GRID
+                                )
+                            }
                         }
                     }
                 }
@@ -385,15 +402,17 @@ fun HomeScreen(
                         contentPadding = PaddingValues(start = 12.dp, top = 4.dp, end = 12.dp, bottom = ListBottomPadding),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        items(visibleNotes, key = { it.id }) { note ->
-                            NoteCard(
-                                note = note,
-                                onTap = { onOpenNote(note.id) },
-                                onArchive = { archiveWithUndo(note) },
-                                onDelete = { deleteWithUndo(note) },
-                                onLongPress = { togglePinWithUndo(note) },
-                                density = if (viewMode == ViewMode.LIST) CardDensity.COMPACT else CardDensity.DETAIL
-                            )
+                        items(visibleNotes, key = { it.id }, contentType = { "catatan" }) { note ->
+                            Box(Modifier.animateItem()) {
+                                NoteCard(
+                                    note = note,
+                                    onTap = { onOpenNote(note.id) },
+                                    onArchive = { archiveWithUndo(note) },
+                                    onDelete = { deleteWithUndo(note) },
+                                    onLongPress = { togglePinWithUndo(note) },
+                                    density = if (viewMode == ViewMode.LIST) CardDensity.COMPACT else CardDensity.DETAIL
+                                )
+                            }
                         }
                     }
                 }

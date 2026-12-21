@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalContext
@@ -218,7 +219,7 @@ fun NoteEditorScreen(
                 Column(Modifier.weight(1f)) {
                     LazyColumn(Modifier.weight(1f)) {
                         items(note.checklistItems, key = { it.id }) { item ->
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().animateItem()) {
                                 ChecklistToggle(
                                     item = item,
                                     modifier = Modifier.weight(1f),
@@ -426,6 +427,7 @@ private fun LabelSheet(labels: List<String>, onChange: (List<String>) -> Unit, o
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FlowRowColors(selectedIndex: Int, onPick: (Int) -> Unit) {
+    val haptic = LocalHapticFeedback.current
     androidx.compose.foundation.layout.FlowRow(
         modifier = Modifier.fillMaxWidth().padding(20.dp).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -434,15 +436,28 @@ private fun FlowRowColors(selectedIndex: Int, onPick: (Int) -> Unit) {
             val selected = index == selectedIndex
             Box(
                 Modifier
-                    .size(40.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(option.color)
                     .then(
                         if (selected) Modifier.border(2.dp, Color.White, CircleShape) else Modifier
                     )
-                    .selectable(selected = selected, onClick = { onPick(index) }, role = Role.RadioButton)
-                    .semantics { contentDescription = "Warna ${option.label}" }
-            )
+                    .selectable(
+                        selected = selected,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onPick(index)
+                        },
+                        role = Role.RadioButton
+                    )
+                    .semantics { contentDescription = "Warna ${option.label}" },
+                contentAlignment = Alignment.Center
+            ) {
+                // Pilihan aktif tidak hanya dibedakan oleh garis tepi: ada centang yang kontras dengan warnanya.
+                if (selected) {
+                    Icon(Icons.Default.Done, contentDescription = null, tint = if (option.color.luminance() > 0.5f) Color.Black else Color.White)
+                }
+            }
         }
     }
 }

@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [v2_Batch119] - 2026-12-22
+### Changed
+- Daftar catatan bergeser halus saat isi/urutan berubah; item checklist beranimasi saat tambah/hapus
+- Chip filter aktif bertanda centang; getar halus pada chip dan pemilih warna
+- Pemilih warna lebih besar (48dp) dengan centang pada warna aktif
+
 ## [v2_Batch118] - 2026-12-22
 ### Changed
 - Kartu catatan: efek tekan halus, getar dan label aksi saat geseran cukup jauh, judul panjang tidak lagi dipotong

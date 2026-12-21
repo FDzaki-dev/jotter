@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [v2_Batch104] - 2026-12-21
+### Fixed
+- Build Batch103 gagal (run 36): KDoc `NoteImporter` berisi `/*` yang membuka komentar bersarang tak tertutup → "Unclosed comment" + referensi `NoteImporter` tak ditemukan. Kalimat ditulis ulang; seluruh `*.kt` dipindai tanpa komentar tak tertutup lain
+### Verified
+- Batch103 GAGAL build (run 36); Batch104 NOT_VERIFIED sampai run CI
+
 ## [v2_Batch103] - 2026-12-21
 ### Added
 - Impor dari Google Keep (Pengaturan > Cadangan): ZIP Google Takeout atau file .json; teks, daftar centang, warna, pin, arsip, waktu; label jadi `#tag`; sampah Keep dilewati; lampiran tidak diimpor

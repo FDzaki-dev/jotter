@@ -73,7 +73,7 @@ private val CHECKLIST_LINE = Regex("""^\s*(?:[-*]\s*)?\[([ xXvV])]\s?(.*)$""")
  * Impor catatan dari aplikasi lain (retensi B3). File dipilih user lewat SAF (tanpa izin tambahan).
  *
  * Kontrak:
- * - KEEP: Google Takeout `Keep/*.json` (dalam ZIP atau file .json terpisah). Teks, daftar centang, warna, pin, arsip,
+ * - KEEP: Google Takeout (semua file .json di folder Keep, dalam ZIP atau terpisah). Teks, daftar centang, warna, pin, arsip,
  *   waktu buat/ubah diambil; label ditambahkan sebagai baris `#label` di akhir isi (Jotter belum punya label);
  *   catatan SAMPAH Keep dilewati; lampiran (gambar/audio) TIDAK diimpor, hanya dihitung.
  * - TEXT: satu file .txt/.md = satu catatan (judul = nama file); file/ZIP berisi baris `[ ]`/`[V]`/`[x]`

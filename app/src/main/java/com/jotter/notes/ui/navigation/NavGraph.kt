@@ -64,6 +64,7 @@ import kotlin.math.abs
 private object Routes {
     const val EDITOR = "editor/{noteId}"
     const val EDITOR_CHECKLIST = "editor_new_checklist"
+    const val EDITOR_REMINDER = "editor_new_reminder/{reminderAt}"
     const val ARCHIVE = "archive"
     const val TRASH = "trash"
     const val LOCK_SETUP = "lock_setup"
@@ -200,7 +201,10 @@ fun MainTabScaffold(rootNavController: androidx.navigation.NavHostController) {
         ) { page ->
             when (page) {
                 PAGE_HOME -> HomeScreen(onOpenNote = { id -> rootNavController.navigate("editor/${id ?: "new"}") })
-                PAGE_CALENDAR -> CalendarScreen(onOpenNote = { id -> rootNavController.navigate("editor/$id") })
+                PAGE_CALENDAR -> CalendarScreen(
+                    onOpenNote = { id -> rootNavController.navigate("editor/$id") },
+                    onNewReminder = { at -> rootNavController.navigate("editor_new_reminder/$at") }
+                )
                 else -> SettingsScreen(
                     onOpenLockSetup = { rootNavController.navigate(Routes.LOCK_SETUP) },
                     onOpenArchive = { rootNavController.navigate(Routes.ARCHIVE) },
@@ -283,6 +287,14 @@ fun JotterNavGraph() {
             val noteIdArg = backStackEntry.arguments?.getString("noteId")
             NoteEditorScreen(
                 noteId = if (noteIdArg == "new") null else noteIdArg,
+                onBack = { rootNavController.popBackStack() }
+            )
+        }
+
+        screen(Routes.EDITOR_REMINDER) { backStackEntry ->
+            NoteEditorScreen(
+                noteId = null,
+                startReminderAt = backStackEntry.arguments?.getString("reminderAt")?.toLongOrNull(),
                 onBack = { rootNavController.popBackStack() }
             )
         }

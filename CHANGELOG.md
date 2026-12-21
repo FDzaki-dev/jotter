@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [v2_Batch112] - 2026-12-21
+### Added
+- Kalender: tombol "Tambah pengingat di tanggal ini" (membuka editor dengan pengingat 09:00 pada tanggal terpilih; tidak muncul untuk tanggal lampau)
+### Fixed
+- Kalender: tombol "Hari Ini" kini juga muncul saat tanggal terpilih bukan hari ini di bulan yang sedang tampil
+### Verified
+- Run 44 (Batch111): semua LULUS (SpotBugs 0, detekt 0 baru, lint 0/0, tes 39, guard 8/8); UI pengulangan pengingat lolos build. Batch112 NOT_VERIFIED sampai run CI
+
 ## [v2_Batch111] - 2026-12-21
 ### Added
 - Pengingat berulang, tahap 2 (UI): pilihan Sekali/Harian/Mingguan/Bulanan di pemilih pengingat editor; badge kartu mode Daftar menyebut pengulangan (mis. "14:30 · Harian")

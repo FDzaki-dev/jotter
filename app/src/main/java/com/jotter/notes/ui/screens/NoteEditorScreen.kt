@@ -51,11 +51,14 @@ fun NoteEditorScreen(
     noteId: String?,
     viewModel: NotesViewModel = viewModel(),
     startAsChecklist: Boolean = false,
+    startReminderAt: Long? = null,
     onBack: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    var note by remember { mutableStateOf(Note(type = if (startAsChecklist) NoteType.CHECKLIST else NoteType.TEXT)) }
+    var note by remember {
+        mutableStateOf(Note(type = if (startAsChecklist) NoteType.CHECKLIST else NoteType.TEXT, reminderAt = startReminderAt))
+    }
     var originalNote by remember { mutableStateOf<Note?>(if (noteId == null) note else null) }
     var isNew by remember { mutableStateOf(noteId == null) }
     var loaded by remember { mutableStateOf(noteId == null) }

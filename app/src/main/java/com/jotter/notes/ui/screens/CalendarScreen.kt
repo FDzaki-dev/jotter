@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.*
@@ -26,7 +27,11 @@ import com.jotter.notes.viewmodel.NotesViewModel
 import java.util.Calendar
 
 @Composable
-fun CalendarScreen(viewModel: NotesViewModel = viewModel(), onOpenNote: (String) -> Unit) {
+fun CalendarScreen(
+    viewModel: NotesViewModel = viewModel(),
+    onOpenNote: (String) -> Unit,
+    onNewReminder: (Long) -> Unit = {}
+) {
     val reminders by viewModel.reminderNotes.collectAsState()
     var monthCursor by remember { mutableStateOf(Calendar.getInstance()) }
     var selectedDay by remember { mutableStateOf(Calendar.getInstance()) }
@@ -58,7 +63,7 @@ fun CalendarScreen(viewModel: NotesViewModel = viewModel(), onOpenNote: (String)
                     val today = Calendar.getInstance()
                     val isCurrentMonth = monthCursor.get(Calendar.YEAR) == today.get(Calendar.YEAR) &&
                         monthCursor.get(Calendar.MONTH) == today.get(Calendar.MONTH)
-                    if (!isCurrentMonth) {
+                    if (!isCurrentMonth || !sameDay(selectedDay, System.currentTimeMillis())) {
                         TextButton(
                             onClick = { monthCursor = Calendar.getInstance(); selectedDay = Calendar.getInstance() },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
@@ -115,6 +120,17 @@ fun CalendarScreen(viewModel: NotesViewModel = viewModel(), onOpenNote: (String)
             }
 
             Spacer(Modifier.height(8.dp))
+            if (!calendarDayIsPast(selectedDay, System.currentTimeMillis())) {
+                FilledTonalButton(
+                    onClick = { onNewReminder(calendarDefaultReminder(selectedDay, System.currentTimeMillis())) },
+                    modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().heightIn(min = 48.dp)
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Tambah pengingat di tanggal ini")
+                }
+                Spacer(Modifier.height(8.dp))
+            }
             if (dayNotes.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text("Tidak ada pengingat", color = JotterSecondaryLabel)
@@ -135,5 +151,38 @@ fun CalendarScreen(viewModel: NotesViewModel = viewModel(), onOpenNote: (String)
                 }
             }
         }
+    }
+}
+
+private const val DEFAULT_REMINDER_HOUR = 9
+
+/** Tanggal [day] sudah lewat (sebelum hari ini)? Pengingat di hari lampau tidak akan berbunyi, jadi tombol tambah disembunyikan. */
+internal fun calendarDayIsPast(day: Calendar, now: Long): Boolean {
+    val today = Calendar.getInstance().apply { timeInMillis = now }
+    val dayKey = day.get(Calendar.YEAR) * DAYS_KEY_FACTOR + day.get(Calendar.DAY_OF_YEAR)
+    val todayKey = today.get(Calendar.YEAR) * DAYS_KEY_FACTOR + today.get(Calendar.DAY_OF_YEAR)
+    return dayKey < todayKey
+}
+
+private const val DAYS_KEY_FACTOR = 1000
+
+/** Waktu awal pengingat untuk catatan baru di [day]: jam 09:00; bila sudah lewat (hari ini), satu jam dari sekarang. */
+internal fun calendarDefaultReminder(day: Calendar, now: Long): Long {
+    val morning = (day.clone() as Calendar).apply {
+        set(Calendar.HOUR_OF_DAY, DEFAULT_REMINDER_HOUR)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }
+    return if (morning.timeInMillis > now) {
+        morning.timeInMillis
+    } else {
+        Calendar.getInstance().apply {
+            timeInMillis = now
+            add(Calendar.HOUR_OF_DAY, 1)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
     }
 }

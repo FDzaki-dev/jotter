@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [v2_Batch115] - 2026-12-22
+### Added
+- Label catatan, tahap 2: tambah/hapus label di editor, label tampil di kartu catatan
+### Verified
+- Run 47 (Batch114): semua LULUS (tes 49). Batch115 NOT_VERIFIED sampai run CI
+
 ## [v2_Batch114] - 2026-12-22
 ### Added
 - Label catatan, tahap 1 backend: kolom `labels` + migrasi DB 3→4, ikut backup/restore dan pencarian. UI menyusul

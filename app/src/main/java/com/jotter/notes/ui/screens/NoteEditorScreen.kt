@@ -10,6 +10,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -26,11 +28,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jotter.notes.data.ChecklistItem
 import com.jotter.notes.data.Note
+import com.jotter.notes.data.NoteLabels
 import com.jotter.notes.data.NoteType
 import com.jotter.notes.data.ReminderRepeat
 import com.jotter.notes.notification.PinnedNotificationManager
@@ -64,6 +68,7 @@ fun NoteEditorScreen(
     var loaded by remember { mutableStateOf(noteId == null) }
     var showColorPicker by remember { mutableStateOf(false) }
     var showReminderPicker by remember { mutableStateOf(false) }
+    var showLabelSheet by remember { mutableStateOf(false) }
     var newChecklistText by remember { mutableStateOf("") }
     val snackbarHostState = remember { SnackbarHostState() }
     // PIN/biometrik ulang WAJIB sebelum konten note terkunci dirender — sebelumnya TIDAK ADA
@@ -83,7 +88,7 @@ fun NoteEditorScreen(
     // perubahan dari state awal. Sebelumnya, buka catatan lama lalu langsung back TANPA
     // edit apapun tetap memicu save -> modifiedAt ke-bump padahal isinya identik.
     fun saveAndExit() {
-        val isEmptyNew = isNew && note.title.isBlank() && note.content.isBlank() && note.checklistItems.isEmpty()
+        val isEmptyNew = isNew && note.title.isBlank() && note.content.isBlank() && note.checklistItems.isEmpty() && note.labels.isEmpty()
         val hasChanges = originalNote != null && note != originalNote
         if (!isEmptyNew && hasChanges) {
             viewModel.saveNote(note)
@@ -176,6 +181,12 @@ fun NoteEditorScreen(
             )
             Spacer(Modifier.height(8.dp))
 
+            LabelRow(
+                labels = NoteLabels.parse(note.labels),
+                onRemove = { removed -> note = note.copy(labels = NoteLabels.encode(NoteLabels.parse(note.labels) - removed)) },
+                onAdd = { showLabelSheet = true }
+            )
+
             if (isNew) {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     SegmentedButton(
@@ -266,6 +277,14 @@ fun NoteEditorScreen(
         }
     }
 
+    if (showLabelSheet) {
+        LabelSheet(
+            labels = NoteLabels.parse(note.labels),
+            onChange = { note = note.copy(labels = NoteLabels.encode(it)) },
+            onDismiss = { showLabelSheet = false }
+        )
+    }
+
     if (showReminderPicker) {
         ReminderPickerSheet(
             initial = note.reminderAt,
@@ -295,6 +314,66 @@ fun NoteEditorScreen(
             },
             onDismiss = { showReminderPicker = false }
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun LabelRow(labels: List<String>, onRemove: (String) -> Unit, onAdd: (() -> Unit)?) {
+    androidx.compose.foundation.layout.FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        labels.forEach { label ->
+            InputChip(
+                selected = false,
+                onClick = { onRemove(label) },
+                label = { Text(label) },
+                trailingIcon = {
+                    Icon(Icons.Default.Close, contentDescription = "Hapus label $label", modifier = Modifier.size(InputChipDefaults.IconSize))
+                }
+            )
+        }
+        if (onAdd != null) {
+            AssistChip(
+                onClick = onAdd,
+                label = { Text("Label") },
+                leadingIcon = { Icon(Icons.Default.Add, contentDescription = "Tambah label", modifier = Modifier.size(AssistChipDefaults.IconSize)) }
+            )
+        }
+    }
+}
+
+/** Teks yang masih di kolom input ikut ditambahkan saat sheet ditutup, supaya tidak hilang diam-diam. */
+@Composable
+private fun LabelSheet(labels: List<String>, onChange: (List<String>) -> Unit, onDismiss: () -> Unit) {
+    var input by remember { mutableStateOf("") }
+
+    fun commit() {
+        if (input.isNotBlank()) onChange(labels + input)
+        input = ""
+    }
+
+    JotterSheet(onDismiss = { commit(); onDismiss() }) {
+        Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState())) {
+            OutlinedTextField(
+                value = input,
+                onValueChange = { input = it },
+                placeholder = { Text("Nama label") },
+                supportingText = { Text("Maksimal 10 label, 30 karakter per label") },
+                trailingIcon = {
+                    IconButton(onClick = { commit() }) { Icon(Icons.Default.AddCircle, "Tambah label") }
+                },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { commit() }),
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+            Spacer(Modifier.height(8.dp))
+            LabelRow(labels = labels, onRemove = { onChange(labels - it) }, onAdd = null)
+            Spacer(Modifier.height(16.dp))
+        }
     }
 }
 

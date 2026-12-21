@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jotter.notes.data.Note
+import com.jotter.notes.data.NoteLabels
 import com.jotter.notes.data.NoteType
 import com.jotter.notes.data.ReminderRepeat
 import com.jotter.notes.ui.theme.JotterSecondaryLabel
@@ -243,6 +244,13 @@ private fun NoteCardContent(note: Note, onTap: () -> Unit, onLongPress: (() -> U
                 }
                 else -> Text(note.content, maxLines = previewTextMaxLines, overflow = TextOverflow.Ellipsis, color = secondaryColor, style = MaterialTheme.typography.bodySmall)
             }
+        }
+
+        // Label: tanpa elipsis (teks membungkus); disembunyikan untuk catatan terkunci.
+        if (!note.isLocked && note.labels.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            val labelText = remember(note.labels) { NoteLabels.parse(note.labels).joinToString("  ") { "#$it" } }
+            Text(labelText, color = secondaryColor, style = MaterialTheme.typography.labelSmall)
         }
 
         // Tanggal terakhir diubah - cuma di Daftar & Detail (lihat isGrid, tetap dari Batch55).

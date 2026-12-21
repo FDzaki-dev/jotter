@@ -34,8 +34,8 @@
   <Match><Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/><Class name="~.*Kt(\$.*)?"/></Match>
   <!-- Hasil pemanggilan fungsi suspend bertipe Object @Nullable (bisa COROUTINE_SUSPENDED) pada state machine lambda coroutine -->
   <Match><Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/><Method name="invokeSuspend"/></Match>
-  <!-- Idem, pada fungsi suspend biasa yang memanggil suspend lain (diverifikasi dari sumber: BackupManager.backup -> getAllForBackup(), NotesViewModel.isEmpty -> repo.count()) -->
-  <Match><Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/><Class name="com.jotter.notes.backup.BackupManager"/><Method name="backup"/></Match>
+  <!-- Idem, pada fungsi suspend biasa yang memanggil suspend lain (diverifikasi dari sumber: BackupManager.writeBackup -> getAllForBackup(), NotesViewModel.isEmpty -> repo.count()) -->
+  <Match><Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/><Class name="com.jotter.notes.backup.BackupManager"/><Method name="writeBackup"/></Match>
   <Match><Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/><Class name="com.jotter.notes.viewmodel.NotesViewModel"/><Method name="isEmpty"/></Match>
   <!-- Singleton Room (double-checked locking) memang menyimpan objek mutable ke field static by design -->
   <Match><Bug pattern="EI_EXPOSE_STATIC_REP2"/><Class name="com.jotter.notes.data.AppDatabase$Companion"/><Method name="getInstance"/></Match>

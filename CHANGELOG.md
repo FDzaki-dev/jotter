@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [v2_Batch122] - 2026-12-22
+### Fixed (debugging cacat bawaan, Fase 2/4: notifikasi dan pengingat)
+- Izin notifikasi kini diminta saat aplikasi dibuka
+- Pengingat aktif kembali setelah catatan dipulihkan dari Sampah atau backup
+- Menyunting catatan di Sampah tidak lagi memasang alarm
+- Isi pengingat dibatasi 500 karakter
+- CI: filter false-positive SpotBugs mengikuti nama fungsi backup yang baru
+### Verified
+- Run 54 (Batch121): build, tes 52, lint 0/0, detekt 0 baru, guard 8/8 LULUS; SpotBugs 1 false-positive (diperbaiki di batch ini)
+
 ## [v2_Batch121] - 2026-12-22
 ### Fixed (debugging cacat bawaan, Fase 1/4: kehilangan data)
 - Pulihkan backup tidak lagi menimpa catatan terkunci dengan placeholder kosong

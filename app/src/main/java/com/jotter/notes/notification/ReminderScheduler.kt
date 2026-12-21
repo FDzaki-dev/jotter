@@ -9,8 +9,12 @@ import com.jotter.notes.data.NoteType
 import com.jotter.notes.data.ReminderRepeat
 
 object ReminderScheduler {
+    // Isi ikut dikirim sebagai extra alarm dan notifikasi: catatan panjang bisa melampaui batas Binder.
+    private const val MAX_BODY_CHARS = 500
+
     fun schedule(context: Context, note: Note) {
-        val stored = note.reminderAt ?: return
+        // Catatan di Sampah tidak boleh memasang alarm (mis. disunting lalu disimpan dari layar Sampah).
+        val stored = note.reminderAt?.takeUnless { note.isDeleted } ?: return
         val now = System.currentTimeMillis()
         // Pengingat berulang yang terlewat (HP mati/app tak dibuka) digulirkan ke kemunculan berikutnya.
         val reminderAt = ReminderRepeat.fromCode(note.reminderRepeat).next(stored, now)
@@ -19,7 +23,7 @@ object ReminderScheduler {
         val body = when {
             note.isLocked -> "Catatan terkunci memiliki pengingat"
             note.type == NoteType.CHECKLIST -> "Anda memiliki checklist yang perlu diselesaikan"
-            else -> note.content
+            else -> note.content.take(MAX_BODY_CHARS)
         }
         scheduleAt(context, note.id, title, body, reminderAt)
     }

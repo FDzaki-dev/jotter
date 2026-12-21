@@ -11,6 +11,8 @@ import com.jotter.notes.data.ChecklistItem
 import com.jotter.notes.data.Note
 import com.jotter.notes.data.NoteLabels
 import com.jotter.notes.data.NoteType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -61,7 +63,10 @@ sealed class RestoreResult {
  */
 object BackupManager {
 
-    suspend fun backup(context: Context, appName: String, filePrefix: String = "jotter_backup"): BackupResult {
+    suspend fun backup(context: Context, appName: String, filePrefix: String = "jotter_backup"): BackupResult =
+        withContext(Dispatchers.IO) { writeBackup(context, appName, filePrefix) }
+
+    private suspend fun writeBackup(context: Context, appName: String, filePrefix: String): BackupResult {
         return try {
             val notes = AppDatabase.getInstance(context).noteDao().getAllForBackup()
             val json = notesToJson(notes)
@@ -79,11 +84,18 @@ object BackupManager {
             val uri = resolver.insert(MediaStore.Files.getContentUri("external"), values)
                 ?: return BackupResult.Error("Gagal membuat file backup (MediaStore menolak)")
 
-            resolver.openOutputStream(uri)?.use { stream ->
-                stream.write(json.toString(2).toByteArray())
-            } ?: return BackupResult.Error("Gagal membuka stream file backup")
+            // File gagal/setengah tertulis harus dibuang, jangan sampai terbaca sebagai "backup terbaru".
+            var written = false
+            try {
+                resolver.openOutputStream(uri)?.use { stream ->
+                    stream.write(json.toString(2).toByteArray())
+                    written = true
+                }
+            } finally {
+                if (!written) resolver.delete(uri, null, null)
+            }
 
-            BackupResult.Success(fileName, notes.size)
+            if (written) BackupResult.Success(fileName, notes.size) else BackupResult.Error("Gagal membuka stream file backup")
         } catch (e: Exception) {
             BackupResult.Error(e.message ?: "Gagal membuat backup")
         }
@@ -154,66 +166,64 @@ object BackupManager {
         }
     }
 
-    /** Baca file backup dari [uri], parse balik jadi [Note] (invers dari [notesToJson]), lalu
-     * `upsert` satu2 ke DB (REPLACE by id - restore ke note yang KEBETULAN masih ada/id sama
-     * akan ketimpa versi backup, itu memang perilaku restore yang diharapkan). Parsing pakai
-     * `opt*` (bukan `get*`) di semua field selain `id` - defensif thd backup lama/field hilang,
-     * gak langsung crash cuma krn 1 field gak ketemu. */
-    suspend fun restore(context: Context, uri: Uri): RestoreResult {
-        return try {
+    /** Baca file backup dari [uri], parse balik jadi [Note] (invers dari [notesToJson]), lalu `upsert` ke DB
+     * (REPLACE by id - catatan dengan id sama ditimpa versi backup). Kecuali catatan TERKUNCI: backup hanya berisi
+     * placeholder tanpa isi, jadi catatan yang masih ada TIDAK ditimpa. Seluruh file diparse dulu sebelum menulis,
+     * sehingga file rusak tidak menghasilkan pemulihan setengah jalan. */
+    suspend fun restore(context: Context, uri: Uri): RestoreResult = withContext(Dispatchers.IO) {
+        try {
             val text = context.applicationContext.contentResolver.openInputStream(uri)
                 ?.use { it.bufferedReader().readText() }
-                ?: return RestoreResult.Error("Gagal membaca file backup")
-
-            val json = JSONObject(text)
-            val notesArray = json.getJSONArray("notes")
-            val dao = AppDatabase.getInstance(context).noteDao()
-
-            var restored = 0
-            var lockedPlaceholder = 0
-            for (i in 0 until notesArray.length()) {
-                val obj = notesArray.getJSONObject(i)
-                val isLocked = obj.optBoolean("isLocked", false)
-                if (isLocked) lockedPlaceholder++
-
-                val checklistArray = obj.optJSONArray("checklistItems") ?: JSONArray()
-                val checklistItems = (0 until checklistArray.length()).map { idx ->
-                    val itemObj = checklistArray.getJSONObject(idx)
-                    ChecklistItem(
-                        id = itemObj.optString("id", UUID.randomUUID().toString()),
-                        text = itemObj.optString("text", ""),
-                        isChecked = itemObj.optBoolean("isChecked", false)
-                    )
+            if (text == null) {
+                RestoreResult.Error("Gagal membaca file backup")
+            } else {
+                val notesArray = JSONObject(text).getJSONArray("notes")
+                val notes = (0 until notesArray.length()).map { noteFromJson(notesArray.getJSONObject(it)) }
+                val dao = AppDatabase.getInstance(context).noteDao()
+                var restored = 0
+                var lockedPlaceholder = 0
+                for (note in notes) {
+                    if (note.isLocked && dao.getById(note.id) != null) continue
+                    dao.upsert(note)
+                    restored++
+                    if (note.isLocked) lockedPlaceholder++
                 }
-
-                val labelArray = obj.optJSONArray("labels") ?: JSONArray()
-                val labels = NoteLabels.encode((0 until labelArray.length()).map { labelArray.optString(it) })
-
-                dao.upsert(
-                    Note(
-                        id = obj.getString("id"),
-                        title = obj.optString("title", ""),
-                        content = obj.optString("content", ""),
-                        type = if (obj.optString("type") == "CHECKLIST") NoteType.CHECKLIST else NoteType.TEXT,
-                        checklistItems = checklistItems,
-                        colorIndex = obj.optInt("colorIndex", 0),
-                        createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
-                        modifiedAt = obj.optLong("modifiedAt", System.currentTimeMillis()),
-                        reminderAt = if (obj.isNull("reminderAt")) null else obj.optLong("reminderAt"),
-                        isArchived = obj.optBoolean("isArchived", false),
-                        isDeleted = obj.optBoolean("isDeleted", false),
-                        isLocked = isLocked,
-                        isPinned = obj.optBoolean("isPinned", false),
-                        reminderRepeat = obj.optInt("reminderRepeat", 0),
-                        labels = labels
-                    )
-                )
-                restored++
+                RestoreResult.Success(restored, lockedPlaceholder)
             }
-            RestoreResult.Success(restored, lockedPlaceholder)
         } catch (e: Exception) {
             RestoreResult.Error(e.message ?: "Gagal memproses file backup")
         }
+    }
+
+    /** `opt*` (bukan `get*`) di semua field selain `id`: backup lama/field hilang tidak menggagalkan pemulihan. */
+    private fun noteFromJson(obj: JSONObject): Note {
+        val checklistArray = obj.optJSONArray("checklistItems") ?: JSONArray()
+        val checklistItems = (0 until checklistArray.length()).map { idx ->
+            val itemObj = checklistArray.getJSONObject(idx)
+            ChecklistItem(
+                id = itemObj.optString("id", UUID.randomUUID().toString()),
+                text = itemObj.optString("text", ""),
+                isChecked = itemObj.optBoolean("isChecked", false)
+            )
+        }
+        val labelArray = obj.optJSONArray("labels") ?: JSONArray()
+        return Note(
+            id = obj.getString("id"),
+            title = obj.optString("title", ""),
+            content = obj.optString("content", ""),
+            type = if (obj.optString("type") == "CHECKLIST") NoteType.CHECKLIST else NoteType.TEXT,
+            checklistItems = checklistItems,
+            colorIndex = obj.optInt("colorIndex", 0),
+            createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
+            modifiedAt = obj.optLong("modifiedAt", System.currentTimeMillis()),
+            reminderAt = if (obj.isNull("reminderAt")) null else obj.optLong("reminderAt"),
+            isArchived = obj.optBoolean("isArchived", false),
+            isDeleted = obj.optBoolean("isDeleted", false),
+            isLocked = obj.optBoolean("isLocked", false),
+            isPinned = obj.optBoolean("isPinned", false),
+            reminderRepeat = obj.optInt("reminderRepeat", 0),
+            labels = NoteLabels.encode((0 until labelArray.length()).map { labelArray.optString(it) })
+        )
     }
 
     /** JSON per-note ditulis sbg OBJECT asli (checklist NESTED sbg array asli), BUKAN reuse

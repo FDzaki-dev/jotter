@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [v2_Batch121] - 2026-12-22
+### Fixed (debugging cacat bawaan, Fase 1/4: kehilangan data)
+- Pulihkan backup tidak lagi menimpa catatan terkunci dengan placeholder kosong
+- Catatan disimpan otomatis saat aplikasi ditinggalkan
+- Teks item checklist yang belum ditambahkan ikut tersimpan
+- Mengunci catatan tanpa PIN ditolak; mengunci tidak lagi langsung memunculkan layar PIN
+- Pengingat jam 00:00–07:59 tidak lagi mundur satu hari; pengingat waktu lampau ditolak
+- Ganti Teks/Checklist tidak menyembunyikan isi
+- Backup/pulihkan berjalan di luar thread utama; file backup gagal tidak ditinggalkan
+
 ## [v2_Batch120] - 2026-12-22
 ### Fixed
 - Kedip/tembus saat ganti filter di layar utama

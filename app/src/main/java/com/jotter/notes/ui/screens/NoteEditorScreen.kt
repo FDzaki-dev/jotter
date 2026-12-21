@@ -1,6 +1,8 @@
 package com.jotter.notes.ui.screens
 
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -37,7 +39,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.jotter.notes.auth.AuthManager
 import com.jotter.notes.data.ChecklistItem
 import com.jotter.notes.data.Note
 import com.jotter.notes.data.NoteLabels
@@ -49,6 +54,8 @@ import com.jotter.notes.ui.theme.NoteColors
 import com.jotter.notes.ui.theme.noteColorFor
 import com.jotter.notes.viewmodel.NotesViewModel
 import kotlinx.coroutines.launch
+import java.util.Calendar
+import java.util.TimeZone
 
 // Uses BackHandler (native Android predictive-back integration via OnBackPressedDispatcher) -
 // this REPLACES Flutter's PopScope+onPopInvoked, which had a confirmed framework bug where the
@@ -82,24 +89,40 @@ fun NoteEditorScreen(
     // CalendarScreen), tapi begitu note di-tap, layar ini langsung render isi asli tanpa syarat.
     // `unlocked` di-keyed ke noteId biar reset tiap kali buka note (locked) yang beda.
     var unlocked by remember(noteId) { mutableStateOf(false) }
+    // Gerbang ditentukan oleh status kunci SAAT DIBUKA. Mengunci catatan yang sedang disunting tidak boleh
+    // langsung memunculkan PIN (dulu: batal di layar PIN = suntingan dan kuncinya hilang).
+    var lockedAtOpen by remember(noteId) { mutableStateOf(false) }
+    var autoSaved by remember(noteId) { mutableStateOf(false) }
+    var exiting by remember(noteId) { mutableStateOf(false) }
 
     LaunchedEffect(noteId) {
         if (noteId != null) {
-            viewModel.getById(noteId)?.let { note = it; isNew = false; originalNote = it }
-            loaded = true
+            val stored = viewModel.getById(noteId)
+            if (stored == null) {
+                // Catatan sudah tidak ada: editor kosong akan membuang ketikan diam-diam.
+                onBack()
+            } else {
+                note = stored
+                isNew = false
+                originalNote = stored
+                lockedAtOpen = stored.isLocked
+                loaded = true
+            }
         }
     }
 
     // Dirty-check (audit High #7 / verdict P1.4): hanya panggil saveNote() kalau memang ada
     // perubahan dari state awal. Sebelumnya, buka catatan lama lalu langsung back TANPA
     // edit apapun tetap memicu save -> modifiedAt ke-bump padahal isinya identik.
-    fun saveAndExit() {
-        val isEmptyNew = isNew && note.title.isBlank() && note.content.isBlank() && note.checklistItems.isEmpty() && note.labels.isEmpty()
+    fun persist() {
+        val isEmptyNew = isNew && !autoSaved &&
+            note.title.isBlank() && note.content.isBlank() && note.checklistItems.isEmpty() && note.labels.isEmpty()
         val hasChanges = originalNote != null && note != originalNote
         if (!isEmptyNew && hasChanges) {
-            viewModel.saveNote(note)
+            viewModel.saveNote(note.copy())
+            originalNote = note
+            autoSaved = true
         }
-        onBack()
     }
 
     fun addChecklistItem() {
@@ -108,7 +131,30 @@ fun NoteEditorScreen(
         newChecklistText = ""
     }
 
-    val requiresUnlock = !isNew && note.isLocked
+    fun saveAndExit() {
+        // Ketuk "kembali" dua kali cepat tidak boleh menutup dua layar.
+        if (exiting) return
+        exiting = true
+        // Teks item yang masih di kolom input ikut disimpan (sama seperti sheet label).
+        if (note.type == NoteType.CHECKLIST) addChecklistItem()
+        persist()
+        onBack()
+    }
+
+    // Simpan saat app ditinggalkan: tanpa ini ketikan hilang bila sistem mematikan app di latar belakang.
+    val currentPersist by rememberUpdatedState({ persist() })
+    val activity = LocalActivity.current as? ComponentActivity
+    DisposableEffect(activity) {
+        val observer = object : DefaultLifecycleObserver {
+            override fun onStop(owner: LifecycleOwner) {
+                currentPersist()
+            }
+        }
+        activity?.lifecycle?.addObserver(observer)
+        onDispose { activity?.lifecycle?.removeObserver(observer) }
+    }
+
+    val requiresUnlock = lockedAtOpen
     // Selama gerbang PIN/biometrik belum lolos, konten note tidak pernah dirender -> tidak ada
     // yang perlu di-"save" kalau user batal (BackHandler cukup onBack() polos, bukan saveAndExit()).
     BackHandler(enabled = true) { if (requiresUnlock && !unlocked) onBack() else saveAndExit() }
@@ -168,10 +214,16 @@ fun NoteEditorScreen(
                     }
                     IconButton(onClick = {
                         val newLocked = !note.isLocked
-                        note = note.copy(isLocked = newLocked)
+                        // Tanpa PIN, catatan terkunci tidak akan pernah bisa dibuka lagi.
+                        val needsPin = newLocked && !AuthManager(context).hasPinSet()
+                        if (!needsPin) note = note.copy(isLocked = newLocked)
                         scope.launch {
                             snackbarHostState.showSnackbar(
-                                message = if (newLocked) "Catatan dikunci" else "Catatan tidak lagi dikunci",
+                                message = when {
+                                    needsPin -> "Buat PIN dulu di Pengaturan > Keamanan untuk mengunci catatan"
+                                    newLocked -> "Catatan dikunci"
+                                    else -> "Catatan tidak lagi dikunci"
+                                },
                                 duration = SnackbarDuration.Short
                             )
                         }
@@ -203,12 +255,12 @@ fun NoteEditorScreen(
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     SegmentedButton(
                         selected = note.type == NoteType.TEXT,
-                        onClick = { note = note.copy(type = NoteType.TEXT) },
+                        onClick = { note = note.asType(NoteType.TEXT) },
                         shape = SegmentedButtonDefaults.itemShape(0, 2)
                     ) { Text("Teks") }
                     SegmentedButton(
                         selected = note.type == NoteType.CHECKLIST,
-                        onClick = { note = note.copy(type = NoteType.CHECKLIST) },
+                        onClick = { note = note.asType(NoteType.CHECKLIST) },
                         shape = SegmentedButtonDefaults.itemShape(1, 2)
                     ) { Text("Checklist") }
                 }
@@ -317,11 +369,17 @@ fun NoteEditorScreen(
                 }
             },
             onConfirm = { millis, repeat ->
-                note = note.copy(reminderAt = millis, reminderRepeat = repeat)
+                // Pengingat sekali jalan di waktu lampau tidak akan pernah berbunyi.
+                val expired = repeat == ReminderRepeat.NONE.code && millis <= System.currentTimeMillis()
+                if (!expired) note = note.copy(reminderAt = millis, reminderRepeat = repeat)
                 showReminderPicker = false
                 scope.launch {
                     snackbarHostState.showSnackbar(
-                        message = "Pengingat diatur — aktif setelah catatan disimpan",
+                        message = if (expired) {
+                            "Waktu itu sudah lewat — pengingat tidak diubah"
+                        } else {
+                            "Pengingat diatur — aktif setelah catatan disimpan"
+                        },
                         duration = SnackbarDuration.Short
                     )
                 }
@@ -329,6 +387,39 @@ fun NoteEditorScreen(
             onDismiss = { showReminderPicker = false }
         )
     }
+}
+
+/** Ganti jenis tanpa menyembunyikan isi: baris teks menjadi item checklist, dan sebaliknya. */
+private fun Note.asType(target: NoteType): Note = when {
+    type == target -> this
+    target == NoteType.CHECKLIST -> copy(
+        type = target,
+        content = "",
+        checklistItems = checklistItems + content.lines().filter { it.isNotBlank() }.map { ChecklistItem(text = it.trim()) }
+    )
+    else -> copy(
+        type = target,
+        content = (listOf(content) + checklistItems.map { it.text }).filter { it.isNotBlank() }.joinToString("\n"),
+        checklistItems = emptyList()
+    )
+}
+
+/** DatePicker Material3 bekerja dalam UTC: kirim tengah malam UTC dari tanggal LOKAL pengingat. */
+internal fun pickerDateMillis(localMillis: Long, zone: TimeZone = TimeZone.getDefault()): Long {
+    val local = Calendar.getInstance(zone).apply { timeInMillis = localMillis }
+    return Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+        clear()
+        set(local.get(Calendar.YEAR), local.get(Calendar.MONTH), local.get(Calendar.DAY_OF_MONTH))
+    }.timeInMillis
+}
+
+/** Gabungkan tanggal pilihan DatePicker (UTC) dengan jam/menit lokal, tepat di detik nol. */
+internal fun reminderFromPicker(dateUtcMillis: Long, hour: Int, minute: Int, zone: TimeZone = TimeZone.getDefault()): Long {
+    val date = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = dateUtcMillis }
+    return Calendar.getInstance(zone).apply {
+        clear()
+        set(date.get(Calendar.YEAR), date.get(Calendar.MONTH), date.get(Calendar.DAY_OF_MONTH), hour, minute)
+    }.timeInMillis
 }
 
 /** Seluruh baris item bisa diketuk (min 48dp); item selesai dicoret dan diredupkan. */
@@ -475,12 +566,12 @@ private fun ReminderPickerSheet(
     onDismiss: () -> Unit
 ) {
     var repeat by remember { mutableStateOf(ReminderRepeat.fromCode(initialRepeat)) }
-    val cal = java.util.Calendar.getInstance()
+    val cal = Calendar.getInstance()
     initial?.let { cal.timeInMillis = it }
-    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = cal.timeInMillis)
+    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = pickerDateMillis(cal.timeInMillis))
     val timePickerState = rememberTimePickerState(
-        initialHour = cal.get(java.util.Calendar.HOUR_OF_DAY),
-        initialMinute = cal.get(java.util.Calendar.MINUTE)
+        initialHour = cal.get(Calendar.HOUR_OF_DAY),
+        initialMinute = cal.get(Calendar.MINUTE)
     )
 
     JotterSheet(onDismiss = onDismiss) {
@@ -492,11 +583,8 @@ private fun ReminderPickerSheet(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = onClear) { Text("Hapus Pengingat") }
                 TextButton(onClick = {
-                    val resultCal = java.util.Calendar.getInstance()
-                    datePickerState.selectedDateMillis?.let { resultCal.timeInMillis = it }
-                    resultCal.set(java.util.Calendar.HOUR_OF_DAY, timePickerState.hour)
-                    resultCal.set(java.util.Calendar.MINUTE, timePickerState.minute)
-                    onConfirm(resultCal.timeInMillis, repeat.code)
+                    val date = datePickerState.selectedDateMillis ?: pickerDateMillis(System.currentTimeMillis())
+                    onConfirm(reminderFromPicker(date, timePickerState.hour, timePickerState.minute), repeat.code)
                 }) { Text("Selesai") }
             }
             DatePicker(state = datePickerState, showModeToggle = false)

@@ -6,11 +6,15 @@ import android.content.Context
 import android.content.Intent
 import com.jotter.notes.data.Note
 import com.jotter.notes.data.NoteType
+import com.jotter.notes.data.ReminderRepeat
 
 object ReminderScheduler {
     fun schedule(context: Context, note: Note) {
-        val reminderAt = note.reminderAt ?: return
-        if (reminderAt < System.currentTimeMillis()) return
+        val stored = note.reminderAt ?: return
+        val now = System.currentTimeMillis()
+        // Pengingat berulang yang terlewat (HP mati/app tak dibuka) digulirkan ke kemunculan berikutnya.
+        val reminderAt = ReminderRepeat.fromCode(note.reminderRepeat).next(stored, now)
+        if (reminderAt < now) return
         val title = if (note.isLocked) "Jotter" else note.title.ifEmpty { "Jotter" }
         val body = when {
             note.isLocked -> "Catatan terkunci memiliki pengingat"

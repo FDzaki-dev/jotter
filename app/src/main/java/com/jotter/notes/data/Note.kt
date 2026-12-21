@@ -6,9 +6,47 @@ import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Calendar
 import java.util.UUID
 
 enum class NoteType { TEXT, CHECKLIST }
+
+/** Pengulangan pengingat. Kode disimpan di kolom `reminderRepeat`: JANGAN ubah angkanya. */
+enum class ReminderRepeat(val code: Int) {
+    NONE(0), DAILY(1), WEEKLY(2), MONTHLY(3);
+
+    /**
+     * Waktu pengingat berikutnya yang LEBIH BESAR dari [now]; [from] sendiri bila sudah di masa depan atau tak berulang.
+     * Setiap langkah dihitung dari [from] (bukan dari hasil sebelumnya) agar tanggal 31 tidak "menyusut" ke 28.
+     */
+    fun next(from: Long, now: Long): Long {
+        if (this == NONE || from > now) return from
+        var step = 1
+        var candidate = shifted(from, step)
+        while (candidate <= now && step < MAX_STEPS) {
+            step++
+            candidate = shifted(from, step)
+        }
+        return candidate
+    }
+
+    private fun shifted(from: Long, step: Int): Long {
+        val cal = Calendar.getInstance().apply { timeInMillis = from }
+        when (this) {
+            DAILY -> cal.add(Calendar.DAY_OF_YEAR, step)
+            WEEKLY -> cal.add(Calendar.DAY_OF_YEAR, step * DAYS_PER_WEEK)
+            else -> cal.add(Calendar.MONTH, step)
+        }
+        return cal.timeInMillis
+    }
+
+    companion object {
+        private const val MAX_STEPS = 20_000
+        private const val DAYS_PER_WEEK = 7
+
+        fun fromCode(code: Int): ReminderRepeat = entries.firstOrNull { it.code == code } ?: NONE
+    }
+}
 
 data class ChecklistItem(
     val id: String = UUID.randomUUID().toString(),
@@ -62,7 +100,8 @@ data class Note(
     var isArchived: Boolean = false,
     var isDeleted: Boolean = false,
     var isLocked: Boolean = false,
-    var isPinned: Boolean = false
+    var isPinned: Boolean = false,
+    var reminderRepeat: Int = 0
 ) {
     fun searchableText(): String =
         (title + " " + content + " " + checklistItems.joinToString(" ") { it.text }).lowercase()

@@ -11,6 +11,13 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.jotter.notes.MainActivity
 import com.jotter.notes.R
+import com.jotter.notes.data.AppDatabase
+import com.jotter.notes.data.ReminderRepeat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Menampilkan notifikasi pengingat dan menangani aksi "Tunda". Tunda memasang alarm baru (tanpa mengubah data
@@ -26,6 +33,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 snooze(context, noteId, title, body, intent.getIntExtra(EXTRA_MINUTES, SNOOZE_SHORT_MINUTES))
             } else {
                 show(context, noteId, title, body)
+                advanceRepeating(context, noteId)
             }
         }
     }
@@ -54,6 +62,34 @@ class ReminderReceiver : BroadcastReceiver() {
                 .build()
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.notify(noteId.hashCode(), notification)
+        }
+    }
+
+    /**
+     * Pengingat berulang: setelah berbunyi, geser `reminderAt` ke kemunculan berikutnya dan pasang alarmnya.
+     * Dipakai juga setelah alarm Tunda berbunyi (menyambung kembali jadwal berulang yang tergantikan).
+     */
+    private fun advanceRepeating(context: Context, noteId: String) {
+        val appContext = context.applicationContext
+        val pending = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                withTimeoutOrNull(WORK_TIMEOUT_MS) {
+                    val dao = AppDatabase.getInstance(appContext).noteDao()
+                    val note = dao.getById(noteId)
+                    val repeat = ReminderRepeat.fromCode(note?.reminderRepeat ?: 0)
+                    if (note != null && !note.isDeleted && repeat != ReminderRepeat.NONE) {
+                        val now = System.currentTimeMillis()
+                        val updated = note.copy(reminderAt = repeat.next(note.reminderAt ?: now, now))
+                        dao.update(updated)
+                        ReminderScheduler.schedule(appContext, updated)
+                    }
+                }
+            } catch (e: Exception) {
+                // Jangan pernah membuat receiver crash; jadwal berulang dipasang ulang saat app dibuka.
+            } finally {
+                pending.finish()
+            }
         }
     }
 
@@ -89,5 +125,6 @@ class ReminderReceiver : BroadcastReceiver() {
         private const val SNOOZE_LONG_MINUTES = 60
         private const val MAX_SNOOZE_MINUTES = 24 * 60
         private const val MILLIS_PER_MINUTE = 60_000L
+        private const val WORK_TIMEOUT_MS = 8_000L
     }
 }

@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [v2_Batch110] - 2026-12-21
+### Added
+- Pengingat berulang (harian/mingguan/bulanan), tahap 1 backend: kolom `reminderRepeat` + migrasi DB 2→3, penggeseran otomatis ke kemunculan berikutnya setelah berbunyi, pengguliran bila terlewat, ikut backup/restore. UI pemilih menyusul di batch berikutnya
+### Verified
+- Run 42 (Batch109): semua LULUS (SpotBugs 0, detekt 0 baru, lint 0/0, tes 34, guard 8/8); aksi Tunda lolos build. Batch110 NOT_VERIFIED sampai run CI
+
 ## [v2_Batch109] - 2026-12-21
 ### Added
 - Notifikasi pengingat: tombol "Tunda 10 mnt" dan "Tunda 1 jam" (alarm baru, catatan terkunci tetap tampil generik)

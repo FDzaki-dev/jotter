@@ -199,7 +199,8 @@ object BackupManager {
                         isArchived = obj.optBoolean("isArchived", false),
                         isDeleted = obj.optBoolean("isDeleted", false),
                         isLocked = isLocked,
-                        isPinned = obj.optBoolean("isPinned", false)
+                        isPinned = obj.optBoolean("isPinned", false),
+                        reminderRepeat = obj.optInt("reminderRepeat", 0)
                     )
                 )
                 restored++
@@ -244,6 +245,7 @@ object BackupManager {
             obj.put("isDeleted", note.isDeleted)
             obj.put("isLocked", note.isLocked)
             obj.put("isPinned", note.isPinned)
+            obj.put("reminderRepeat", note.reminderRepeat)
             notesArray.put(obj)
         }
         return JSONObject().apply {

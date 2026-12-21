@@ -39,4 +39,6 @@
   <Match><Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/><Class name="com.jotter.notes.viewmodel.NotesViewModel"/><Method name="isEmpty"/></Match>
   <!-- Singleton Room (double-checked locking) memang menyimpan objek mutable ke field static by design -->
   <Match><Bug pattern="EI_EXPOSE_STATIC_REP2"/><Class name="com.jotter.notes.data.AppDatabase$Companion"/><Method name="getInstance"/></Match>
+  <!-- State machine coroutine: Boxing.boxInt disisipkan kompiler saat menyimpan variabel Int di loop suspend (run 37) -->
+  <Match><Bug pattern="RV_RETURN_VALUE_IGNORED_NO_SIDE_EFFECT"/><Class name="com.jotter.notes.backup.NoteImporter"/><Or><Method name="importZip"/><Method name="importColorNote"/></Or></Match>
 </FindBugsFilter>

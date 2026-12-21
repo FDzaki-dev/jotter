@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [v2_Batch105] - 2026-12-21
+### Added
+- Impor dari ColorNote (Pengaturan > Cadangan): file `.backup` berkata sandi bawaan; checklist, warna, arsip, waktu; sampah dan catatan terkunci dilewati; pengingat tidak diimpor
+### Fixed
+- detekt TooManyFunctions pada `NoteImporter`; filter false-positive SpotBugs `boxInt`
+### Verified
+- Run 37 (Batch104): build lulus, tes 24; Batch105 NOT_VERIFIED sampai run CI
+
 ## [v2_Batch104] - 2026-12-21
 ### Fixed
 - Build Batch103 gagal (run 36): KDoc `NoteImporter` berisi `/*` yang membuka komentar bersarang tak tertutup → "Unclosed comment" + referensi `NoteImporter` tak ditemukan. Kalimat ditulis ulang; seluruh `*.kt` dipindai tanpa komentar tak tertutup lain

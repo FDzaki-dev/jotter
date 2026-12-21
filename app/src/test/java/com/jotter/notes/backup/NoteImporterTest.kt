@@ -17,17 +17,17 @@ class NoteImporterTest {
 
     @Test
     fun warna_keep_dipetakan_ke_palet_jotter() {
-        assertEquals(0, NoteImporter.keepColorIndex("RED"))
-        assertEquals(4, NoteImporter.keepColorIndex("TEAL"))
-        assertEquals(6, NoteImporter.keepColorIndex("CERULEAN"))
-        assertEquals(8, NoteImporter.keepColorIndex("pink"))
-        assertEquals(0, NoteImporter.keepColorIndex("DEFAULT"))
-        assertEquals(0, NoteImporter.keepColorIndex(null))
+        assertEquals(0, KeepNotes.keepColorIndex("RED"))
+        assertEquals(4, KeepNotes.keepColorIndex("TEAL"))
+        assertEquals(6, KeepNotes.keepColorIndex("CERULEAN"))
+        assertEquals(8, KeepNotes.keepColorIndex("pink"))
+        assertEquals(0, KeepNotes.keepColorIndex("DEFAULT"))
+        assertEquals(0, KeepNotes.keepColorIndex(null))
     }
 
     @Test
     fun catatan_keep_membawa_waktu_pin_arsip_dan_label() {
-        val note = NoteImporter.buildKeepNote(keep(labels = listOf("kerja", "ide baru")), now = 99L)
+        val note = KeepNotes.buildKeepNote(keep(labels = listOf("kerja", "ide baru")), now = 99L)
         assertEquals(2_000L, note.createdAt)
         assertEquals(5_000L, note.modifiedAt)
         assertTrue(note.isPinned && note.isArchived)
@@ -38,7 +38,7 @@ class NoteImporterTest {
     @Test
     fun waktu_nol_memakai_fallback_dan_daftar_keep_jadi_checklist() {
         val items = listOf(com.jotter.notes.data.ChecklistItem(text = "a", isChecked = true))
-        val note = NoteImporter.buildKeepNote(keep(items = items).copy(createdUsec = 0L, editedUsec = 0L), now = 77L)
+        val note = KeepNotes.buildKeepNote(keep(items = items).copy(createdUsec = 0L, editedUsec = 0L), now = 77L)
         assertEquals(77L, note.createdAt)
         assertEquals(77L, note.modifiedAt)
         assertEquals(NoteType.CHECKLIST, note.type)
@@ -47,12 +47,12 @@ class NoteImporterTest {
 
     @Test
     fun id_deterministik_untuk_isi_sama_dan_beda_untuk_isi_beda() {
-        val a1 = NoteImporter.buildKeepNote(keep(), now = 1L).id
-        val a2 = NoteImporter.buildKeepNote(keep(), now = 2L).id
-        val b = NoteImporter.buildKeepNote(keep(title = "Lain"), now = 1L).id
+        val a1 = KeepNotes.buildKeepNote(keep(), now = 1L).id
+        val a2 = KeepNotes.buildKeepNote(keep(), now = 2L).id
+        val b = KeepNotes.buildKeepNote(keep(title = "Lain"), now = 1L).id
         assertEquals(a1, a2)
         assertNotEquals(a1, b)
-        assertEquals(NoteImporter.stableId("txt", "x", "y"), NoteImporter.stableId("txt", "x", "y"))
+        assertEquals(stableId("txt", "x", "y"), stableId("txt", "x", "y"))
     }
 
     @Test

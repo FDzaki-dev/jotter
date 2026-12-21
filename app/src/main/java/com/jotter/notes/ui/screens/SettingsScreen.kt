@@ -186,6 +186,9 @@ fun SettingsScreen(
     val importTextPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         startImport(uris, ImportSource.TEXT)
     }
+    val importColorNotePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        startImport(uris, ImportSource.COLORNOTE)
+    }
     val exportMarkdownPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument(ExportFormat.MARKDOWN.mimeType)
     ) { uri -> startExport(uri, ExportFormat.MARKDOWN) }
@@ -419,8 +422,18 @@ fun SettingsScreen(
                 )
                 ListItem(
                     colors = sheetItemColors,
+                    headlineContent = { Text("Impor dari ColorNote") },
+                    supportingContent = { Text("Pilih file .backup ColorNote (kata sandi cadangan bawaan). Sampah dan pengingat tidak ikut") },
+                    leadingContent = { Icon(Icons.Default.FolderOpen, null) },
+                    modifier = Modifier.clickable(enabled = !isImporting) {
+                        activeSheet = null
+                        importColorNotePicker.launch(arrayOf("*/*"))
+                    }
+                )
+                ListItem(
+                    colors = sheetItemColors,
                     headlineContent = { Text("Impor file teks / Markdown") },
-                    supportingContent = { Text("Satu file .txt/.md = satu catatan; baris [ ] / [V] jadi checklist (ekspor teks ColorNote, dll)") },
+                    supportingContent = { Text("Satu file .txt/.md = satu catatan; baris [ ] / [V] jadi checklist") },
                     leadingContent = { Icon(Icons.Default.Description, null) },
                     modifier = Modifier.clickable(enabled = !isImporting) {
                         activeSheet = null

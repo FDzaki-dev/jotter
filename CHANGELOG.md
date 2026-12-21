@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [v2_Batch109] - 2026-12-21
+### Added
+- Notifikasi pengingat: tombol "Tunda 10 mnt" dan "Tunda 1 jam" (alarm baru, catatan terkunci tetap tampil generik)
+### Verified
+- Run 41 (Batch108): semua LULUS (SpotBugs 0, detekt 0 baru, lint 0/0, tes 34, guard 8/8); impor sampah ColorNote lolos build. Batch109 NOT_VERIFIED sampai run CI
+
 ## [v2_Batch108] - 2026-12-21
 ### Added
 - Impor ColorNote: catatan di sampah ColorNote kini ikut diimpor ke Sampah Jotter (bisa dipulihkan); sampah terenkripsi tetap dilewati

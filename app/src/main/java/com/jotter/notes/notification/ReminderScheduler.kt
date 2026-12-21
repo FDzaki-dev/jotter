@@ -11,26 +11,32 @@ object ReminderScheduler {
     fun schedule(context: Context, note: Note) {
         val reminderAt = note.reminderAt ?: return
         if (reminderAt < System.currentTimeMillis()) return
+        val title = if (note.isLocked) "Jotter" else note.title.ifEmpty { "Jotter" }
+        val body = when {
+            note.isLocked -> "Catatan terkunci memiliki pengingat"
+            note.type == NoteType.CHECKLIST -> "Anda memiliki checklist yang perlu diselesaikan"
+            else -> note.content
+        }
+        scheduleAt(context, note.id, title, body, reminderAt)
+    }
+
+    /** Memasang satu alarm pengingat pada [triggerAt]; dipakai jadwal normal dan aksi Tunda. */
+    fun scheduleAt(context: Context, noteId: String, title: String, body: String, triggerAt: Long) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val intent = Intent(context, ReminderReceiver::class.java).apply {
-            putExtra("noteId", note.id)
-            if (note.isLocked) {
-                putExtra("title", "Jotter")
-                putExtra("body", "Catatan terkunci memiliki pengingat")
-            } else {
-                putExtra("title", note.title.ifEmpty { "Jotter" })
-                putExtra("body", if (note.type == NoteType.CHECKLIST) "Anda memiliki checklist yang perlu diselesaikan" else note.content)
-            }
+            putExtra(ReminderReceiver.EXTRA_NOTE_ID, noteId)
+            putExtra(ReminderReceiver.EXTRA_TITLE, title)
+            putExtra(ReminderReceiver.EXTRA_BODY, body)
         }
         val pendingIntent = PendingIntent.getBroadcast(
-            context, note.id.hashCode(), intent,
+            context, noteId.hashCode(), intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         try {
-            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, reminderAt, pendingIntent)
+            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
         } catch (e: SecurityException) {
             // exact alarm permission not granted - fall back to inexact
-            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, reminderAt, pendingIntent)
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
         }
     }
 

@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [v2_Batch113] - 2026-12-22
+### Fixed
+- Kalender: tanggal tidak lagi bergeser satu kolom terhadap nama hari
+### Added
+- Kalender: pengingat berulang tampil di tanggal-tanggal berikutnya (titik penanda + daftar dengan label Harian/Mingguan/Bulanan, urut jam)
+### Verified
+- Run 45 (Batch112): semua LULUS (SpotBugs 0, detekt 0 baru, lint 0/0, tes 43, guard 8/8). Batch113 NOT_VERIFIED sampai run CI
+
 ## [v2_Batch112] - 2026-12-21
 ### Added
 - Kalender: tombol "Tambah pengingat di tanggal ini" (membuka editor dengan pengingat 09:00 pada tanggal terpilih; tidak muncul untuk tanggal lampau)

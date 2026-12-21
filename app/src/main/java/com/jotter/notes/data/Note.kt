@@ -30,6 +30,19 @@ enum class ReminderRepeat(val code: Int, val label: String) {
         return candidate
     }
 
+    /** Waktu kemunculan pada tanggal [day] (mulai dari [from]), atau null bila tidak ada di tanggal itu. */
+    fun occurrenceOn(from: Long, day: Calendar): Long? {
+        val start = (day.clone() as Calendar).apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val end = (start.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
+        val candidate = next(from, start.timeInMillis - 1)
+        return candidate.takeIf { it >= start.timeInMillis && it < end.timeInMillis }
+    }
+
     private fun shifted(from: Long, step: Int): Long {
         val cal = Calendar.getInstance().apply { timeInMillis = from }
         when (this) {

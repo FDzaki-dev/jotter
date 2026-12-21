@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.jotter.notes.data.Note
+import com.jotter.notes.data.ReminderRepeat
 import com.jotter.notes.ui.components.JotterHeader
 import com.jotter.notes.ui.components.NoWindowInsets
 import com.jotter.notes.ui.theme.JotterSecondaryLabel
@@ -42,10 +44,11 @@ fun CalendarScreen(
             a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
     }
 
-    val dayNotes = reminders.filter { it.reminderAt != null && sameDay(selectedDay, it.reminderAt!!) }
+    val dayEntries = remember(reminders, selectedDay) { calendarEntries(selectedDay, reminders) }
+    val markedDays = remember(reminders, monthCursor) { calendarMarkedDays(monthCursor, reminders) }
 
-    val summary = remember(dayNotes.size) {
-        if (dayNotes.isEmpty()) "Tidak ada pengingat di tanggal ini" else "${dayNotes.size} pengingat di tanggal ini"
+    val summary = remember(dayEntries.size) {
+        if (dayEntries.isEmpty()) "Tidak ada pengingat di tanggal ini" else "${dayEntries.size} pengingat di tanggal ini"
     }
 
     Scaffold(
@@ -76,7 +79,7 @@ fun CalendarScreen(
             }
 
             val firstOfMonth = (monthCursor.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, 1) }
-            val startOffset = firstOfMonth.get(Calendar.DAY_OF_WEEK) - 1
+            val startOffset = calendarStartOffset(firstOfMonth)
             val daysInMonth = monthCursor.getActualMaximum(Calendar.DAY_OF_MONTH)
             val cells = (0 until startOffset).map { null } + (1..daysInMonth).map { it }
             // Padding trailing null agar SEMUA baris (termasuk baris terakhir yg gak penuh) selalu
@@ -98,7 +101,7 @@ fun CalendarScreen(
                                 if (day != null) {
                                     val cal = (monthCursor.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, day) }
                                     val isSelected = sameDay(selectedDay, cal.timeInMillis)
-                                    val hasReminder = reminders.any { it.reminderAt != null && sameDay(cal, it.reminderAt!!) }
+                                    val hasReminder = day in markedDays
                                     Box(
                                         Modifier
                                             .fillMaxSize()
@@ -131,19 +134,21 @@ fun CalendarScreen(
                 }
                 Spacer(Modifier.height(8.dp))
             }
-            if (dayNotes.isEmpty()) {
+            if (dayEntries.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text("Tidak ada pengingat", color = JotterSecondaryLabel)
                 }
             } else {
                 LazyColumn {
-                    items(dayNotes, key = { it.id }) { n ->
+                    items(dayEntries, key = { it.first.id }, contentType = { "pengingat" }) { (n, time) ->
                         ListItem(
                             leadingContent = { Box(Modifier.size(12.dp).clip(CircleShape).background(noteColorFor(n.colorIndex))) },
                             headlineContent = { Text(if (n.isLocked) "Catatan Terkunci" else n.title.ifEmpty { "(Tanpa judul)" }) },
                             supportingContent = {
-                                val c = Calendar.getInstance().apply { timeInMillis = n.reminderAt!! }
-                                Text("%02d:%02d".format(c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE)))
+                                val c = Calendar.getInstance().apply { timeInMillis = time }
+                                val repeat = ReminderRepeat.fromCode(n.reminderRepeat)
+                                val suffix = if (repeat == ReminderRepeat.NONE) "" else " · ${repeat.label}"
+                                Text("%02d:%02d".format(c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE)) + suffix)
                             },
                             modifier = Modifier.clickable { onOpenNote(n.id) }
                         )
@@ -155,6 +160,25 @@ fun CalendarScreen(
 }
 
 private const val DEFAULT_REMINDER_HOUR = 9
+private const val DAYS_IN_WEEK = 7
+
+/** Jumlah sel kosong sebelum tanggal 1 pada grid yang dimulai hari Senin (sesuai header). */
+internal fun calendarStartOffset(firstOfMonth: Calendar): Int =
+    (firstOfMonth.get(Calendar.DAY_OF_WEEK) - Calendar.MONDAY + DAYS_IN_WEEK) % DAYS_IN_WEEK
+
+/** Pengingat yang jatuh pada [day], termasuk kemunculan pengingat berulang, urut waktu. */
+internal fun calendarEntries(day: Calendar, notes: List<Note>): List<Pair<Note, Long>> =
+    notes.mapNotNull { note ->
+        val from = note.reminderAt ?: return@mapNotNull null
+        ReminderRepeat.fromCode(note.reminderRepeat).occurrenceOn(from, day)?.let { note to it }
+    }.sortedBy { it.second }
+
+/** Tanggal (1..31) di bulan [month] yang punya pengingat. */
+internal fun calendarMarkedDays(month: Calendar, notes: List<Note>): Set<Int> =
+    (1..month.getActualMaximum(Calendar.DAY_OF_MONTH)).filter { dayOfMonth ->
+        val day = (month.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, dayOfMonth) }
+        calendarEntries(day, notes).isNotEmpty()
+    }.toSet()
 
 /** Tanggal [day] sudah lewat (sebelum hari ini)? Pengingat di hari lampau tidak akan berbunyi, jadi tombol tambah disembunyikan. */
 internal fun calendarDayIsPast(day: Calendar, now: Long): Boolean {

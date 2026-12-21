@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jotter.notes.data.Note
 import com.jotter.notes.data.NoteType
+import com.jotter.notes.data.ReminderRepeat
 import com.jotter.notes.ui.theme.JotterSecondaryLabel
 import com.jotter.notes.ui.theme.JotterSurface
 import com.jotter.notes.ui.theme.noteColorFor
@@ -190,7 +191,9 @@ private fun NoteCardContent(note: Note, onTap: () -> Unit, onLongPress: (() -> U
                         Icon(Icons.Default.Notifications, null, tint = reminderColor, modifier = Modifier.size(14.dp))
                         if (!isGrid) {
                             Spacer(Modifier.width(3.dp))
-                            Text(formatReminderBadge(reminderAt), color = reminderColor, style = MaterialTheme.typography.labelSmall)
+                            val repeat = ReminderRepeat.fromCode(note.reminderRepeat)
+                            val badge = formatReminderBadge(reminderAt) + if (repeat == ReminderRepeat.NONE) "" else " · ${repeat.label}"
+                            Text(badge, color = reminderColor, style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }

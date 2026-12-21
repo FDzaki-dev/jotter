@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [v2_Batch111] - 2026-12-21
+### Added
+- Pengingat berulang, tahap 2 (UI): pilihan Sekali/Harian/Mingguan/Bulanan di pemilih pengingat editor; badge kartu mode Daftar menyebut pengulangan (mis. "14:30 · Harian")
+### Verified
+- Run 43 (Batch110): semua LULUS (SpotBugs 0, detekt 0 baru, lint 0/0, tes 39, guard 8/8); kolom baru + migrasi DB 2→3 lolos build. Batch111 NOT_VERIFIED sampai run CI
+
 ## [v2_Batch110] - 2026-12-21
 ### Added
 - Pengingat berulang (harian/mingguan/bulanan), tahap 1 backend: kolom `reminderRepeat` + migrasi DB 2→3, penggeseran otomatis ke kemunculan berikutnya setelah berbunyi, pengguliran bila terlewat, ikut backup/restore. UI pemilih menyusul di batch berikutnya

@@ -12,8 +12,8 @@ import java.util.UUID
 enum class NoteType { TEXT, CHECKLIST }
 
 /** Pengulangan pengingat. Kode disimpan di kolom `reminderRepeat`: JANGAN ubah angkanya. */
-enum class ReminderRepeat(val code: Int) {
-    NONE(0), DAILY(1), WEEKLY(2), MONTHLY(3);
+enum class ReminderRepeat(val code: Int, val label: String) {
+    NONE(0, "Sekali"), DAILY(1, "Harian"), WEEKLY(2, "Mingguan"), MONTHLY(3, "Bulanan");
 
     /**
      * Waktu pengingat berikutnya yang LEBIH BESAR dari [now]; [from] sendiri bila sudah di masa depan atau tak berulang.

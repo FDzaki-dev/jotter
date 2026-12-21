@@ -32,6 +32,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jotter.notes.data.ChecklistItem
 import com.jotter.notes.data.Note
 import com.jotter.notes.data.NoteType
+import com.jotter.notes.data.ReminderRepeat
 import com.jotter.notes.notification.PinnedNotificationManager
 import com.jotter.notes.ui.components.JotterSheet
 import com.jotter.notes.ui.theme.NoteColors
@@ -265,9 +266,10 @@ fun NoteEditorScreen(
     if (showReminderPicker) {
         ReminderPickerSheet(
             initial = note.reminderAt,
+            initialRepeat = note.reminderRepeat,
             onClear = {
                 val hadReminder = note.reminderAt != null
-                note = note.copy(reminderAt = null)
+                note = note.copy(reminderAt = null, reminderRepeat = ReminderRepeat.NONE.code)
                 showReminderPicker = false
                 if (hadReminder) {
                     scope.launch {
@@ -278,8 +280,8 @@ fun NoteEditorScreen(
                     }
                 }
             },
-            onConfirm = { millis ->
-                note = note.copy(reminderAt = millis)
+            onConfirm = { millis, repeat ->
+                note = note.copy(reminderAt = millis, reminderRepeat = repeat)
                 showReminderPicker = false
                 scope.launch {
                     snackbarHostState.showSnackbar(
@@ -317,14 +319,16 @@ private fun FlowRowColors(selectedIndex: Int, onPick: (Int) -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun ReminderPickerSheet(
     initial: Long?,
+    initialRepeat: Int,
     onClear: () -> Unit,
-    onConfirm: (Long) -> Unit,
+    onConfirm: (Long, Int) -> Unit,
     onDismiss: () -> Unit
 ) {
+    var repeat by remember { mutableStateOf(ReminderRepeat.fromCode(initialRepeat)) }
     val cal = java.util.Calendar.getInstance()
     initial?.let { cal.timeInMillis = it }
     val datePickerState = rememberDatePickerState(initialSelectedDateMillis = cal.timeInMillis)
@@ -346,11 +350,32 @@ private fun ReminderPickerSheet(
                     datePickerState.selectedDateMillis?.let { resultCal.timeInMillis = it }
                     resultCal.set(java.util.Calendar.HOUR_OF_DAY, timePickerState.hour)
                     resultCal.set(java.util.Calendar.MINUTE, timePickerState.minute)
-                    onConfirm(resultCal.timeInMillis)
+                    onConfirm(resultCal.timeInMillis, repeat.code)
                 }) { Text("Selesai") }
             }
             DatePicker(state = datePickerState, showModeToggle = false)
             TimePicker(state = timePickerState, modifier = Modifier.padding(16.dp))
+            Text("Ulangi", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 16.dp))
+            Spacer(Modifier.height(8.dp))
+            androidx.compose.foundation.layout.FlowRow(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                ReminderRepeat.entries.forEach { option ->
+                    val selected = option == repeat
+                    FilterChip(
+                        selected = selected,
+                        onClick = { repeat = option },
+                        label = { Text(option.label) },
+                        leadingIcon = if (selected) {
+                            { Icon(Icons.Filled.Done, contentDescription = "Dipilih", modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                        } else {
+                            null
+                        }
+                    )
+                }
+            }
             Spacer(Modifier.height(16.dp))
         }
     }

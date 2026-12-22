@@ -1,0 +1,102 @@
+package com.jotter.notes.ui.components
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import com.jotter.notes.ui.theme.LocalRelief
+import com.jotter.notes.ui.theme.instantPress
+import com.jotter.notes.ui.theme.rememberPressState
+import com.jotter.notes.ui.theme.zRaised
+
+private val ButtonShape = RoundedCornerShape(14.dp)
+private const val DisabledAlpha = 0.4f
+
+/** Dasar tombol relief: tanpa riak, langsung cekung saat disentuh; nonaktif = pudar dan diam. */
+@Composable
+private fun Modifier.reliefButton(
+    shape: Shape,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    face: Color = LocalRelief.current.raised
+): Modifier {
+    val press = rememberPressState()
+    return alpha(if (enabled) 1f else DisabledAlpha)
+        .then(if (enabled) Modifier.instantPress(press) else Modifier)
+        .zRaised(LocalRelief.current, shape, face = face, depth = 3.dp, pressed = { enabled && press.value })
+        .clickable(interactionSource = null, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+}
+
+/** Pengganti TextButton / Button / FilledTonalButton. */
+@Composable
+fun ReliefTextButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit
+) {
+    Row(
+        modifier
+            .heightIn(min = 48.dp)
+            .reliefButton(ButtonShape, enabled, onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) {
+            ProvideTextStyle(MaterialTheme.typography.labelLarge) { content() }
+        }
+    }
+}
+
+/** Pengganti IconButton. */
+@Composable
+fun ReliefIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit
+) {
+    Box(
+        modifier
+            .padding(2.dp)
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .reliefButton(CircleShape, enabled, onClick),
+        contentAlignment = Alignment.Center
+    ) { content() }
+}
+
+/** Pengganti tombol mengambang: lempeng berwarna aksen. */
+@Composable
+fun ReliefFab(onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
+    Row(
+        Modifier
+            .heightIn(min = 56.dp)
+            .reliefButton(ButtonShape, true, onClick, MaterialTheme.colorScheme.primary)
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CompositionLocalProvider(LocalContentColor provides Color.White) {
+            ProvideTextStyle(MaterialTheme.typography.labelLarge) { content() }
+        }
+    }
+}

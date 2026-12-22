@@ -9,7 +9,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -65,9 +64,9 @@ fun UpdateDialog(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { onStartDownload(state.asset, state.release.tagName) }) { Text("Unduh & Pasang") }
+                ReliefTextButton(onClick = { onStartDownload(state.asset, state.release.tagName) }) { Text("Unduh & Pasang") }
             },
-            dismissButton = { TextButton(onClick = onDismiss) { Text("Nanti") } }
+            dismissButton = { ReliefTextButton(onClick = onDismiss) { Text("Nanti") } }
         )
 
         is UpdaterUiState.NoMatchingAsset -> AlertDialog(
@@ -75,7 +74,7 @@ fun UpdateDialog(
             containerColor = OpaqueSurfaceContainer,
             title = { Text("Pembaruan Tersedia") },
             text = { Text("Rilis ${state.release.tagName} ditemukan, tapi tidak ada APK yang cocok dengan arsitektur perangkat ini.") },
-            confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } }
+            confirmButton = { ReliefTextButton(onClick = onDismiss) { Text("OK") } }
         )
 
         is UpdaterUiState.Downloading -> AlertDialog(
@@ -105,9 +104,9 @@ fun UpdateDialog(
             title = { Text("Siap Dipasang") },
             text = { Text("Pembaruan sudah selesai diunduh. Lanjutkan proses instalasi?") },
             confirmButton = {
-                TextButton(onClick = { onInstall(state.file, state.tagName) }) { Text("Pasang") }
+                ReliefTextButton(onClick = { onInstall(state.file, state.tagName) }) { Text("Pasang") }
             },
-            dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } }
+            dismissButton = { ReliefTextButton(onClick = onDismiss) { Text("Batal") } }
         )
 
         is UpdaterUiState.UpToDate -> AlertDialog(
@@ -115,7 +114,7 @@ fun UpdateDialog(
             containerColor = OpaqueSurfaceContainer,
             title = { Text("Sudah Terbaru") },
             text = { Text("Kamu sudah memakai versi terbaru Jotter.") },
-            confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } }
+            confirmButton = { ReliefTextButton(onClick = onDismiss) { Text("OK") } }
         )
 
         is UpdaterUiState.CheckError -> AlertDialog(
@@ -123,7 +122,7 @@ fun UpdateDialog(
             containerColor = OpaqueSurfaceContainer,
             title = { Text("Gagal Memeriksa Pembaruan") },
             text = { Text(state.message) },
-            confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } }
+            confirmButton = { ReliefTextButton(onClick = onDismiss) { Text("OK") } }
         )
 
         is UpdaterUiState.DownloadError -> AlertDialog(
@@ -131,7 +130,7 @@ fun UpdateDialog(
             containerColor = OpaqueSurfaceContainer,
             title = { Text("Gagal Mengunduh") },
             text = { Text(state.message) },
-            confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } }
+            confirmButton = { ReliefTextButton(onClick = onDismiss) { Text("OK") } }
         )
 
         UpdaterUiState.Idle, UpdaterUiState.Checking -> Unit

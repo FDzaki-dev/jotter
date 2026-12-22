@@ -1,5 +1,7 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.components.ReliefTextButton
+import com.jotter.notes.ui.components.ReliefIconButton
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -234,11 +236,11 @@ fun NoteEditorScreen(
             TopAppBar(
                 title = { if (!isChecklist) Text("Catatan") },
                 navigationIcon = {
-                    IconButton(onClick = { saveAndExit() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali") }
+                    ReliefIconButton(onClick = { saveAndExit() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali") }
                 },
                 actions = {
                     if (isChecklist) {
-                        IconButton(onClick = {
+                        ReliefIconButton(onClick = {
                             if (editingList) {
                                 finishEditing()
                             } else {
@@ -252,7 +254,7 @@ fun NoteEditorScreen(
                             )
                         }
                     }
-                    IconButton(onClick = { showColorPicker = true }) {
+                    ReliefIconButton(onClick = { showColorPicker = true }) {
                         Box(
                             Modifier
                                 .size(20.dp)
@@ -261,10 +263,10 @@ fun NoteEditorScreen(
                                 .semantics { contentDescription = "Pilih warna catatan" }
                         )
                     }
-                    IconButton(onClick = { showReminderPicker = true }) {
+                    ReliefIconButton(onClick = { showReminderPicker = true }) {
                         Icon(if (note.reminderAt != null) Icons.Default.NotificationsActive else Icons.Default.NotificationsNone, "Pengingat")
                     }
-                    IconButton(onClick = {
+                    ReliefIconButton(onClick = {
                         // Pin status bar: sama seperti Kunci/Pengingat — berlaku setelah catatan disimpan
                         // (saveNote memposting/membatalkan notifikasi sesuai note.isPinned).
                         val newPinned = !note.isPinned
@@ -286,7 +288,7 @@ fun NoteEditorScreen(
                             if (note.isPinned) "Lepas pin status bar" else "Sematkan ke status bar"
                         )
                     }
-                    IconButton(onClick = {
+                    ReliefIconButton(onClick = {
                         val newLocked = !note.isLocked
                         // Tanpa PIN, catatan terkunci tidak akan pernah bisa dibuka lagi.
                         val needsPin = newLocked && !AuthManager(context).hasPinSet()
@@ -448,7 +450,7 @@ private fun EditorOverflow(
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) { Icon(Icons.Default.MoreVert, "Menu catatan") }
+        ReliefIconButton(onClick = { open = true }) { Icon(Icons.Default.MoreVert, "Menu catatan") }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = OpaqueSurfaceContainer) {
             val pick: (() -> Unit) -> Unit = { action -> open = false; action() }
             if (canRevert) DropdownMenuItem(text = { Text("Kembalikan") }, onClick = { pick(onRevert) })
@@ -555,7 +557,7 @@ private fun LabelSheet(labels: List<String>, onChange: (List<String>) -> Unit, o
                 placeholder = { Text("Nama label") },
                 supportingText = { Text("Maksimal 10 label, 30 karakter per label") },
                 trailingIcon = {
-                    IconButton(onClick = { commit() }) { Icon(Icons.Default.AddCircle, "Tambah label") }
+                    ReliefIconButton(onClick = { commit() }) { Icon(Icons.Default.AddCircle, "Tambah label") }
                 },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { commit() }),
@@ -632,8 +634,8 @@ private fun ReminderPickerSheet(
                 .verticalScroll(rememberScrollState())
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = onClear) { Text("Hapus Pengingat") }
-                TextButton(onClick = {
+                ReliefTextButton(onClick = onClear) { Text("Hapus Pengingat") }
+                ReliefTextButton(onClick = {
                     val date = datePickerState.selectedDateMillis ?: pickerDateMillis(System.currentTimeMillis())
                     onConfirm(reminderFromPicker(date, timePickerState.hour, timePickerState.minute), repeat.code)
                 }) { Text("Selesai") }

@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## [v2_Batch138] - 2026-12-22
+### Changed
+- Tombol di Beranda, editor, Pengaturan, dan dialog pembaruan bergaya relief dengan efek tekan instan
+
 ## [v2_Batch137] - 2026-12-22
 ### Changed
 - Efek riak dan regang gulir bawaan dimatikan di seluruh app

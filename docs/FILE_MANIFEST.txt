@@ -38,6 +38,7 @@ app/src/main/java/com/jotter/notes/notification/ReminderReceiver.kt
 app/src/main/java/com/jotter/notes/notification/ReminderScheduler.kt
 app/src/main/java/com/jotter/notes/ui/components/ChecklistPanel.kt
 app/src/main/java/com/jotter/notes/ui/components/NoteCard.kt
+app/src/main/java/com/jotter/notes/ui/components/ReliefButtons.kt
 app/src/main/java/com/jotter/notes/ui/components/ScreenChrome.kt
 app/src/main/java/com/jotter/notes/ui/components/UpdateDialog.kt
 app/src/main/java/com/jotter/notes/ui/navigation/NavGraph.kt

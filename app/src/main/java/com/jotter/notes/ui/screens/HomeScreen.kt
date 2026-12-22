@@ -1,5 +1,8 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.components.ReliefTextButton
+import com.jotter.notes.ui.components.ReliefIconButton
+import com.jotter.notes.ui.components.ReliefFab
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.AnimatedVisibility
@@ -252,21 +255,17 @@ fun HomeScreen(
         // v2_Batch87: JotterHeader (tinggi mengikuti isi) menggantikan TopAppBar 64dp + inset ganda.
         topBar = {
             JotterHeader(title = "Catatan", subtitle = summary) {
-                IconButton(onClick = { showSortSheet = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Urutkan") }
-                IconButton(onClick = { showViewSheet = true }) {
+                ReliefIconButton(onClick = { showSortSheet = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Urutkan") }
+                ReliefIconButton(onClick = { showViewSheet = true }) {
                     Icon(viewModeIcon(viewMode), "Tampilan")
                 }
             }
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { onOpenNote(null) },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = Color.White,
-                elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
-                icon = { Icon(Icons.Default.Add, null) },
-                text = { Text("Catatan baru") }
-            )
+            ReliefFab(onClick = { onOpenNote(null) }) {
+                Icon(Icons.Default.Add, null)
+                Text("Catatan baru")
+            }
         }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
@@ -277,7 +276,7 @@ fun HomeScreen(
                 leadingIcon = { Icon(Icons.Default.Search, null, tint = JotterSecondaryLabel) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.setSearchQuery("") }) {
+                        ReliefIconButton(onClick = { viewModel.setSearchQuery("") }) {
                             Icon(Icons.Default.Close, "Hapus pencarian")
                         }
                     }
@@ -385,7 +384,7 @@ fun HomeScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
                     )
-                    IconButton(onClick = { dismissHint() }) {
+                    ReliefIconButton(onClick = { dismissHint() }) {
                         Icon(Icons.Default.Close, "Tutup", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                     }
                 }
@@ -478,7 +477,7 @@ fun HomeScreen(
                 Text("Jotter tidak menemukan catatan tersimpan di perangkat ini, tapi ada file backup dari $dateStr. Ini bisa terjadi kalau aplikasi baru saja dipasang ulang. Mau pulihkan catatan dari backup itu?")
             },
             confirmButton = {
-                TextButton(onClick = {
+                ReliefTextButton(onClick = {
                     val uri = info.uri
                     restoreSuggestion = null
                     scope.launch {
@@ -497,7 +496,7 @@ fun HomeScreen(
                 }) { Text("Pulihkan") }
             },
             dismissButton = {
-                TextButton(onClick = { restoreSuggestion = null }) { Text("Nanti") }
+                ReliefTextButton(onClick = { restoreSuggestion = null }) { Text("Nanti") }
             }
         )
     }
@@ -616,6 +615,6 @@ private fun HomeEmptyState(
         Spacer(Modifier.height(6.dp))
         Text(message, style = MaterialTheme.typography.bodyMedium, color = JotterSecondaryLabel, textAlign = TextAlign.Center)
         Spacer(Modifier.height(20.dp))
-        Button(onClick = onAction) { Text(actionLabel) }
+        ReliefTextButton(onClick = onAction) { Text(actionLabel) }
     }
 }

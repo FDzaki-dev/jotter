@@ -1,5 +1,7 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.components.ReliefTextButton
+import com.jotter.notes.ui.components.ReliefIconButton
 import com.jotter.notes.ui.theme.instantPress
 import com.jotter.notes.ui.theme.rememberPressState
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
@@ -211,7 +213,7 @@ fun SettingsScreen(
         contentWindowInsets = NoWindowInsets,
         topBar = {
             JotterHeader(title = "Pengaturan", subtitle = summary) {
-                TextButton(onClick = onOpenGuide) {
+                ReliefTextButton(onClick = onOpenGuide) {
                     Icon(Icons.AutoMirrored.Filled.HelpOutline, null)
                     Spacer(Modifier.width(6.dp))
                     Text("Panduan")
@@ -487,7 +489,7 @@ fun SettingsScreen(
                 Text("File backup ditemukan dari $dateStr. Catatan dari file ini akan ditambahkan ke catatan yang ada sekarang (catatan dengan ID sama akan ditimpa versi backup). Lanjutkan?")
             },
             confirmButton = {
-                TextButton(onClick = {
+                ReliefTextButton(onClick = {
                     val uri = info.uri
                     pendingRestore = null
                     isRestoring = true
@@ -499,7 +501,7 @@ fun SettingsScreen(
                 }) { Text("Pulihkan") }
             },
             dismissButton = {
-                TextButton(onClick = { pendingRestore = null }) { Text("Batal") }
+                ReliefTextButton(onClick = { pendingRestore = null }) { Text("Batal") }
             }
         )
     }
@@ -511,7 +513,7 @@ fun SettingsScreen(
             title = { Text("Matikan Kunci PIN?") },
             text = { Text("Aplikasi tidak lagi meminta PIN/biometrik saat dibuka. Catatan yang masih terkunci butuh PIN baru lagi nanti untuk dibuka. Lanjutkan?") },
             confirmButton = {
-                TextButton(onClick = {
+                ReliefTextButton(onClick = {
                     pendingDisablePin = false
                     auth.clearPin()
                     viewModel.refresh()
@@ -524,7 +526,7 @@ fun SettingsScreen(
                 }) { Text("Matikan", color = Color(0xFFFF3B30)) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDisablePin = false }) { Text("Batal") }
+                ReliefTextButton(onClick = { pendingDisablePin = false }) { Text("Batal") }
             }
         )
     }
@@ -536,7 +538,7 @@ fun SettingsScreen(
             title = { Text("Backup Sekarang?") },
             text = { Text("Simpan salinan semua catatan ke Documents/Jotter/backup. Catatan terkunci disimpan tanpa isi asli, demi keamanan. Lanjutkan?") },
             confirmButton = {
-                TextButton(onClick = {
+                ReliefTextButton(onClick = {
                     showBackupConfirm = false
                     isBackingUp = true
                     scope.launch {
@@ -551,7 +553,7 @@ fun SettingsScreen(
                 }) { Text("Backup") }
             },
             dismissButton = {
-                TextButton(onClick = { showBackupConfirm = false }) { Text("Batal") }
+                ReliefTextButton(onClick = { showBackupConfirm = false }) { Text("Batal") }
             }
         )
     }
@@ -563,7 +565,7 @@ fun SettingsScreen(
             title = { Text("Pulihkan dari File Ini?") },
             text = { Text("Catatan dari file yang dipilih akan ditambahkan ke catatan yang ada sekarang (catatan dengan ID sama akan ditimpa versi backup). Lanjutkan?") },
             confirmButton = {
-                TextButton(onClick = {
+                ReliefTextButton(onClick = {
                     pendingManualRestoreUri = null
                     isRestoring = true
                     scope.launch {
@@ -574,7 +576,7 @@ fun SettingsScreen(
                 }) { Text("Pulihkan") }
             },
             dismissButton = {
-                TextButton(onClick = { pendingManualRestoreUri = null }) { Text("Batal") }
+                ReliefTextButton(onClick = { pendingManualRestoreUri = null }) { Text("Batal") }
             }
         )
     }
@@ -729,11 +731,11 @@ private fun UpdateCard(
                 Text("Pembaruan", style = MaterialTheme.typography.titleMedium, color = Color.White)
                 Text("Terpasang: $versionName", style = MaterialTheme.typography.labelSmall, color = JotterSecondaryLabel)
             }
-            IconButton(onClick = onOpenReleases) {
+            ReliefIconButton(onClick = onOpenReleases) {
                 Icon(Icons.AutoMirrored.Filled.OpenInNew, "Buka halaman rilis di GitHub")
             }
         }
-        FilledTonalButton(
+        ReliefTextButton(
             onClick = onCheck,
             enabled = !isChecking,
             modifier = Modifier.fillMaxWidth().padding(end = 8.dp)

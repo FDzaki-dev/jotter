@@ -33,6 +33,16 @@ class ReminderRepeatTest {
     }
 
     @Test
+    fun bulanan_yang_digulirkan_kembali_ke_tanggal_31() {
+        val monthly = ReminderRepeat.MONTHLY
+        val code = monthly.rolledCode(monthly.code, at(2026, 1, 31))
+        assertEquals(monthly, ReminderRepeat.fromCode(code))
+        assertEquals(31, ReminderRepeat.anchorDay(code))
+        assertEquals(code, monthly.rolledCode(code, at(2026, 2, 28)))
+        assertEquals(at(2026, 3, 31), monthly.next(at(2026, 2, 28), at(2026, 2, 28), ReminderRepeat.anchorDay(code)))
+    }
+
+    @Test
     fun kode_tak_dikenal_dianggap_tidak_berulang() {
         assertEquals(ReminderRepeat.NONE, ReminderRepeat.fromCode(99))
         assertEquals(ReminderRepeat.WEEKLY, ReminderRepeat.fromCode(2))

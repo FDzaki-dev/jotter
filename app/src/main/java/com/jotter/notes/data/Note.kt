@@ -11,7 +11,10 @@ import java.util.UUID
 
 enum class NoteType { TEXT, CHECKLIST }
 
-/** Pengulangan pengingat. Kode disimpan di kolom `reminderRepeat`: JANGAN ubah angkanya. */
+/**
+ * Pengulangan pengingat. Kode disimpan di kolom `reminderRepeat`: JANGAN ubah angkanya.
+ * Kolom itu = kode + 10 x tanggal jangkar; jangkar hanya diisi pada pengingat Bulanan yang sudah digulirkan.
+ */
 enum class ReminderRepeat(val code: Int, val label: String) {
     NONE(0, "Sekali"), DAILY(1, "Harian"), WEEKLY(2, "Mingguan"), MONTHLY(3, "Bulanan");
 
@@ -19,19 +22,19 @@ enum class ReminderRepeat(val code: Int, val label: String) {
      * Waktu pengingat berikutnya yang LEBIH BESAR dari [now]; [from] sendiri bila sudah di masa depan atau tak berulang.
      * Setiap langkah dihitung dari [from] (bukan dari hasil sebelumnya) agar tanggal 31 tidak "menyusut" ke 28.
      */
-    fun next(from: Long, now: Long): Long {
+    fun next(from: Long, now: Long, anchorDay: Int = 0): Long {
         if (this == NONE || from > now) return from
         var step = 1
-        var candidate = shifted(from, step)
+        var candidate = shifted(from, step, anchorDay)
         while (candidate <= now && step < MAX_STEPS) {
             step++
-            candidate = shifted(from, step)
+            candidate = shifted(from, step, anchorDay)
         }
         return candidate
     }
 
     /** Waktu kemunculan pada tanggal [day] (mulai dari [from]), atau null bila tidak ada di tanggal itu. */
-    fun occurrenceOn(from: Long, day: Calendar): Long? {
+    fun occurrenceOn(from: Long, day: Calendar, anchorDay: Int = 0): Long? {
         val start = (day.clone() as Calendar).apply {
             set(Calendar.HOUR_OF_DAY, 0)
             set(Calendar.MINUTE, 0)
@@ -39,16 +42,29 @@ enum class ReminderRepeat(val code: Int, val label: String) {
             set(Calendar.MILLISECOND, 0)
         }
         val end = (start.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
-        val candidate = next(from, start.timeInMillis - 1)
+        val candidate = next(from, start.timeInMillis - 1, anchorDay)
         return candidate.takeIf { it >= start.timeInMillis && it < end.timeInMillis }
     }
 
-    private fun shifted(from: Long, step: Int): Long {
+    /** Isi kolom `reminderRepeat` setelah digulirkan dari [from]: tanggal asli Bulanan ikut disimpan. */
+    fun rolledCode(storedCode: Int, from: Long): Int {
+        if (this != MONTHLY) return code
+        val anchor = anchorDay(storedCode).takeIf { it > 0 }
+            ?: Calendar.getInstance().apply { timeInMillis = from }.get(Calendar.DAY_OF_MONTH)
+        return code + anchor * ANCHOR_SHIFT
+    }
+
+    private fun shifted(from: Long, step: Int, anchorDay: Int): Long {
         val cal = Calendar.getInstance().apply { timeInMillis = from }
         when (this) {
             DAILY -> cal.add(Calendar.DAY_OF_YEAR, step)
             WEEKLY -> cal.add(Calendar.DAY_OF_YEAR, step * DAYS_PER_WEEK)
-            else -> cal.add(Calendar.MONTH, step)
+            else -> {
+                cal.add(Calendar.MONTH, step)
+                if (anchorDay > 0) {
+                    cal.set(Calendar.DAY_OF_MONTH, minOf(anchorDay, cal.getActualMaximum(Calendar.DAY_OF_MONTH)))
+                }
+            }
         }
         return cal.timeInMillis
     }
@@ -57,7 +73,11 @@ enum class ReminderRepeat(val code: Int, val label: String) {
         private const val MAX_STEPS = 20_000
         private const val DAYS_PER_WEEK = 7
 
-        fun fromCode(code: Int): ReminderRepeat = entries.firstOrNull { it.code == code } ?: NONE
+        private const val ANCHOR_SHIFT = 10
+
+        fun fromCode(code: Int): ReminderRepeat = entries.firstOrNull { it.code == code % ANCHOR_SHIFT } ?: NONE
+
+        fun anchorDay(code: Int): Int = code / ANCHOR_SHIFT
     }
 }
 

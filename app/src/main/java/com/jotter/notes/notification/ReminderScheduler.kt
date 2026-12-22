@@ -17,7 +17,7 @@ object ReminderScheduler {
         val stored = note.reminderAt?.takeUnless { note.isDeleted } ?: return
         val now = System.currentTimeMillis()
         // Pengingat berulang yang terlewat (HP mati/app tak dibuka) digulirkan ke kemunculan berikutnya.
-        val reminderAt = ReminderRepeat.fromCode(note.reminderRepeat).next(stored, now)
+        val reminderAt = ReminderRepeat.fromCode(note.reminderRepeat).next(stored, now, ReminderRepeat.anchorDay(note.reminderRepeat))
         if (reminderAt < now) return
         val title = if (note.isLocked) "Jotter" else note.title.ifEmpty { "Jotter" }
         val body = when {

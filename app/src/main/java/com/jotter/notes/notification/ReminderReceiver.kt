@@ -80,7 +80,11 @@ class ReminderReceiver : BroadcastReceiver() {
                     val repeat = ReminderRepeat.fromCode(note?.reminderRepeat ?: 0)
                     if (note != null && !note.isDeleted && repeat != ReminderRepeat.NONE) {
                         val now = System.currentTimeMillis()
-                        val updated = note.copy(reminderAt = repeat.next(note.reminderAt ?: now, now))
+                        val from = note.reminderAt ?: now
+                        val updated = note.copy(
+                            reminderAt = repeat.next(from, now, ReminderRepeat.anchorDay(note.reminderRepeat)),
+                            reminderRepeat = repeat.rolledCode(note.reminderRepeat, from)
+                        )
                         dao.update(updated)
                         ReminderScheduler.schedule(appContext, updated)
                     }

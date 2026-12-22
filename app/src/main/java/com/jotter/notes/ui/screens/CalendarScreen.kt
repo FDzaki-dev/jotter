@@ -170,7 +170,7 @@ internal fun calendarStartOffset(firstOfMonth: Calendar): Int =
 internal fun calendarEntries(day: Calendar, notes: List<Note>): List<Pair<Note, Long>> =
     notes.mapNotNull { note ->
         val from = note.reminderAt ?: return@mapNotNull null
-        ReminderRepeat.fromCode(note.reminderRepeat).occurrenceOn(from, day)?.let { note to it }
+        ReminderRepeat.fromCode(note.reminderRepeat).occurrenceOn(from, day, ReminderRepeat.anchorDay(note.reminderRepeat))?.let { note to it }
     }.sortedBy { it.second }
 
 /** Tanggal (1..31) di bulan [month] yang punya pengingat. */

@@ -371,7 +371,10 @@ fun NoteEditorScreen(
             onConfirm = { millis, repeat ->
                 // Pengingat sekali jalan di waktu lampau tidak akan pernah berbunyi.
                 val expired = repeat == ReminderRepeat.NONE.code && millis <= System.currentTimeMillis()
-                if (!expired) note = note.copy(reminderAt = millis, reminderRepeat = repeat)
+                // Selesai tanpa mengubah apa pun: pertahankan jangkar tanggal Bulanan.
+                val unchanged = millis == note.reminderAt &&
+                    ReminderRepeat.fromCode(repeat) == ReminderRepeat.fromCode(note.reminderRepeat)
+                if (!expired && !unchanged) note = note.copy(reminderAt = millis, reminderRepeat = repeat)
                 showReminderPicker = false
                 scope.launch {
                     snackbarHostState.showSnackbar(

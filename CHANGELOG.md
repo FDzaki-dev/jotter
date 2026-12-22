@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [v2_Batch127] - 2026-12-22
+### Fixed (debugging cacat bawaan, Fase 4: pengingat bulanan)
+- Pengingat bulanan tanggal 29–31 kembali ke tanggal asli setelah melewati bulan pendek
+### Verified
+- Run 59 (Batch126): semua LULUS (tes 58)
+
 ## [v2_Batch126] - 2026-12-22
 ### Fixed (debugging cacat bawaan, Fase 4: updater)
 - Membatalkan pemasangan tidak lagi membuat pembaruan dianggap sudah terpasang

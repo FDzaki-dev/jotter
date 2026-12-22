@@ -79,12 +79,18 @@ jobs:
             echo ""
             echo "**Commit:** \`${{ steps.ver.outputs.short_sha }}\` — ${{ steps.ver.outputs.commit_msg }}"
             echo ""
+            echo "[Unduh APK](${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ steps.ver.outputs.tag }}) · [Semua rilis](${{ github.server_url }}/${{ github.repository }}/releases)"
+            echo ""
+            echo "<details><summary><b>Ukuran APK</b></summary>"
+            echo ""
             echo "| APK | Ukuran |"
             echo "|---|---|"
             for f in app/build/outputs/apk/release/Jotter-v*.apk; do
               [ -e "$f" ] || continue
               echo "| $(basename "$f") | $(du -h "$f" | cut -f1) |"
             done
+            echo ""
+            echo "</details>"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload failure logs

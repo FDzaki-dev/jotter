@@ -1,4 +1,8 @@
+<div align="center">
+
 # Jotter
+
+**Catatan Android yang 100% offline.** Tanpa akun, tanpa cloud.
 
 [![Build and Release APK](https://github.com/FDzaki-dev/jotter/actions/workflows/release.yml/badge.svg)](https://github.com/FDzaki-dev/jotter/actions/workflows/release.yml)
 [![Android CI Gate](https://github.com/FDzaki-dev/jotter/actions/workflows/android-ci.yml/badge.svg)](https://github.com/FDzaki-dev/jotter/actions/workflows/android-ci.yml)
@@ -7,71 +11,83 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.20-7F52FF)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4)
 
-Aplikasi catatan Android **100% offline**, ditulis native dengan Kotlin dan Jetpack Compose. Tampilan bergaya iOS, mode gelap, tanpa akun dan tanpa cloud.
+[**Unduh APK**](https://github.com/FDzaki-dev/jotter/releases/latest) · [Lapor bug](https://github.com/FDzaki-dev/jotter/issues/new?template=bug_report.md) · [Usul fitur](https://github.com/FDzaki-dev/jotter/issues/new?template=feature_request.md) · [Changelog](CHANGELOG.md)
 
-## Fitur
+</div>
 
-- **Catatan teks dan checklist** dengan 9 warna kategori
-- **Kalender dan pengingat** per catatan
-- **Kunci catatan** dengan PIN atau biometrik
-- **Arsip dan sampah**, swipe untuk arsip atau hapus, dengan Urungkan
-- **4 mode tampilan** (Daftar, Detail, Petak, Petak Besar), pencarian, dan 4 mode pengurutan
-- **Tema**: AMOLED dan tiga tema gradasi (Aurora, Senja, Samudra)
-- **Backup dan restore lokal** (JSON) dengan pemulihan manual lewat file picker
-- **Pembaruan dalam aplikasi** dari GitHub Releases
-- **Crash logger** lokal (`Documents/Jotter/logs/`)
+## Pintasan
 
-Status verifikasi tiap fitur ada di [`docs/MAIN_GOALS.md`](docs/MAIN_GOALS.md).
+| Pengguna | Pengembang |
+|---|---|
+| [Rilis terbaru](https://github.com/FDzaki-dev/jotter/releases/latest) | [Android CI Gate](https://github.com/FDzaki-dev/jotter/actions/workflows/android-ci.yml) |
+| [Semua rilis](https://github.com/FDzaki-dev/jotter/releases) | [Build dan rilis](https://github.com/FDzaki-dev/jotter/actions/workflows/release.yml) |
+| [Daftar isu](https://github.com/FDzaki-dev/jotter/issues) | [Status fitur](docs/MAIN_GOALS.md) |
+| [Kebijakan keamanan](SECURITY.md) | [Panduan kontribusi](CONTRIBUTING.md) |
 
 ## Instalasi
 
-Unduh APK dari halaman [Releases](https://github.com/FDzaki-dev/jotter/releases/latest). Bila ragu, pilih `arm64-v8a` (mayoritas HP 64-bit modern). Persyaratan: Android 12 atau lebih baru.
+Unduh APK dari [Releases](https://github.com/FDzaki-dev/jotter/releases/latest). Bila ragu, pilih `arm64-v8a`. Butuh Android 12 atau lebih baru.
 
-## Build
+## Fitur
 
-Build resmi berjalan otomatis lewat GitHub Actions: push ke `main` membangun, menandatangani, dan menerbitkan APK sebagai GitHub Release.
+<details open>
+<summary><b>Menulis</b></summary>
 
-`Android CI Gate` memvalidasi hasil kompilasi (debug dan release, termasuk R8) di setiap PR dan push ke `main`, secara paralel dengan analisis lint dan pemeriksaan invarian repo.
+- Catatan teks dan checklist (mode lihat dan sunting, seret untuk mengurutkan)
+- Warna, label, pencarian, empat mode tampilan dan pengurutan
+- Panduan penggunaan di dalam app: Pengaturan > Panduan
 
-Build manual membutuhkan JDK 17, Android SDK, dan Gradle 8.14 (proyek ini tidak menyertakan Gradle wrapper):
+</details>
+
+<details>
+<summary><b>Pengingat dan akses cepat</b></summary>
+
+- Kalender, pengingat sekali atau berulang, pin ke status bar
+- Widget layar utama, pintasan ikon app, terima teks dari menu Bagikan
+
+</details>
+
+<details>
+<summary><b>Privasi dan data</b></summary>
+
+- Kunci PIN atau biometrik, kunci per catatan
+- Arsip dan Sampah dengan Urungkan
+- Backup lokal (manual dan mingguan), impor Google Keep, ColorNote, teks; ekspor Markdown dan teks
+
+</details>
+
+## Untuk pengembang
+
+<details>
+<summary><b>Build</b></summary>
+
+Push ke `main` membangun, menandatangani, dan menerbitkan APK lewat GitHub Actions. Build manual butuh JDK 17, Android SDK, dan Gradle 8.14 (tanpa wrapper):
 
 ```bash
 gradle :app:assembleRelease
 ```
 
-APK per arsitektur ada di `app/build/outputs/apk/release/`. Tanpa `key.properties`, build release ditandatangani dengan kunci debug. Versi build lokal bernama `2.0.0-dev`; versi rilis (`2.0.0-buildN`) diberikan oleh CI.
+</details>
 
-## Teknologi
+<details>
+<summary><b>Kualitas</b></summary>
 
-| Area | Pilihan |
-|---|---|
-| Bahasa / UI | Kotlin 2.2.20, Jetpack Compose (BOM 2025.06.00), Material 3 |
-| Navigasi | Navigation Compose |
-| Penyimpanan | Room 2.7.0 (KSP) |
-| Keamanan | EncryptedSharedPreferences, BiometricPrompt |
-| Jaringan | OkHttp, Okio (pembaruan aplikasi) |
-| Build | AGP 8.11.1, minSdk 31, targetSdk 35, R8 aktif |
+CI menjalankan build debug dan release, Android Lint, tes unit, ArchUnit, detekt, SpotBugs, dan pemeriksaan invarian repo.
 
-## Struktur repositori
+</details>
+
+<details>
+<summary><b>Teknologi dan struktur</b></summary>
+
+Kotlin 2.2.20, Jetpack Compose (Material 3), Navigation Compose, Room 2.8.5, WorkManager, AGP 8.13.2, minSdk 31, targetSdk 35.
 
 ```
-app/                  modul aplikasi (com.jotter.notes)
-.github/workflows/    release.yml (build + rilis), android-ci.yml (gerbang validasi)
-.github/scripts/      logika gerbang CI
-docs/                 dokumentasi proyek
-  MAIN_GOALS.md       status fitur dan target
-  archive/            riwayat lama (read-only)
-PROJECT_STATE.md      status teknis, aturan, dan antrean kerja
-CHANGELOG.md          riwayat perubahan per batch
+app/         modul aplikasi (com.jotter.notes)
+config/      aturan detekt dan SpotBugs
+docs/        dokumentasi dan arsip
+.github/     workflow, skrip CI, template
 ```
 
-## Dokumentasi
+</details>
 
-- [`PROJECT_STATE.md`](PROJECT_STATE.md): arsitektur, aturan proyek, dan pending queue
-- [`docs/MAIN_GOALS.md`](docs/MAIN_GOALS.md): status fitur
-- [`CHANGELOG.md`](CHANGELOG.md): riwayat perubahan
-- [`docs/archive/`](docs/archive/): riwayat lengkap batch lama dan audit era Flutter
-
-## Keamanan
-
-`release.keystore` dan `key.properties` tidak pernah di-commit (lihat `.gitignore`). CI membaca kredensial penandatanganan dari GitHub Secrets.
+Indeks dokumen: [docs/README.md](docs/README.md)

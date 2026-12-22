@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Unduh rilis terbaru
+    url: https://github.com/FDzaki-dev/jotter/releases/latest
+    about: Pastikan masalah masih ada di versi terbaru.
+  - name: Changelog
+    url: https://github.com/FDzaki-dev/jotter/blob/main/CHANGELOG.md
+    about: Lihat yang sudah diperbaiki.

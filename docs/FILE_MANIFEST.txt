@@ -86,3 +86,9 @@ docs/archive/PROJECT_STATE_v1_Flutter.md
 docs/archive/PROJECT_STATE_v2_Batch1-61.md
 gradle.properties
 settings.gradle.kts
+CONTRIBUTING.md
+SECURITY.md
+docs/README.md
+.github/ISSUE_TEMPLATE/config.yml
+docs/archive/PROJECT_STATE_v2_Batch62-128.md
+docs/archive/CHANGELOG_sampai_Batch119.md

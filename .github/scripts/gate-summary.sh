@@ -111,7 +111,36 @@ BULLETS="$(
 } > "$REPORT"
 
 echo "STATUS=${GATE}" > "$PARTS_DIR/gate.status"
-[ -n "${GITHUB_STEP_SUMMARY:-}" ] && cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+# Halaman Summary dibuat ringkas: judul + hitungan, pemeriksaan bermasalah saja yang terbuka, sisanya bisa diciutkan.
+# (laporan-untuk-claude.txt tetap lengkap.)
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  CHECKS="$(printf '%s\n' "$BULLETS" | grep '^- ' | grep -vE '^- (Gerbang|Mode|Artifact):')"
+  TOTAL="$(printf '%s\n' "$CHECKS" | grep -c '^- ')"
+  OKN="$(printf '%s\n' "$CHECKS" | grep -c '✅')"
+  BAD="$(printf '%s\n' "$CHECKS" | grep -v '✅')"
+  REPO_URL="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-}"
+  OPEN=""; [ -n "$BAD" ] && OPEN=" open"
+  {
+    echo "## Jotter CI: $(lbl "$GATE") · ${OKN}/${TOTAL} pemeriksaan lulus"
+    if [ -n "$BAD" ]; then echo; printf '%s\n' "$BAD"; fi
+    echo
+    echo "[Rilis](${REPO_URL}/releases/latest) · [Riwayat run](${REPO_URL}/actions) · [Changelog](${REPO_URL}/blob/main/CHANGELOG.md) · [Lapor bug](${REPO_URL}/issues/new?template=bug_report.md)"
+    echo
+    echo "Artifact: \`${ART_NAME}\`"
+    echo
+    echo "<details${OPEN}><summary><b>Daftar pemeriksaan (${TOTAL})</b></summary>"
+    echo
+    printf '%s\n' "$CHECKS"
+    echo
+    echo "</details>"
+    echo
+    echo "<details><summary><b>Detail: durasi dan timeline</b></summary>"
+    echo
+    sed -n '/^## Detail gerbang/,$p' "$REPORT" | sed 's/^## /#### /'
+    echo
+    echo "</details>"
+  } >> "$GITHUB_STEP_SUMMARY"
+fi
 [ -n "${GITHUB_OUTPUT:-}" ] && { echo "gate_status=${GATE}"; echo "artifact_name=${ART_NAME}"; } >> "$GITHUB_OUTPUT"
 # Laporan tunggal untuk Claude: SATU file teks = satu-satunya isi artifact final.
 # Per file dipotong ke ekor PER_FILE_CAP byte; total dipotong ke MAX_REPORT_BYTES.

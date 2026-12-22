@@ -2,7 +2,6 @@ package com.jotter.notes.ui.components
 
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -18,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
@@ -31,7 +29,8 @@ import com.jotter.notes.data.NoteLabels
 import com.jotter.notes.data.NoteType
 import com.jotter.notes.data.ReminderRepeat
 import com.jotter.notes.ui.theme.JotterSecondaryLabel
-import com.jotter.notes.ui.theme.JotterSurface
+import com.jotter.notes.ui.theme.LocalRelief
+import com.jotter.notes.ui.theme.zRaised
 import com.jotter.notes.ui.theme.noteColorFor
 import java.util.Calendar
 import kotlin.math.abs
@@ -42,7 +41,7 @@ import kotlin.math.abs
 enum class CardDensity { COMPACT, DETAIL, GRID, GRID_LARGE }
 
 private const val ArmedFraction = 0.45f
-private const val PressedScale = 0.97f
+private val CardShape = RoundedCornerShape(16.dp)
 private val AccentWidth = 4.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -109,7 +108,8 @@ fun NoteCard(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(16.dp))
+                    .padding(end = 5.dp, bottom = 5.dp)
+                    .clip(CardShape)
                     .background((bg as Color).copy(alpha = if (armed || bg == Color.Transparent) 1f else 0.45f))
                     .padding(horizontal = 20.dp),
                 contentAlignment = alignment as Alignment
@@ -137,7 +137,8 @@ private fun NoteCardContent(note: Note, onTap: () -> Unit, onLongPress: (() -> U
     // transparan di tema gradasi - lihat riwayat Batch56 di PROJECT_STATE.md utk detail lengkap).
     // v2_Batch61: sumbernya `JotterSurface` (Color.kt, dikonsolidasi dari local OpaqueCardBase,
     // nilai sama). Fraksi lerp 0.32 - identitas warna kategori makin jelas dibedakan.
-    val cardBackground = lerp(JotterSurface, accentColor, 0.32f)
+    val relief = LocalRelief.current
+    val cardBackground = lerp(relief.raised, accentColor, 0.32f)
 
     // Checklist "semua item tercentang" - treatment visual grayed-out+strikethrough + badge
     // centang, meniru kartu "Daftar barang" di video showcase (berlaku di semua mode termasuk grid).
@@ -173,20 +174,14 @@ private fun NoteCardContent(note: Note, onTap: () -> Unit, onLongPress: (() -> U
     // yang secara teori sama tapi gak pernah benar2 diverifikasi via compile di sandbox ini.
     val secondaryColor = JotterSecondaryLabel
 
-    // Kartu mengecil sedikit saat ditekan (pengganti ripple). Nilai dibaca di graphicsLayer: tanpa recomposition per frame.
+    // Ditekan = kartu masuk jadi cekung (pengganti ripple). State dibaca saat menggambar.
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val pressScale = animateFloatAsState(if (pressed) PressedScale else 1f, label = "tekanKartu")
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .graphicsLayer {
-                scaleX = pressScale.value
-                scaleY = pressScale.value
-            }
-            .clip(RoundedCornerShape(16.dp))
-            .background(cardBackground)
+            .zRaised(relief, CardShape, face = cardBackground, pressed = { pressed })
             // Digambar (bukan Box fillMaxHeight): di daftar, tinggi Row tak terbatas sehingga Box setinggi 0.
             .drawBehind { drawRect(accentColor, size = Size(AccentWidth.toPx(), size.height)) }
             // v2_Batch86: long-press = sematkan ke status bar (onLongPress null di layar lain = perilaku lama).

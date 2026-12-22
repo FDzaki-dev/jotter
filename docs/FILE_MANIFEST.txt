@@ -49,6 +49,7 @@ app/src/main/java/com/jotter/notes/ui/screens/LockScreen.kt
 app/src/main/java/com/jotter/notes/ui/screens/NoteEditorScreen.kt
 app/src/main/java/com/jotter/notes/ui/screens/SettingsScreen.kt
 app/src/main/java/com/jotter/notes/ui/theme/Color.kt
+app/src/main/java/com/jotter/notes/ui/theme/Relief.kt
 app/src/main/java/com/jotter/notes/ui/theme/Theme.kt
 app/src/main/java/com/jotter/notes/updater/ReleaseDownloader.kt
 app/src/main/java/com/jotter/notes/updater/UpdateChecker.kt

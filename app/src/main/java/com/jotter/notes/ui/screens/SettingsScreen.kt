@@ -19,7 +19,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Brush
@@ -48,6 +47,8 @@ import com.jotter.notes.backup.NoteImporter
 import com.jotter.notes.backup.RestoreResult
 import com.jotter.notes.data.AppDatabase
 import com.jotter.notes.ui.theme.JotterSecondaryLabel
+import com.jotter.notes.ui.theme.LocalRelief
+import com.jotter.notes.ui.theme.zRaised
 import com.jotter.notes.ui.components.JotterHeader
 import com.jotter.notes.ui.components.JotterSheet
 import com.jotter.notes.ui.components.NoWindowInsets
@@ -602,12 +603,6 @@ private enum class HubSheet { SECURITY, BACKUP }
 private val TileShape = RoundedCornerShape(20.dp)
 private val SwatchShape = RoundedCornerShape(16.dp)
 private val CompactHeight = 520.dp
-private val TileBrush = Brush.linearGradient(
-    listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.05f))
-)
-private val TileBorderBrush = Brush.linearGradient(
-    listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.06f))
-)
 private val SwatchBrushes = AppTheme.entries.associateWith { Brush.verticalGradient(it.previewSwatch) }
 
 private class HubAccent(val solid: Color) {
@@ -638,16 +633,10 @@ private fun HubTile(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val relief = LocalRelief.current
     Column(
         modifier
-            .graphicsLayer {
-                val scale = if (pressed) 0.97f else 1f
-                scaleX = scale
-                scaleY = scale
-            }
-            .clip(TileShape)
-            .background(TileBrush)
-            .border(1.dp, TileBorderBrush, TileShape)
+            .zRaised(relief, TileShape, depth = 4.dp, pressed = { pressed })
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .padding(16.dp)
     ) {
@@ -670,9 +659,7 @@ private fun ThemeCard(current: AppTheme, onSelect: (AppTheme) -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(TileShape)
-            .background(TileBrush)
-            .border(1.dp, TileBorderBrush, TileShape)
+            .zRaised(LocalRelief.current, TileShape, depth = 4.dp)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -728,9 +715,7 @@ private fun UpdateCard(
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(TileShape)
-            .background(TileBrush)
-            .border(1.dp, TileBorderBrush, TileShape)
+            .zRaised(LocalRelief.current, TileShape, depth = 4.dp)
             .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {

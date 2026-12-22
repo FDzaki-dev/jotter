@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,7 +36,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -58,6 +56,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.jotter.notes.LaunchAction
+import com.jotter.notes.ui.theme.LocalRelief
+import com.jotter.notes.ui.theme.zAccentWell
+import com.jotter.notes.ui.theme.zGroove
 import com.jotter.notes.LaunchActions
 import com.jotter.notes.auth.AuthManager
 import com.jotter.notes.data.AppDatabase
@@ -92,7 +93,6 @@ private val tabs = listOf(
     TabItem("Pengaturan", Icons.Default.Settings),
 )
 
-private val TabBarDivider = Color.White.copy(alpha = 0.08f)
 private val TabIndicatorShape = RoundedCornerShape(14.dp)
 
 // v2_Batch87: bar tab kompak. NavigationBar M3 memaksa tinggi minimum 80dp + label besar; di sini
@@ -101,8 +101,9 @@ private val TabIndicatorShape = RoundedCornerShape(14.dp)
 private fun CompactTabBar(selectedPage: Int, onSelect: (Int) -> Unit) {
     val haptic = LocalHapticFeedback.current
     val currentOnSelect by rememberUpdatedState(onSelect)
+    val relief = LocalRelief.current
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(TabBarDivider))
+        Box(Modifier.zGroove(relief))
         Row(
             Modifier
                 .fillMaxWidth()
@@ -148,8 +149,7 @@ private fun CompactTabBar(selectedPage: Int, onSelect: (Int) -> Unit) {
                 ) {
                     Box(
                         Modifier
-                            .clip(TabIndicatorShape)
-                            .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else Color.Transparent)
+                            .then(if (selected) Modifier.zAccentWell(relief, TabIndicatorShape) else Modifier)
                             .padding(horizontal = 18.dp, vertical = 3.dp),
                         contentAlignment = Alignment.Center
                     ) {

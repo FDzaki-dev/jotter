@@ -13,6 +13,7 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -27,7 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 // v2_Batch51: user minta alternatif dari AMOLED hardcode - 3 tema gradasi baru ditambah,
 // AMOLED tetap default (0 perubahan visual bagi user yang gak pernah buka pemilih tema).
 enum class AppTheme(val label: String, val previewSwatch: List<Color>) {
-    AMOLED("AMOLED Klasik", listOf(Color(0xFF000000), Color(0xFF1C1C1E))),
+    AMOLED("AMOLED Klasik", listOf(Color(0xFF14171F), Color(0xFF1D222D))),
     AURORA("Aurora", listOf(Color(0xFF0F0C29), Color(0xFF302B63), Color(0xFF24243E))),
     SUNSET("Senja", listOf(Color(0xFF1A0B2E), Color(0xFF5C1A45), Color(0xFF8B2F5C))),
     OCEAN("Samudra", listOf(Color(0xFF001220), Color(0xFF063C4B), Color(0xFF0B5E6B)))
@@ -69,9 +70,10 @@ object ThemeManager {
 private fun colorSchemeFor(theme: AppTheme) = if (theme == AppTheme.AMOLED) {
     darkColorScheme(
         primary = Color(0xFF007AFF),
-        background = JotterBackground,
-        surface = JotterSurface,
+        background = reliefFor(theme).canvas,
+        surface = reliefFor(theme).raised,
         surfaceVariant = JotterSurfaceElevated,
+        surfaceContainer = reliefFor(theme).raised,
         onBackground = JotterLabel,
         onSurface = JotterLabel,
     )
@@ -104,7 +106,7 @@ private fun colorSchemeFor(theme: AppTheme) = if (theme == AppTheme.AMOLED) {
 }
 
 internal fun gradientFor(theme: AppTheme): List<Color> =
-    if (theme == AppTheme.AMOLED) listOf(JotterBackground, JotterBackground) else theme.previewSwatch
+    if (theme == AppTheme.AMOLED) List(2) { reliefFor(theme).canvas } else theme.previewSwatch
 
 val JotterShapes = Shapes(
     extraSmall = RoundedCornerShape(6.dp),
@@ -146,21 +148,23 @@ fun JotterTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val theme by ThemeManager.flow(context).collectAsState()
 
-    MaterialTheme(
-        colorScheme = colorSchemeFor(theme),
-        shapes = JotterShapes,
-        typography = JotterTypography,
-    ) {
-        // Gradient (atau solid hitam utk AMOLED) digambar SEKALI di sini, di root - semua
-        // screen anak otomatis "tembus" lihat ini krn Scaffold mereka pakai
-        // colorScheme.background apa adanya (transparent utk tema gradasi), 0 screen lain
-        // perlu disentuh satu2.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(Brush.verticalGradient(gradientFor(theme)))
+    CompositionLocalProvider(LocalRelief provides reliefFor(theme)) {
+        MaterialTheme(
+            colorScheme = colorSchemeFor(theme),
+            shapes = JotterShapes,
+            typography = JotterTypography,
         ) {
-            content()
+            // Gradient (atau solid hitam utk AMOLED) digambar SEKALI di sini, di root - semua
+            // screen anak otomatis "tembus" lihat ini krn Scaffold mereka pakai
+            // colorScheme.background apa adanya (transparent utk tema gradasi), 0 screen lain
+            // perlu disentuh satu2.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Brush.verticalGradient(gradientFor(theme)))
+            ) {
+                content()
+            }
         }
     }
 }

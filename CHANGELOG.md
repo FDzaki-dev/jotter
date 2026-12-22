@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [v2_Batch135] - 2026-12-22
+### Added
+- Mesin relief 3D (timbul/cekung) bersama untuk semua tema
+### Changed
+- Kartu catatan, ubin Pengaturan, dan bar tab bergaya timbul/cekung
+- Latar tema AMOLED menjadi abu-biru sangat gelap agar kedalaman terlihat
+
 ## [v2_Batch134] - 2026-12-22
 ### Changed
 - Repository dirapikan: README baru dengan pintasan, panduan kontribusi, kebijakan keamanan, indeks dokumentasi, riwayat lama diarsipkan

@@ -1,5 +1,6 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.components.ReliefDialog
 import com.jotter.notes.ui.components.ReliefListItem
 import com.jotter.notes.ui.components.ReliefSwitch
 import com.jotter.notes.ui.components.ReliefSnackbarHost
@@ -470,9 +471,8 @@ fun SettingsScreen(
     }
 
     pendingRestore?.let { info ->
-        AlertDialog(
+        ReliefDialog(
             onDismissRequest = { pendingRestore = null },
-            containerColor = OpaqueSurfaceContainer,
             title = { Text("Pulihkan dari Backup?") },
             text = {
                 val dateStr = java.text.SimpleDateFormat("d MMM yyyy, HH:mm", java.util.Locale.forLanguageTag("id-ID"))
@@ -498,9 +498,8 @@ fun SettingsScreen(
     }
 
     if (pendingDisablePin) {
-        AlertDialog(
+        ReliefDialog(
             onDismissRequest = { pendingDisablePin = false },
-            containerColor = OpaqueSurfaceContainer,
             title = { Text("Matikan Kunci PIN?") },
             text = { Text("Aplikasi tidak lagi meminta PIN/biometrik saat dibuka. Catatan yang masih terkunci butuh PIN baru lagi nanti untuk dibuka. Lanjutkan?") },
             confirmButton = {
@@ -523,9 +522,8 @@ fun SettingsScreen(
     }
 
     if (showBackupConfirm) {
-        AlertDialog(
+        ReliefDialog(
             onDismissRequest = { showBackupConfirm = false },
-            containerColor = OpaqueSurfaceContainer,
             title = { Text("Backup Sekarang?") },
             text = { Text("Simpan salinan semua catatan ke Documents/Jotter/backup. Catatan terkunci disimpan tanpa isi asli, demi keamanan. Lanjutkan?") },
             confirmButton = {
@@ -550,9 +548,8 @@ fun SettingsScreen(
     }
 
     pendingManualRestoreUri?.let { uri ->
-        AlertDialog(
+        ReliefDialog(
             onDismissRequest = { pendingManualRestoreUri = null },
-            containerColor = OpaqueSurfaceContainer,
             title = { Text("Pulihkan dari File Ini?") },
             text = { Text("Catatan dari file yang dipilih akan ditambahkan ke catatan yang ada sekarang (catatan dengan ID sama akan ditimpa versi backup). Lanjutkan?") },
             confirmButton = {

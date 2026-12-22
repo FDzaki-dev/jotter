@@ -1,5 +1,10 @@
 package com.jotter.notes.ui.components
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ListItem
@@ -229,4 +234,35 @@ fun ReliefListItem(
         trailingContent = trailingContent,
         colors = ListItemDefaults.colors(containerColor = Color.Transparent)
     )
+}
+
+/** Pengganti AlertDialog: lempeng timbul berlatar opak, tombol boleh turun baris. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun ReliefDialog(
+    onDismissRequest: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: (@Composable () -> Unit)? = null,
+    title: (@Composable () -> Unit)? = null,
+    text: (@Composable () -> Unit)? = null
+) {
+    BasicAlertDialog(onDismissRequest = onDismissRequest) {
+        Column(
+            Modifier
+                .zRaised(LocalRelief.current, MaterialTheme.shapes.extraLarge)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            CompositionLocalProvider(LocalContentColor provides Color.White) {
+                title?.let { ProvideTextStyle(MaterialTheme.typography.headlineSmall, it) }
+                text?.let {
+                    Box(Modifier.weight(1f, fill = false)) { ProvideTextStyle(MaterialTheme.typography.bodyMedium, it) }
+                }
+            }
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                dismissButton?.invoke()
+                confirmButton()
+            }
+        }
+    }
 }

@@ -39,7 +39,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.UnfoldMore
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -413,9 +412,8 @@ private fun ChecklistItemDialog(
         onDispose { activity?.lifecycle?.removeObserver(observer) }
     }
 
-    AlertDialog(
+    ReliefDialog(
         onDismissRequest = { onDialog(null) },
-        containerColor = OpaqueSurfaceContainer,
         title = { Text(if (adding) "Tambah Barang" else "Sunting") },
         text = {
             OutlinedTextField(

@@ -1,5 +1,6 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.components.ReliefDialog
 import com.jotter.notes.ui.components.ReliefListItem
 import com.jotter.notes.ui.theme.LocalRelief
 import com.jotter.notes.ui.theme.zRecessed
@@ -456,9 +457,8 @@ fun HomeScreen(
     }
 
     restoreSuggestion?.let { info ->
-        AlertDialog(
+        ReliefDialog(
             onDismissRequest = { restoreSuggestion = null },
-            containerColor = OpaqueSurfaceContainer,
             title = { Text("Pulihkan Catatan?") },
             text = {
                 val dateStr = java.text.SimpleDateFormat("d MMM yyyy, HH:mm", java.util.Locale.forLanguageTag("id-ID"))

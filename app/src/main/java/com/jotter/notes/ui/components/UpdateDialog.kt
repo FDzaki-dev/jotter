@@ -3,7 +3,6 @@ package com.jotter.notes.ui.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
@@ -38,9 +37,8 @@ fun UpdateDialog(
     onInstall: (file: File, tagName: String) -> Unit
 ) {
     when (state) {
-        is UpdaterUiState.Available -> AlertDialog(
+        is UpdaterUiState.Available -> ReliefDialog(
             onDismissRequest = onDismiss,
-            containerColor = OpaqueSurfaceContainer,
             title = { Text("Pembaruan Tersedia") },
             text = {
                 Column(Modifier.fillMaxWidth()) {
@@ -69,17 +67,15 @@ fun UpdateDialog(
             dismissButton = { ReliefTextButton(onClick = onDismiss) { Text("Nanti") } }
         )
 
-        is UpdaterUiState.NoMatchingAsset -> AlertDialog(
+        is UpdaterUiState.NoMatchingAsset -> ReliefDialog(
             onDismissRequest = onDismiss,
-            containerColor = OpaqueSurfaceContainer,
             title = { Text("Pembaruan Tersedia") },
             text = { Text("Rilis ${state.release.tagName} ditemukan, tapi tidak ada APK yang cocok dengan arsitektur perangkat ini.") },
             confirmButton = { ReliefTextButton(onClick = onDismiss) { Text("OK") } }
         )
 
-        is UpdaterUiState.Downloading -> AlertDialog(
+        is UpdaterUiState.Downloading -> ReliefDialog(
             onDismissRequest = {}, // non-dismissable selama unduhan berjalan
-            containerColor = OpaqueSurfaceContainer,
             title = { Text("Mengunduh Pembaruan") },
             text = {
                 Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
@@ -98,9 +94,8 @@ fun UpdateDialog(
             confirmButton = {}
         )
 
-        is UpdaterUiState.ReadyToInstall -> AlertDialog(
+        is UpdaterUiState.ReadyToInstall -> ReliefDialog(
             onDismissRequest = onDismiss,
-            containerColor = OpaqueSurfaceContainer,
             title = { Text("Siap Dipasang") },
             text = { Text("Pembaruan sudah selesai diunduh. Lanjutkan proses instalasi?") },
             confirmButton = {
@@ -109,25 +104,22 @@ fun UpdateDialog(
             dismissButton = { ReliefTextButton(onClick = onDismiss) { Text("Batal") } }
         )
 
-        is UpdaterUiState.UpToDate -> AlertDialog(
+        is UpdaterUiState.UpToDate -> ReliefDialog(
             onDismissRequest = onDismiss,
-            containerColor = OpaqueSurfaceContainer,
             title = { Text("Sudah Terbaru") },
             text = { Text("Kamu sudah memakai versi terbaru Jotter.") },
             confirmButton = { ReliefTextButton(onClick = onDismiss) { Text("OK") } }
         )
 
-        is UpdaterUiState.CheckError -> AlertDialog(
+        is UpdaterUiState.CheckError -> ReliefDialog(
             onDismissRequest = onDismiss,
-            containerColor = OpaqueSurfaceContainer,
             title = { Text("Gagal Memeriksa Pembaruan") },
             text = { Text(state.message) },
             confirmButton = { ReliefTextButton(onClick = onDismiss) { Text("OK") } }
         )
 
-        is UpdaterUiState.DownloadError -> AlertDialog(
+        is UpdaterUiState.DownloadError -> ReliefDialog(
             onDismissRequest = onDismiss,
-            containerColor = OpaqueSurfaceContainer,
             title = { Text("Gagal Mengunduh") },
             text = { Text(state.message) },
             confirmButton = { ReliefTextButton(onClick = onDismiss) { Text("OK") } }

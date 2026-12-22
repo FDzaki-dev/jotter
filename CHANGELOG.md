@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## [v2_Batch142] - 2026-12-22
+### Changed
+- Dialog di Beranda, Pengaturan, checklist, dan pembaruan bergaya relief
+
 ## [v2_Batch141] - 2026-12-22
 ### Changed
 - Saklar, baris menu, kolom cari, dan notifikasi Pengaturan bergaya relief

@@ -1,5 +1,6 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.components.FitText
 import com.jotter.notes.ui.components.ReliefDialog
 import com.jotter.notes.ui.components.ReliefListItem
 import com.jotter.notes.ui.components.ReliefSwitch
@@ -685,11 +686,11 @@ private fun ThemeCard(current: AppTheme, onSelect: (AppTheme) -> Unit) {
                         if (isSelected) Icon(Icons.Default.Check, "Aktif", tint = Color.White)
                     }
                     Spacer(Modifier.height(4.dp))
-                    Text(
+                    // Lima tema sebaris: nama mengecil, tidak pernah pecah di tengah kata.
+                    FitText(
                         theme.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        textAlign = TextAlign.Center,
-                        color = if (isSelected) Color.White else JotterSecondaryLabel
+                        MaterialTheme.typography.labelSmall,
+                        if (isSelected) Color.White else JotterSecondaryLabel
                     )
                 }
             }

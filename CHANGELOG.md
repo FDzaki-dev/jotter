@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## [v2_Batch147] - 2026-12-22
+### Added
+- Tema Burgundy: anggur tua dan emas, huruf serif, bingkai ganda, garis ornamen
+
 ## [v2_Batch146] - 2026-12-22
 ### Changed
 - Dialog pembaruan dirapikan: kartu versi, catatan rilis bersih, bar unduhan

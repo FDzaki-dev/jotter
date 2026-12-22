@@ -1,5 +1,7 @@
 package com.jotter.notes.ui.theme
 
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalRippleConfiguration
@@ -34,7 +36,8 @@ enum class AppTheme(val label: String, val previewSwatch: List<Color>) {
     AMOLED("AMOLED Klasik", listOf(Color(0xFF14171F), Color(0xFF1D222D))),
     AURORA("Aurora", listOf(Color(0xFF0F0C29), Color(0xFF302B63), Color(0xFF24243E))),
     SUNSET("Senja", listOf(Color(0xFF1A0B2E), Color(0xFF5C1A45), Color(0xFF8B2F5C))),
-    OCEAN("Samudra", listOf(Color(0xFF001220), Color(0xFF063C4B), Color(0xFF0B5E6B)))
+    OCEAN("Samudra", listOf(Color(0xFF001220), Color(0xFF063C4B), Color(0xFF0B5E6B))),
+    BURGUNDY("Burgundy", listOf(Color(0xFF6B1422), Color(0xFF4A0E17), Color(0xFF210509)))
 }
 
 // Singleton ringan (bukan ViewModel penuh) - state tema perlu diakses dari 2 tempat yang gak
@@ -70,7 +73,37 @@ object ThemeManager {
     }
 }
 
-private fun colorSchemeFor(theme: AppTheme) = if (theme == AppTheme.AMOLED) {
+// Old Money Burgundy (varian gelap): anggur tua, emas sampanye, gading.
+internal val ChampagneGold = Color(0xFFC5A059)
+internal val BurgundyImperial = Color(0xFF4A0E17)
+internal val ObsidianVelvet = Color(0xFF120B0D)
+internal val EspressoMahogany = Color(0xFF1D1215)
+
+private val BurgundyScheme = darkColorScheme(
+    primary = Color(0xFFE5B8BE),
+    onPrimary = Color(0xFF2B060C),
+    primaryContainer = BurgundyImperial,
+    onPrimaryContainer = Color(0xFFF5EFE6),
+    secondary = ChampagneGold,
+    onSecondary = Color(0xFF261A04),
+    secondaryContainer = Color(0xFF473514),
+    onSecondaryContainer = Color(0xFFF3E7CE),
+    tertiary = Color(0xFFD99B9B),
+    onTertiary = Color(0xFF2B060C),
+    background = Color.Transparent,
+    onBackground = Color(0xFFF5EFE6),
+    surface = EspressoMahogany,
+    onSurface = Color(0xFFF5EFE6),
+    surfaceVariant = Color(0xFF2C1B20),
+    onSurfaceVariant = Color(0xFFB8A9AC),
+    surfaceContainer = Color(0xFF25161A),
+    outline = Color(0xFF3A2429),
+    outlineVariant = Color(0x4DC5A059),
+)
+
+private fun colorSchemeFor(theme: AppTheme) = if (theme == AppTheme.BURGUNDY) {
+    BurgundyScheme
+} else if (theme == AppTheme.AMOLED) {
     darkColorScheme(
         primary = Color(0xFF007AFF),
         background = reliefFor(theme).canvas,
@@ -109,7 +142,11 @@ private fun colorSchemeFor(theme: AppTheme) = if (theme == AppTheme.AMOLED) {
 }
 
 internal fun gradientFor(theme: AppTheme): List<Color> =
-    if (theme == AppTheme.AMOLED) List(2) { reliefFor(theme).canvas } else theme.previewSwatch
+    when (theme) {
+        AppTheme.AMOLED -> List(2) { reliefFor(theme).canvas }
+        AppTheme.BURGUNDY -> listOf(EspressoMahogany, ObsidianVelvet)
+        else -> theme.previewSwatch
+    }
 
 val JotterShapes = Shapes(
     extraSmall = RoundedCornerShape(6.dp),
@@ -146,6 +183,38 @@ val JotterTypography = Typography(
     labelMedium = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium),
 )
 
+private val BurgundyShapes = Shapes(
+    extraSmall = RoundedCornerShape(2.dp),
+    small = RoundedCornerShape(4.dp),
+    medium = RoundedCornerShape(8.dp),
+    large = RoundedCornerShape(12.dp),
+    extraLarge = RoundedCornerShape(16.dp),
+)
+
+private fun serif(size: Int, line: Int, weight: FontWeight, spacing: Double) = TextStyle(
+    fontFamily = FontFamily.Serif,
+    fontSize = size.sp,
+    lineHeight = line.sp,
+    fontWeight = weight,
+    letterSpacing = spacing.sp
+)
+
+private fun sans(size: Int, line: Int, weight: FontWeight, spacing: Double) =
+    serif(size, line, weight, spacing).copy(fontFamily = FontFamily.SansSerif)
+
+private val BurgundyTypography = JotterTypography.copy(
+    displayLarge = serif(40, 48, FontWeight.Normal, -0.5),
+    headlineLarge = serif(28, 36, FontWeight.SemiBold, 0.25),
+    headlineMedium = serif(22, 28, FontWeight.Medium, 0.15),
+    headlineSmall = serif(22, 28, FontWeight.SemiBold, 0.15),
+    titleLarge = serif(18, 24, FontWeight.SemiBold, 0.5),
+    titleMedium = sans(15, 20, FontWeight.SemiBold, 0.8),
+    bodyLarge = sans(15, 24, FontWeight.Normal, 0.25),
+    bodyMedium = sans(13, 20, FontWeight.Normal, 0.2),
+    labelLarge = sans(12, 16, FontWeight.SemiBold, 1.5),
+    labelSmall = serif(11, 14, FontWeight.Normal, 0.5).copy(fontStyle = FontStyle.Italic),
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JotterTheme(content: @Composable () -> Unit) {
@@ -155,8 +224,8 @@ fun JotterTheme(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalRelief provides reliefFor(theme)) {
         MaterialTheme(
             colorScheme = colorSchemeFor(theme),
-            shapes = JotterShapes,
-            typography = JotterTypography,
+            shapes = if (theme == AppTheme.BURGUNDY) BurgundyShapes else JotterShapes,
+            typography = if (theme == AppTheme.BURGUNDY) BurgundyTypography else JotterTypography,
         ) {
             // Aturan user: tanpa riak dan tanpa efek regang gulir bawaan, di seluruh app.
             CompositionLocalProvider(LocalRippleConfiguration provides null, LocalOverscrollFactory provides null) {

@@ -81,7 +81,7 @@ fun ReliefTextButton(
     Row(
         modifier
             .heightIn(min = 48.dp)
-            .reliefButton(ButtonShape, enabled, onClick, if (primary) scheme.primary else LocalRelief.current.raised)
+            .reliefButton(ButtonShape, enabled, onClick, if (primary) LocalRelief.current.accent else LocalRelief.current.raised)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
@@ -115,7 +115,7 @@ fun ReliefFab(onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     Row(
         Modifier
             .heightIn(min = 56.dp)
-            .reliefButton(ButtonShape, true, onClick, MaterialTheme.colorScheme.primary)
+            .reliefButton(ButtonShape, true, onClick, LocalRelief.current.accent)
             .padding(horizontal = 20.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -145,7 +145,7 @@ fun ReliefChip(
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null
 ) {
-    val face = if (selected) MaterialTheme.colorScheme.primary else LocalRelief.current.raised
+    val face = if (selected) LocalRelief.current.accent else LocalRelief.current.raised
     Row(
         modifier
             .semantics { this.selected = selected }

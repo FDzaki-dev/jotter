@@ -1,5 +1,10 @@
 package com.jotter.notes.ui.components
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.graphics.Color
@@ -66,20 +71,23 @@ fun JotterHeader(
     subtitle: String? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f)) {
-            FitText(title, MaterialTheme.typography.titleLarge.zExtruded(LocalRelief.current), Color.White)
-            if (subtitle != null) {
-                Text(keepSegments(subtitle), style = MaterialTheme.typography.labelSmall, color = JotterSecondaryLabel)
+    Column {
+        Row(
+            modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                FitText(title, MaterialTheme.typography.titleLarge.zExtruded(LocalRelief.current), Color.White)
+                if (subtitle != null) {
+                    Text(keepSegments(subtitle), style = MaterialTheme.typography.labelSmall, color = JotterSecondaryLabel)
+                }
             }
+            actions()
         }
-        actions()
+        if (LocalRelief.current.ornament) OrnamentDivider()
     }
 }
 
@@ -118,3 +126,21 @@ fun FitText(text: String, style: TextStyle, color: Color, modifier: Modifier = M
 /** Pengaman 2: baris hanya boleh turun di pemisah " · ", bukan di tengah frasa. */
 private fun keepSegments(text: String): String =
     text.split(" · ").joinToString(" · ") { it.replace(' ', '\u00A0') }
+
+private const val DiamondDegrees = 45f
+
+/** Pemisah klasik: dua garis rambut dengan berlian emas di tengah. */
+@Composable
+private fun OrnamentDivider() {
+    val color = LocalRelief.current.accentRim
+    Canvas(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(12.dp)) {
+        val mid = center.y
+        val gap = 12.dp.toPx()
+        val line = 0.75.dp.toPx()
+        val faded = color.copy(alpha = 0.35f)
+        drawLine(faded, Offset(0f, mid), Offset(center.x - gap, mid), line)
+        drawLine(faded, Offset(center.x + gap, mid), Offset(size.width, mid), line)
+        val half = 4.dp.toPx()
+        rotate(DiamondDegrees) { drawRect(color, Offset(center.x - half, center.y - half), Size(half * 2, half * 2)) }
+    }
+}

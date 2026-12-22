@@ -1,5 +1,10 @@
 package com.jotter.notes.ui.theme
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -56,7 +61,31 @@ data class ReliefPalette(
     val accent: Color = Color(0xFF3B82F6),
     val accentWall: Color = Color(0xFF1D4ED8),
     val accentRim: Color = Color(0xFF93C5FD),
+    /** Radius khas tema untuk semua bidang non-lingkaran; Unspecified = ikut pemanggil. */
+    val corner: Dp = Dp.Unspecified,
+    /** Bingkai dalam (garis ganda) pada lempeng besar; Unspecified = tanpa bingkai. */
+    val frame: Color = Color.Unspecified,
+    val ornament: Boolean = false,
 )
+
+private val BurgundyRelief = ReliefPalette(
+    cavity = Color(0xFF070304),
+    recessed = Color(0xFF12090B),
+    canvas = EspressoMahogany,
+    raised = Color(0xFF2C1B20),
+    bevel = lerp(Color(0xFF2C1B20), ChampagneGold, 0.65f),
+    rim = lerp(Color(0xFF2C1B20), ChampagneGold, 0.3f),
+    wall = Color(0xFF0B0405),
+    accent = Color(0xFF6B1422),
+    accentWall = BurgundyImperial,
+    accentRim = ChampagneGold,
+    corner = 6.dp,
+    frame = ChampagneGold.copy(alpha = 0.25f),
+    ornament = true,
+)
+
+private fun ReliefPalette.shapeFor(shape: Shape): Shape =
+    if (corner.isSpecified && shape != CircleShape) RoundedCornerShape(corner) else shape
 
 private val NeutralRelief = ReliefPalette(
     cavity = Color(0xFF050608),
@@ -85,7 +114,11 @@ private fun tinted(colors: List<Color>): ReliefPalette {
 }
 
 private val Palettes = AppTheme.entries.associateWith {
-    if (it == AppTheme.AMOLED) NeutralRelief else tinted(it.previewSwatch)
+    when (it) {
+        AppTheme.AMOLED -> NeutralRelief
+        AppTheme.BURGUNDY -> BurgundyRelief
+        else -> tinted(it.previewSwatch)
+    }
 }
 
 fun reliefFor(theme: AppTheme): ReliefPalette = Palettes.getValue(theme)
@@ -122,7 +155,20 @@ fun Modifier.zRaised(
 ): Modifier = this
     .padding(end = depth, bottom = depth)
     .drawWithCache {
-        val base = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
+        val themed = palette.shapeFor(shape)
+        val base = Path().apply { addOutline(themed.createOutline(size, layoutDirection, this@drawWithCache)) }
+        val gap = 4.dp.toPx()
+        val framed = palette.frame.isSpecified && shape != CircleShape && size.height >= 64.dp.toPx()
+        val frame = if (framed) {
+            val inner = Size(size.width - gap * 2, size.height - gap * 2)
+            Path().apply {
+                addOutline(themed.createOutline(inner, layoutDirection, this@drawWithCache))
+                translate(Offset(gap, gap))
+            }
+        } else {
+            null
+        }
+        val hairline = Stroke(0.75.dp.toPx())
         val light = edge(base, 1.5.dp.toPx(), 1.5.dp.toPx())
         val shade = edge(base, -2.dp.toPx(), -2.dp.toPx())
         val well = Well(base, 3.dp.toPx(), 1.5.dp.toPx())
@@ -141,6 +187,7 @@ fun Modifier.zRaised(
                 drawPath(base, face)
                 drawPath(light, bevel)
                 drawPath(shade, palette.cavity)
+                if (frame != null) drawPath(frame, palette.frame, style = hairline)
             }
         }
     }
@@ -149,7 +196,7 @@ fun Modifier.zRaised(
         translationX = shift
         translationY = shift
     }
-    .clip(shape)
+    .clip(palette.shapeFor(shape))
 
 /** [2] Cekungan. Isi warna aksen lewat parameter untuk [3] cekungan aksen. */
 fun Modifier.zRecessed(
@@ -160,9 +207,10 @@ fun Modifier.zRecessed(
     rim: Color = palette.rim,
     inset: Dp = 5.dp,
 ): Modifier = this
-    .clip(shape)
+    .clip(palette.shapeFor(shape))
     .drawWithCache {
-        val base = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
+        val themed = palette.shapeFor(shape)
+        val base = Path().apply { addOutline(themed.createOutline(size, layoutDirection, this@drawWithCache)) }
         val well = Well(base, inset.toPx(), 1.5.dp.toPx())
         onDrawBehind { drawWell(base, well, face, cavity, rim) }
     }

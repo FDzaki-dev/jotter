@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## [v2_Batch145] - 2026-12-22
+### Changed
+- Geser kartu dihapus; tahan kartu untuk memilih lalu Arsip, Hapus, Warna, Pengingat, atau Lainnya
+
 ## [v2_Batch144] - 2026-12-22
 ### Fixed
 - Menu editor kini selalu dua baris rapi

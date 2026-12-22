@@ -1,5 +1,19 @@
 package com.jotter.notes.ui.screens
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.jotter.notes.auth.AuthManager
+import com.jotter.notes.data.ReminderRepeat
+import com.jotter.notes.ui.components.SelectionAction
+import com.jotter.notes.ui.components.SelectionBar
+import com.jotter.notes.ui.components.SelectionTopBar
+import com.jotter.notes.ui.theme.NoteColors
+import com.jotter.notes.ui.theme.noteColorFor
+import java.util.UUID
 import com.jotter.notes.ui.components.ReliefDialog
 import com.jotter.notes.ui.components.ReliefListItem
 import com.jotter.notes.ui.theme.LocalRelief
@@ -26,6 +40,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.*
@@ -105,7 +120,7 @@ internal fun notesWithLabel(notes: List<Note>, label: String?): List<Note> =
         notes.filter { note -> !note.isLocked && NoteLabels.parse(note.labels).any { it.equals(label, ignoreCase = true) } }
     }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
     viewModel: NotesViewModel = viewModel(),
@@ -130,7 +145,7 @@ fun HomeScreen(
     val context = LocalContext.current
     val uiPrefs = remember { context.getSharedPreferences("ui_prefs", Context.MODE_PRIVATE) }
     // v2_Batch86: key baru — petunjuk kini juga mengajarkan long-press (sematkan), tampil sekali lagi.
-    var showSwipeHint by remember { mutableStateOf(!uiPrefs.getBoolean("gesture_hint_dismissed_v2", false)) }
+    var showSwipeHint by remember { mutableStateOf(!uiPrefs.getBoolean("gesture_hint_dismissed_v3", false)) }
 
     // Deteksi kandidat "app baru di-uninstall+instal ulang / DB corrupt" (Batch39/40 slice 2/2)
     // — Documents/<App>/backup TIDAK ikut kehapus pas uninstall (di luar sandbox app), beda dari
@@ -146,56 +161,103 @@ fun HomeScreen(
         }
     }
 
-    // Aksi Archive/Delete dari swipe sebelumnya senyap total (list berubah, tanpa umpan balik) —
-    // sekarang tiap aksi tampilkan Snackbar + tombol "Urungkan" (reversible, konsisten dgn
-    // semantik archiveNote/trashNote yang memang bukan operasi permanen).
-    fun archiveWithUndo(note: Note) {
-        viewModel.archiveNote(note.id)
-        scope.launch {
-            val result = snackbarHostState.showSnackbar(
-                message = "Catatan diarsipkan",
-                actionLabel = "Urungkan",
-                duration = SnackbarDuration.Short
-            )
-            if (result == SnackbarResult.ActionPerformed) viewModel.unarchiveNote(note.id)
-        }
+    // Mode pilih (pola ColorNote): tekan lama memilih, ketuk menambah/mengurangi.
+    var selectedIds by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    var showColorDialog by remember { mutableStateOf(false) }
+    var showReminder by remember { mutableStateOf(false) }
+    val selecting = selectedIds.isNotEmpty()
+    val chosen = remember(notes, selectedIds) { notes.filter { it.id in selectedIds } }
+    fun toggle(id: String) {
+        selectedIds = ArrayList(if (id in selectedIds) selectedIds - id else selectedIds + id)
     }
-
-    fun deleteWithUndo(note: Note) {
-        viewModel.trashNote(note.id)
-        scope.launch {
-            val result = snackbarHostState.showSnackbar(
-                message = "Catatan dipindah ke sampah",
-                actionLabel = "Urungkan",
-                duration = SnackbarDuration.Short
-            )
-            if (result == SnackbarResult.ActionPerformed) viewModel.restoreNote(note.id)
-        }
+    fun clearSelection() {
+        selectedIds = arrayListOf()
     }
+    BackHandler(enabled = selecting) { clearSelection() }
 
-    // Long-press kartu = sematkan/lepas pin ke status bar (keputusan user), dengan umpan balik + Urungkan.
-    fun togglePinWithUndo(note: Note) {
-        val pin = !note.isPinned
+    fun notify(message: String, onUndo: (() -> Unit)? = null) {
         scope.launch {
-            val shown = viewModel.setPinned(note.id, pin)
             snackbarHostState.currentSnackbarData?.dismiss()
             val result = snackbarHostState.showSnackbar(
-                message = when {
-                    !pin -> "Pin dilepas"
-                    shown -> "Disematkan ke status bar"
-                    else -> "Disematkan, tetapi notifikasi Jotter dimatikan — aktifkan di pengaturan sistem"
-                },
-                actionLabel = "Urungkan",
+                message = message,
+                actionLabel = onUndo?.let { "Urungkan" },
                 duration = SnackbarDuration.Short
             )
-            if (result == SnackbarResult.ActionPerformed) viewModel.setPinned(note.id, !pin)
+            if (result == SnackbarResult.ActionPerformed) onUndo?.invoke()
         }
+    }
+
+    /** Terapkan perubahan ke semua yang terpilih, lalu keluar dari mode pilih. */
+    fun updateChosen(message: String, change: (Note) -> Note) {
+        chosen.forEach { viewModel.saveNote(change(it), it) }
+        clearSelection()
+        notify(message)
+    }
+
+    fun archiveChosen() {
+        val ids = chosen.map { it.id }
+        ids.forEach { viewModel.archiveNote(it) }
+        clearSelection()
+        notify("${ids.size} catatan diarsipkan") { ids.forEach { viewModel.unarchiveNote(it) } }
+    }
+
+    fun trashChosen() {
+        val ids = chosen.map { it.id }
+        ids.forEach { viewModel.trashNote(it) }
+        clearSelection()
+        notify("${ids.size} catatan dipindah ke sampah") { ids.forEach { viewModel.restoreNote(it) } }
+    }
+
+    fun moreActions(): List<SelectionAction> = buildList {
+        if (chosen.isNotEmpty() && chosen.all { it.type == NoteType.CHECKLIST && !it.isLocked }) {
+            add(SelectionAction("Centang", Icons.Default.CheckBox) {
+                updateChosen("Checklist dicentang") { note ->
+                    note.copy(checklistItems = note.checklistItems.map { it.copy(isChecked = true) })
+                }
+            })
+        }
+        add(SelectionAction("Duplikat", Icons.Default.ContentCopy) {
+            chosen.forEach {
+                viewModel.saveNote(it.copy(id = UUID.randomUUID().toString(), isPinned = false, reminderAt = null), null)
+            }
+            clearSelection()
+            notify("Catatan diduplikat")
+        })
+        val pin = !chosen.all { it.isPinned }
+        add(SelectionAction(if (pin) "Sematkan" else "Lepas sematan", Icons.Default.PushPin) {
+            val ids = chosen.map { it.id }
+            clearSelection()
+            scope.launch {
+                val shown = ids.map { viewModel.setPinned(it, pin) }.all { it }
+                notify(
+                    when {
+                        !pin -> "Pin dilepas"
+                        shown -> "Disematkan ke status bar"
+                        else -> "Disematkan, tetapi notifikasi Jotter dimatikan — aktifkan di pengaturan sistem"
+                    }
+                )
+            }
+        })
+        add(SelectionAction("Kirim", Icons.AutoMirrored.Filled.Send) {
+            // Catatan terkunci tidak pernah ikut terkirim.
+            val open = chosen.filterNot { it.isLocked }
+            if (open.isEmpty()) notify("Catatan terkunci tidak bisa dikirim") else sendNotes(context, open)
+            clearSelection()
+        })
+        add(SelectionAction("Kunci", Icons.Default.Lock) {
+            // Membuka kunci tetap lewat editor (wajib PIN).
+            if (AuthManager(context).hasPinSet()) {
+                updateChosen("Catatan dikunci") { it.copy(isLocked = true) }
+            } else {
+                notify("Buat PIN dulu di Pengaturan > Keamanan untuk mengunci catatan")
+            }
+        })
     }
 
     // Tips bisa ditutup, diurungkan, dan dipanggil lagi dari sheet "Tampilan".
     fun setHintVisible(visible: Boolean) {
         showSwipeHint = visible
-        uiPrefs.edit { putBoolean("gesture_hint_dismissed_v2", !visible) }
+        uiPrefs.edit { putBoolean("gesture_hint_dismissed_v3", !visible) }
     }
 
     fun announce(message: String) {
@@ -257,17 +319,39 @@ fun HomeScreen(
         snackbarHost = { ReliefSnackbarHost(snackbarHostState) },
         // v2_Batch87: JotterHeader (tinggi mengikuti isi) menggantikan TopAppBar 64dp + inset ganda.
         topBar = {
-            JotterHeader(title = "Catatan", subtitle = summary) {
+            if (selecting) {
+                SelectionTopBar(
+                    count = chosen.size,
+                    total = visibleNotes.size,
+                    onClose = { clearSelection() },
+                    onSelectAll = { selectedIds = ArrayList(visibleNotes.map { it.id }) }
+                )
+            } else JotterHeader(title = "Catatan", subtitle = summary) {
                 ReliefIconButton(onClick = { showSortSheet = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Urutkan") }
                 ReliefIconButton(onClick = { showViewSheet = true }) {
                     Icon(viewModeIcon(viewMode), "Tampilan")
                 }
             }
         },
+        bottomBar = {
+            if (selecting) {
+                SelectionBar(
+                    actions = listOf(
+                        SelectionAction("Arsip", Icons.Default.Archive) { archiveChosen() },
+                        SelectionAction("Hapus", Icons.Default.Delete) { trashChosen() },
+                        SelectionAction("Warna", Icons.Default.Palette) { showColorDialog = true },
+                        SelectionAction("Pengingat", Icons.Default.Notifications) { showReminder = true }
+                    ),
+                    more = moreActions()
+                )
+            }
+        },
         floatingActionButton = {
-            ReliefFab(onClick = { onOpenNote(null) }) {
-                Icon(Icons.Default.Add, null)
-                Text("Catatan baru")
+            if (!selecting) {
+                ReliefFab(onClick = { onOpenNote(null) }) {
+                    Icon(Icons.Default.Add, null)
+                    Text("Catatan baru")
+                }
             }
         }
     ) { padding ->
@@ -369,7 +453,7 @@ fun HomeScreen(
                     Icon(Icons.Default.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        "Geser kartu SAMPAI JAUH: kanan untuk arsip, kiri untuk hapus (geser pendek/cepat dibatalkan). Pindah tab lewat navbar. Tahan kartu untuk menyematkan ke status bar",
+                        "Tahan kartu untuk memilih, lalu pakai bar bawah: Arsip, Hapus, Warna, Pengingat, Lainnya",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
@@ -420,10 +504,9 @@ fun HomeScreen(
                             Box(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) {
                                 NoteCard(
                                     note = note,
-                                    onTap = { onOpenNote(note.id) },
-                                    onArchive = { archiveWithUndo(note) },
-                                    onDelete = { deleteWithUndo(note) },
-                                    onLongPress = { togglePinWithUndo(note) },
+                                    onTap = { if (selecting) toggle(note.id) else onOpenNote(note.id) },
+                                    onLongPress = { toggle(note.id) },
+                                    selected = note.id in selectedIds,
                                     density = if (viewMode == ViewMode.GRID_LARGE) CardDensity.GRID_LARGE else CardDensity.GRID
                                 )
                             }
@@ -442,10 +525,9 @@ fun HomeScreen(
                             Box(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) {
                                 NoteCard(
                                     note = note,
-                                    onTap = { onOpenNote(note.id) },
-                                    onArchive = { archiveWithUndo(note) },
-                                    onDelete = { deleteWithUndo(note) },
-                                    onLongPress = { togglePinWithUndo(note) },
+                                    onTap = { if (selecting) toggle(note.id) else onOpenNote(note.id) },
+                                    onLongPress = { toggle(note.id) },
+                                    selected = note.id in selectedIds,
                                     density = if (viewMode == ViewMode.LIST) CardDensity.COMPACT else CardDensity.DETAIL
                                 )
                             }
@@ -454,6 +536,52 @@ fun HomeScreen(
                 }
             }
         }
+    }
+
+    if (showColorDialog) {
+        ReliefDialog(
+            onDismissRequest = { showColorDialog = false },
+            title = { Text("Warna") },
+            text = {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    NoteColors.forEachIndexed { index, option ->
+                        Box(
+                            Modifier
+                                .size(64.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(noteColorFor(index))
+                                .clickable(onClickLabel = option.label) {
+                                    showColorDialog = false
+                                    updateChosen("Warna diubah") { it.copy(colorIndex = index) }
+                                }
+                                .semantics { contentDescription = option.label }
+                        )
+                    }
+                }
+            },
+            confirmButton = { ReliefTextButton(onClick = { showColorDialog = false }) { Text("Batal") } }
+        )
+    }
+
+    if (showReminder) {
+        val single = chosen.singleOrNull()
+        ReminderPickerSheet(
+            initial = single?.reminderAt,
+            initialRepeat = single?.reminderRepeat ?: ReminderRepeat.NONE.code,
+            onClear = {
+                showReminder = false
+                updateChosen("Pengingat dihapus") { it.copy(reminderAt = null, reminderRepeat = ReminderRepeat.NONE.code) }
+            },
+            onConfirm = { millis, repeat ->
+                showReminder = false
+                if (repeat == ReminderRepeat.NONE.code && millis <= System.currentTimeMillis()) {
+                    notify("Waktu itu sudah lewat — pengingat tidak diubah")
+                } else {
+                    updateChosen("Pengingat diatur") { it.copy(reminderAt = millis, reminderRepeat = repeat) }
+                }
+            },
+            onDismiss = { showReminder = false }
+        )
     }
 
     restoreSuggestion?.let { info ->

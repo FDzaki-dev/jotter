@@ -1,5 +1,23 @@
 package com.jotter.notes.ui.components
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import com.jotter.notes.ui.theme.OpaqueSurfaceContainer
+import com.jotter.notes.ui.theme.zClickable
 import com.jotter.notes.ui.theme.instantPress
 import com.jotter.notes.ui.theme.rememberPressState
 import androidx.compose.ui.geometry.Size
@@ -41,97 +59,19 @@ import kotlin.math.abs
 // nilai literalnya PERSIS SAMA - 0 perubahan visual, cuma hapus duplikat.
 enum class CardDensity { COMPACT, DETAIL, GRID, GRID_LARGE }
 
-private const val ArmedFraction = 0.45f
 private val CardShape = RoundedCornerShape(16.dp)
 private val AccentWidth = 4.dp
 
-@OptIn(ExperimentalMaterial3Api::class)
-private fun SwipeToDismissBoxState?.dragOffsetOrZero(): Float {
-    if (this == null) return 0f
-    val v = runCatching { requireOffset() }.getOrDefault(0f)
-    return if (v.isNaN()) 0f else v
-}
-
-// Native Compose swipe-to-reveal-actions - real gesture handling via SwipeToDismissBox,
-// no third-party plugin indirection (this replaces the flaky flutter_slidable approach).
-@OptIn(ExperimentalMaterial3Api::class)
+// Tanpa geser (pola ColorNote): ketuk membuka, tekan lama memilih; aksi ada di bar bawah.
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun NoteCard(
     note: Note,
     onTap: () -> Unit,
-    onArchive: () -> Unit,
-    onDelete: () -> Unit,
-    archiveLabel: String = "Arsip",
-    archiveIcon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Default.Archive,
-    archiveColor: Color = Color(0xFFFF9500),
-    deleteLabel: String = "Hapus",
-    deleteIcon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Default.Delete,
-    density: CardDensity = CardDensity.DETAIL,
-    onLongPress: (() -> Unit)? = null,
+    onLongPress: () -> Unit,
+    selected: Boolean = false,
+    density: CardDensity = CardDensity.DETAIL
 ) {
-    // v2_Batch89: PENCEGAHAN SALAH GESTUR navigasi vs aksi kartu. Default M3 membuat swipe pendek
-    // atau flick cepat (gestur khas pindah tab) langsung mengarsipkan/menghapus. Kini aksi hanya
-    // berjalan bila kartu digeser SAMPAI JAUH (>= 45% lebar, ambang posisi 50%); geser pendek atau
-    // flick dibatalkan (kartu kembali), berapa pun kecepatannya. Pindah tab = navbar (ketuk/drag).
-    var widthPx by remember { mutableFloatStateOf(0f) }
-    val stateHolder = remember { arrayOfNulls<SwipeToDismissBoxState>(1) }
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            val deliberate = abs(stateHolder[0].dragOffsetOrZero()) >= widthPx * ArmedFraction
-            if (deliberate) {
-                when (value) {
-                    SwipeToDismissBoxValue.EndToStart -> onDelete()
-                    SwipeToDismissBoxValue.StartToEnd -> onArchive()
-                    else -> Unit
-                }
-            }
-            false
-        },
-        positionalThreshold = { total -> total * 0.5f }
-    )
-    stateHolder[0] = dismissState
-    val haptic = LocalHapticFeedback.current
-    SwipeToDismissBox(
-        state = dismissState,
-        modifier = Modifier.onSizeChanged { widthPx = it.width.toFloat() },
-        backgroundContent = {
-            // Dibaca di sini (bukan di badan NoteCard) agar recomposition saat drag hanya menyentuh latar.
-            val armed = widthPx > 0f && abs(dismissState.dragOffsetOrZero()) >= widthPx * ArmedFraction
-            val (bg, icon, label, alignment) = when (dismissState.dismissDirection) {
-                SwipeToDismissBoxValue.StartToEnd -> listOf(archiveColor, archiveIcon, archiveLabel, Alignment.CenterStart)
-                SwipeToDismissBoxValue.EndToStart -> listOf(Color(0xFFFF3B30), deleteIcon, deleteLabel, Alignment.CenterEnd)
-                else -> listOf(Color.Transparent, Icons.Default.MoreHoriz, "", Alignment.Center)
-            }
-            // Getar sekali saat geseran melewati ambang: tanda "lepas sekarang = aksi jalan".
-            LaunchedEffect(armed) {
-                if (armed) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            }
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(end = 5.dp, bottom = 5.dp)
-                    .clip(CardShape)
-                    .background((bg as Color).copy(alpha = if (armed || bg == Color.Transparent) 1f else 0.45f))
-                    .padding(horizontal = 20.dp),
-                contentAlignment = alignment as Alignment
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(icon as androidx.compose.ui.graphics.vector.ImageVector, contentDescription = label as String, tint = Color.White)
-                    if (armed) {
-                        Spacer(Modifier.width(8.dp))
-                        Text(label.toString(), color = Color.White, style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-            }
-        }
-    ) {
-        NoteCardContent(note = note, onTap = onTap, onLongPress = onLongPress, density = density)
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun NoteCardContent(note: Note, onTap: () -> Unit, onLongPress: (() -> Unit)?, density: CardDensity) {
     val haptic = LocalHapticFeedback.current
     val accentColor = noteColorFor(note.colorIndex)
     // v2_Batch56: base warna kartu SELALU opaque (bukan MaterialTheme.colorScheme.surface yg
@@ -183,7 +123,14 @@ private fun NoteCardContent(note: Note, onTap: () -> Unit, onLongPress: (() -> U
         modifier = Modifier
             .fillMaxWidth()
             .instantPress(press)
-            .zRaised(relief, CardShape, face = cardBackground, pressed = { press.value })
+            .zRaised(
+                relief,
+                CardShape,
+                face = if (selected) lerp(cardBackground, Color.White, SelectedTint) else cardBackground,
+                pressed = { press.value }
+            )
+            .then(if (selected) Modifier.border(2.dp, Color.White, CardShape) else Modifier)
+            .semantics { this.selected = selected }
             // Digambar (bukan Box fillMaxHeight): di daftar, tinggi Row tak terbatas sehingga Box setinggi 0.
             .drawBehind { drawRect(accentColor, size = Size(AccentWidth.toPx(), size.height)) }
             // v2_Batch86: long-press = sematkan ke status bar (onLongPress null di layar lain = perilaku lama).
@@ -191,11 +138,9 @@ private fun NoteCardContent(note: Note, onTap: () -> Unit, onLongPress: (() -> U
                 interactionSource = interaction,
                 indication = null,
                 onClick = onTap,
-                onLongClick = onLongPress?.let { action ->
-                    {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        action()
-                    }
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongPress()
                 }
             )
     ) {
@@ -305,4 +250,62 @@ private fun formatCardDate(modifiedAt: Long): String {
     val sameYear = cal.get(Calendar.YEAR) == now.get(Calendar.YEAR)
     val pattern = if (sameYear) "d MMM" else "d MMM yyyy"
     return java.text.SimpleDateFormat(pattern, java.util.Locale.forLanguageTag("id-ID")).format(cal.time)
+}
+
+private const val SelectedTint = 0.22f
+
+/** Bar atas mode pilih: tutup, "terpilih/total", pilih semua. */
+@Composable
+fun SelectionTopBar(count: Int, total: Int, onClose: () -> Unit, onSelectAll: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ReliefIconButton(onClick = onClose) { Icon(Icons.Default.Close, "Batal memilih") }
+        FitText("$count/$total", MaterialTheme.typography.titleLarge, Color.White, Modifier.weight(1f).padding(start = 12.dp))
+        ReliefIconButton(onClick = onSelectAll) { Icon(Icons.Default.SelectAll, "Pilih semua") }
+    }
+}
+
+class SelectionAction(val label: String, val icon: ImageVector, val onClick: () -> Unit)
+
+/** Bar aksi bawah ala ColorNote; [more] masuk ke menu "Lainnya". */
+@Composable
+fun SelectionBar(actions: List<SelectionAction>, more: List<SelectionAction> = emptyList()) {
+    var open by remember { mutableStateOf(false) }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(LocalRelief.current.raised)
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        actions.forEach { SelectionTile(it, Modifier.weight(1f)) }
+        if (more.isNotEmpty()) {
+            Box(Modifier.weight(1f)) {
+                SelectionTile(SelectionAction("Lainnya", Icons.Default.MoreVert) { open = true }, Modifier.fillMaxWidth())
+                DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = OpaqueSurfaceContainer) {
+                    more.forEach { item ->
+                        ReliefMenuItem(item.label) {
+                            open = false
+                            item.onClick()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelectionTile(action: SelectionAction, modifier: Modifier) {
+    Column(
+        modifier
+            .zClickable(RoundedCornerShape(12.dp), action.onClick, depth = 3.dp)
+            .padding(horizontal = 2.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(action.icon, contentDescription = null, tint = Color.White)
+        FitText(action.label, MaterialTheme.typography.labelSmall, Color.White)
+    }
 }

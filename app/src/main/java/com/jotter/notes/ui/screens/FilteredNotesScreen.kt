@@ -1,5 +1,10 @@
 package com.jotter.notes.ui.screens
 
+import androidx.activity.compose.BackHandler
+import com.jotter.notes.ui.components.JotterHeader
+import com.jotter.notes.ui.components.SelectionAction
+import com.jotter.notes.ui.components.SelectionBar
+import com.jotter.notes.ui.components.SelectionTopBar
 import com.jotter.notes.ui.components.ReliefSnackbarHost
 import com.jotter.notes.ui.components.ReliefTextButton
 import com.jotter.notes.ui.components.ReliefIconButton
@@ -34,7 +39,11 @@ fun FilteredNotesScreen(
 ) {
     val isArchive = mode == FilteredMode.ARCHIVE
     val notes by (if (isArchive) viewModel.archivedNotes else viewModel.trashedNotes).collectAsState()
-    var pendingPermanentDelete by remember { mutableStateOf<Note?>(null) }
+    var pendingPermanentDelete by remember { mutableStateOf<List<Note>>(emptyList()) }
+    var selectedIds by remember { mutableStateOf(emptySet<String>()) }
+    val chosen = notes.filter { it.id in selectedIds }
+    val selecting = chosen.isNotEmpty()
+    BackHandler(enabled = selecting) { selectedIds = emptySet() }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -54,10 +63,49 @@ fun FilteredNotesScreen(
     Scaffold(
         snackbarHost = { ReliefSnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = { Text(if (isArchive) "Arsip" else "Sampah") },
-                navigationIcon = { ReliefIconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali") } }
-            )
+            if (selecting) {
+                SelectionTopBar(
+                    count = chosen.size,
+                    total = notes.size,
+                    onClose = { selectedIds = emptySet() },
+                    onSelectAll = { selectedIds = notes.map { it.id }.toSet() }
+                )
+            } else {
+                JotterHeader(title = if (isArchive) "Arsip" else "Sampah") {
+                    ReliefIconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali") }
+                }
+            }
+        },
+        bottomBar = {
+            if (selecting) {
+                val ids = chosen.map { it.id }
+                SelectionBar(
+                    listOf(
+                        SelectionAction(
+                            if (isArchive) "Buka Arsip" else "Pulihkan",
+                            if (isArchive) Icons.Default.Unarchive else Icons.Default.RestoreFromTrash
+                        ) {
+                            selectedIds = emptySet()
+                            if (isArchive) {
+                                ids.forEach { viewModel.unarchiveNote(it) }
+                                showUndo("${ids.size} catatan dikeluarkan dari arsip") { ids.forEach { viewModel.archiveNote(it) } }
+                            } else {
+                                ids.forEach { viewModel.restoreNote(it) }
+                                showUndo("${ids.size} catatan dipulihkan") { ids.forEach { viewModel.trashNote(it) } }
+                            }
+                        },
+                        SelectionAction(if (isArchive) "Hapus" else "Hapus Permanen", Icons.Default.Delete) {
+                            if (isArchive) {
+                                selectedIds = emptySet()
+                                ids.forEach { viewModel.trashNote(it) }
+                                showUndo("${ids.size} catatan dipindah ke sampah") { ids.forEach { viewModel.restoreNote(it) } }
+                            } else {
+                                pendingPermanentDelete = chosen
+                            }
+                        }
+                    )
+                )
+            }
         }
     ) { padding ->
         if (notes.isEmpty()) {
@@ -67,30 +115,12 @@ fun FilteredNotesScreen(
         } else {
             LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(notes, key = { it.id }) { note ->
+                    val toggle = { selectedIds = if (note.id in selectedIds) selectedIds - note.id else selectedIds + note.id }
                     NoteCard(
                         note = note,
-                        archiveLabel = if (isArchive) "Buka Arsip" else "Pulihkan",
-                        archiveIcon = if (isArchive) Icons.Default.Unarchive else Icons.Default.RestoreFromTrash,
-                        archiveColor = if (isArchive) Color(0xFF007AFF) else Color(0xFF34C759),
-                        deleteLabel = if (isArchive) "Hapus" else "Hapus Permanen",
-                        onTap = { onOpenNote(note.id) },
-                        onArchive = {
-                            if (isArchive) {
-                                viewModel.unarchiveNote(note.id)
-                                showUndo("Catatan dikeluarkan dari arsip") { viewModel.archiveNote(note.id) }
-                            } else {
-                                viewModel.restoreNote(note.id)
-                                showUndo("Catatan dipulihkan") { viewModel.trashNote(note.id) }
-                            }
-                        },
-                        onDelete = {
-                            if (isArchive) {
-                                viewModel.trashNote(note.id)
-                                showUndo("Catatan dipindah ke sampah") { viewModel.restoreNote(note.id) }
-                            } else {
-                                pendingPermanentDelete = note
-                            }
-                        }
+                        onTap = { if (selecting) toggle() else onOpenNote(note.id) },
+                        onLongPress = toggle,
+                        selected = note.id in selectedIds
                     )
                 }
             }
@@ -98,26 +128,26 @@ fun FilteredNotesScreen(
     }
 
     // Hapus permanen (Sampah) tidak bisa dibatalkan — WAJIB konfirmasi eksplisit dulu, tidak
-    // boleh langsung jalan dari gesture swipe. Judul note terkunci tetap disamarkan di sini,
+    // boleh langsung jalan sekali ketuk. Judul note terkunci tetap disamarkan di sini,
     // konsisten dgn masking di NoteCard/CalendarScreen (tidak membocorkan isi lewat dialog).
-    pendingPermanentDelete?.let { note ->
+    pendingPermanentDelete.takeIf { it.isNotEmpty() }?.let { doomed ->
         AlertDialog(
-            onDismissRequest = { pendingPermanentDelete = null },
+            onDismissRequest = { pendingPermanentDelete = emptyList() },
             containerColor = OpaqueSurfaceContainer,
             title = { Text("Hapus Permanen?") },
             text = {
-                val displayTitle = if (note.isLocked) "Catatan Terkunci" else note.title.ifBlank { "Catatan tanpa judul" }
-                Text("\"$displayTitle\" akan dihapus permanen dan tidak bisa dipulihkan lagi.")
+                Text("${doomed.size} catatan akan dihapus permanen dan tidak bisa dipulihkan lagi.")
             },
             confirmButton = {
                 ReliefTextButton(onClick = {
-                    viewModel.permanentDelete(note.id)
-                    pendingPermanentDelete = null
+                    doomed.forEach { viewModel.permanentDelete(it.id) }
+                    pendingPermanentDelete = emptyList()
+                    selectedIds = emptySet()
                     scope.launch { snackbarHostState.showSnackbar("Catatan dihapus permanen", duration = SnackbarDuration.Short) }
                 }) { Text("Hapus Permanen", color = Color(0xFFFF3B30)) }
             },
             dismissButton = {
-                ReliefTextButton(onClick = { pendingPermanentDelete = null }) { Text("Batal") }
+                ReliefTextButton(onClick = { pendingPermanentDelete = emptyList() }) { Text("Batal") }
             }
         )
     }

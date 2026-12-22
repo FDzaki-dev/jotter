@@ -56,8 +56,8 @@ private val Topics = listOf(
         "Dasar & navigasi", Icons.Default.TouchApp,
         listOf(
             GuideStep("Pindah tab", "Ketuk Catatan, Kalender, atau Pengaturan. Bisa juga geser jari di sepanjang navbar."),
-            GuideStep("Arsip lewat geser", "Geser kartu jauh ke kanan. Geser pendek atau cepat dibatalkan."),
-            GuideStep("Hapus lewat geser", "Geser kartu jauh ke kiri. Catatan masuk Sampah dan bisa diurungkan."),
+            GuideStep("Pilih catatan", "Tahan kartu, lalu ketuk kartu lain untuk menambah pilihan."),
+            GuideStep("Aksi", "Bar bawah: Arsip, Hapus, Warna, Pengingat, dan Lainnya."),
             GuideStep("Pin ke status bar", "Tahan kartu catatan. Tahan lagi untuk melepas."),
             GuideStep("Tips di tab Catatan", "Tombol Tampilan di atas punya pilihan untuk menampilkan atau menyembunyikan tips.")
         )

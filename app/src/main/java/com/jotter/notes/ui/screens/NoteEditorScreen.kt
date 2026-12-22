@@ -482,19 +482,26 @@ private fun EditorOverflow(
     }
 }
 
-private fun sendNote(context: Context, note: Note) {
-    val body = if (note.type == NoteType.CHECKLIST) {
-        note.checklistItems.joinToString("\n") { (if (it.isChecked) "[x] " else "[ ] ") + it.text }
-    } else {
-        note.content
-    }
-    val text = listOf(note.title, body).filter { it.isNotBlank() }.joinToString("\n\n")
+private fun sendNote(context: Context, note: Note) = sendNotes(context, listOf(note))
+
+/** Gabungkan satu atau beberapa catatan menjadi teks untuk dibagikan. */
+internal fun sendNotes(context: Context, notes: List<Note>) {
+    val text = notes.map { shareText(it) }.filter { it.isNotEmpty() }.joinToString("\n\n———\n\n")
     if (text.isEmpty()) {
         Toast.makeText(context, "Catatan masih kosong", Toast.LENGTH_SHORT).show()
         return
     }
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
     context.startActivity(Intent.createChooser(send, "Kirim catatan"))
+}
+
+private fun shareText(note: Note): String {
+    val body = if (note.type == NoteType.CHECKLIST) {
+        note.checklistItems.joinToString("\n") { (if (it.isChecked) "[x] " else "[ ] ") + it.text }
+    } else {
+        note.content
+    }
+    return listOf(note.title, body).filter { it.isNotBlank() }.joinToString("\n\n")
 }
 
 /** Ganti jenis tanpa menyembunyikan isi: baris teks menjadi item checklist, dan sebaliknya. */
@@ -630,7 +637,7 @@ private fun FlowRowColors(selectedIndex: Int, onPick: (Int) -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun ReminderPickerSheet(
+internal fun ReminderPickerSheet(
     initial: Long?,
     initialRepeat: Int,
     onClear: () -> Unit,

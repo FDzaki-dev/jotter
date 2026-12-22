@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [v2_Batch128] - 2026-12-22
+### Fixed (debugging cacat bawaan: privasi dan pin)
+- Catatan terkunci tidak lagi muncul di hasil pencarian
+- Pin dari backup atau impor langsung tampil di status bar
+### Verified
+- Run 60 (Batch127): semua LULUS (tes 59)
+
 ## [v2_Batch127] - 2026-12-22
 ### Fixed (debugging cacat bawaan, Fase 4: pengingat bulanan)
 - Pengingat bulanan tanggal 29–31 kembali ke tanggal asli setelah melewati bulan pendek

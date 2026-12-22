@@ -22,6 +22,8 @@ import com.jotter.notes.ui.navigation.JotterNavGraph
 import com.jotter.notes.ui.theme.JotterTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 // v2_Batch91: aksi masuk dari luar app (share sheet, shortcut ikon app). Ditahan di [LaunchActions.pending]
@@ -78,6 +80,7 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
 
         keepRemindersArmed()
+        keepPinsPosted()
         if (savedInstanceState == null) requestNotificationPermission()
 
         // Hanya saat peluncuran baru: bila Activity dibuat ulang (rotasi/proses mati) intent lama TIDAK diputar ulang.
@@ -107,6 +110,16 @@ class MainActivity : FragmentActivity() {
                     .forEach { ReminderScheduler.schedule(applicationContext, it) }
                 armed = notes.map { Triple(it.id, it.reminderAt, it.reminderRepeat) }.toSet()
             }
+        }
+    }
+
+    // Pin yang muncul saat app hidup (pulihkan backup, impor) langsung ditampilkan, tidak menunggu app dibuka ulang.
+    private fun keepPinsPosted() {
+        lifecycleScope.launch {
+            AppDatabase.getInstance(applicationContext).noteDao().observe(archived = false, deleted = false)
+                .map { notes -> notes.filter { it.isPinned }.map { it.id }.toSet() }
+                .distinctUntilChanged()
+                .collect { runCatching { PinnedNotificationManager.restoreMissing(applicationContext) } }
         }
     }
 

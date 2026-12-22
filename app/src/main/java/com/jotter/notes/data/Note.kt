@@ -155,6 +155,7 @@ data class Note(
     var reminderRepeat: Int = 0,
     var labels: String = ""
 ) {
-    fun searchableText(): String =
+    /** Kosong untuk catatan terkunci: isinya tidak boleh bisa ditebak lewat pencarian. */
+    fun searchableText(): String = if (isLocked) "" else
         (title + " " + content + " " + checklistItems.joinToString(" ") { it.text } + " " + labels).lowercase()
 }

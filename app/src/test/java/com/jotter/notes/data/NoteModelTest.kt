@@ -56,4 +56,10 @@ class NoteModelTest {
         assertTrue("agenda mingguan" in text)
         assertTrue("siapkan slide" in text)
     }
+
+    @Test
+    fun catatan_terkunci_tidak_bisa_dicari() {
+        val locked = Note(title = "rahasia", content = "isi", labels = "kerja", isLocked = true)
+        assertEquals("", locked.searchableText())
+    }
 }

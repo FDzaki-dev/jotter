@@ -1,5 +1,8 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.components.ReliefListItem
+import com.jotter.notes.ui.theme.LocalRelief
+import com.jotter.notes.ui.theme.zRecessed
 import com.jotter.notes.ui.components.ReliefSnackbarHost
 import com.jotter.notes.ui.components.ReliefChip
 import com.jotter.notes.ui.components.ReliefTextButton
@@ -10,7 +13,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.AnimatedVisibility
 import android.content.Context
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -74,7 +76,6 @@ private var restoreCheckDoneThisProcess = false
 
 // v2_Batch86: konstanta visual Home dihitung SEKALI di top-level (bukan dalam @Composable).
 private val SearchShape = RoundedCornerShape(28.dp)
-private val SearchContainer = Color.White.copy(alpha = 0.10f)
 private val EmptyIconBackdrop = Color.White.copy(alpha = 0.08f)
 private val ListBottomPadding = 96.dp // ruang agar kartu terakhir tidak tertutup FAB
 
@@ -284,13 +285,16 @@ fun HomeScreen(
                 },
                 shape = SearchShape,
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = SearchContainer,
-                    unfocusedContainerColor = SearchContainer,
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
                     disabledIndicatorColor = Color.Transparent
                 ),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .zRecessed(LocalRelief.current, SearchShape),
                 singleLine = true
             )
 
@@ -498,10 +502,10 @@ fun HomeScreen(
                     "Warna" to SortMode.COLOR
                 ).forEach { (label, mode) ->
                     val isActive = sortMode == mode
-                    ListItem(
+                    ReliefListItem(
                         headlineContent = { Text(label) },
                         trailingContent = { if (isActive) Icon(Icons.Default.Check, "Aktif") },
-                        modifier = Modifier.clickable {
+                        onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             viewModel.setSortMode(mode)
                             showSortSheet = false
@@ -529,11 +533,11 @@ fun HomeScreen(
                     "Petak Besar" to ViewMode.GRID_LARGE
                 ).forEach { (label, mode) ->
                     val isActive = viewMode == mode
-                    ListItem(
+                    ReliefListItem(
                         leadingContent = { Icon(viewModeIcon(mode), null) },
                         headlineContent = { Text(label) },
                         trailingContent = { if (isActive) Icon(Icons.Default.Check, "Aktif") },
-                        modifier = Modifier.clickable {
+                        onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             viewModel.setViewMode(mode)
                             showViewSheet = false
@@ -542,10 +546,10 @@ fun HomeScreen(
                     )
                 }
                 HorizontalDivider()
-                ListItem(
+                ReliefListItem(
                     leadingContent = { Icon(Icons.Default.Info, null) },
                     headlineContent = { Text(if (showSwipeHint) "Sembunyikan tips" else "Tampilkan tips") },
-                    modifier = Modifier.clickable {
+                    onClick = {
                         showViewSheet = false
                         if (showSwipeHint) {
                             dismissHint()

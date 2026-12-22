@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [v2_Batch141] - 2026-12-22
+### Changed
+- Saklar, baris menu, kolom cari, dan notifikasi Pengaturan bergaya relief
+### Fixed
+- Efek cekung pada baris pengingat Kalender kini terlihat
+
 ## [v2_Batch140] - 2026-12-22
 ### Changed
 - Chip, menu editor, tombol "Hari Ini", dan tombol Urungkan bergaya relief

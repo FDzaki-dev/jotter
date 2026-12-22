@@ -1,5 +1,11 @@
 package com.jotter.notes.ui.components
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import com.jotter.notes.ui.theme.zAccentWell
+import com.jotter.notes.ui.theme.zRecessed
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -45,13 +51,14 @@ private fun Modifier.reliefButton(
     shape: Shape,
     enabled: Boolean,
     onClick: () -> Unit,
-    face: Color = LocalRelief.current.raised
+    face: Color = LocalRelief.current.raised,
+    role: Role = Role.Button
 ): Modifier {
     val press = rememberPressState()
     return alpha(if (enabled) 1f else DisabledAlpha)
         .then(if (enabled) Modifier.instantPress(press) else Modifier)
         .zRaised(LocalRelief.current, shape, face = face, depth = 3.dp, pressed = { enabled && press.value })
-        .clickable(interactionSource = null, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+        .clickable(interactionSource = null, indication = null, enabled = enabled, role = role, onClick = onClick)
 }
 
 /** Pengganti TextButton / Button / FilledTonalButton. */
@@ -161,4 +168,65 @@ fun ReliefSnackbarHost(state: SnackbarHostState) {
             }
         ) { Text(data.visuals.message) }
     }
+}
+
+/** Pengganti Switch: alur cekung + kenop timbul, berpindah seketika. */
+@Composable
+fun ReliefSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?) {
+    val relief = LocalRelief.current
+    val toggle = if (onCheckedChange == null) {
+        Modifier
+    } else {
+        Modifier.toggleable(
+            value = checked,
+            interactionSource = null,
+            indication = null,
+            role = Role.Switch,
+            onValueChange = onCheckedChange
+        )
+    }
+    Box(toggle.sizeIn(minWidth = 56.dp, minHeight = 48.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .size(width = 56.dp, height = 32.dp)
+                .then(
+                    if (checked) {
+                        Modifier.zAccentWell(relief, CircleShape)
+                    } else {
+                        Modifier.zRecessed(relief, CircleShape, inset = 3.dp)
+                    }
+                )
+                .padding(3.dp),
+            contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart
+        ) {
+            Box(Modifier.size(26.dp).zRaised(relief, CircleShape, face = relief.bevel, depth = 2.dp))
+        }
+    }
+}
+
+/** Baris daftar. Dengan [onClick] ia menjadi lempeng timbul yang langsung cekung saat disentuh. */
+@Composable
+fun ReliefListItem(
+    headlineContent: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    supportingContent: (@Composable () -> Unit)? = null,
+    leadingContent: (@Composable () -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
+    role: Role = Role.Button,
+    onClick: (() -> Unit)? = null
+) {
+    val pressable = if (onClick == null) {
+        Modifier
+    } else {
+        Modifier.padding(vertical = 4.dp).reliefButton(ButtonShape, enabled, onClick, role = role)
+    }
+    ListItem(
+        headlineContent = headlineContent,
+        modifier = modifier.then(pressable),
+        supportingContent = supportingContent,
+        leadingContent = leadingContent,
+        trailingContent = trailingContent,
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+    )
 }

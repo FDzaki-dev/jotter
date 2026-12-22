@@ -1,5 +1,6 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.components.ReliefListItem
 import com.jotter.notes.ui.components.ReliefTextButton
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.jotter.notes.ui.theme.LocalRelief
@@ -173,7 +174,7 @@ fun CalendarScreen(
             } else {
                 LazyColumn {
                     items(dayEntries, key = { it.first.id }, contentType = { "pengingat" }) { (n, time) ->
-                        ListItem(
+                        ReliefListItem(
                             leadingContent = { Box(Modifier.size(12.dp).clip(CircleShape).background(noteColorFor(n.colorIndex))) },
                             headlineContent = { Text(if (n.isLocked) "Catatan Terkunci" else n.title.ifEmpty { "(Tanpa judul)" }) },
                             supportingContent = {
@@ -182,9 +183,8 @@ fun CalendarScreen(
                                 val suffix = if (repeat == ReminderRepeat.NONE) "" else " · ${repeat.label}"
                                 Text("%02d:%02d".format(c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE)) + suffix)
                             },
-                            modifier = Modifier
-                                .padding(horizontal = 12.dp, vertical = 4.dp)
-                                .zClickable(RoundedCornerShape(16.dp), { onOpenNote(n.id) })
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                            onClick = { onOpenNote(n.id) }
                         )
                     }
                 }

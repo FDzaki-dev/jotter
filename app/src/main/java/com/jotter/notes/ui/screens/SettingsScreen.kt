@@ -1,5 +1,8 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.components.ReliefListItem
+import com.jotter.notes.ui.components.ReliefSwitch
+import com.jotter.notes.ui.components.ReliefSnackbarHost
 import com.jotter.notes.ui.components.ReliefTextButton
 import com.jotter.notes.ui.components.ReliefIconButton
 import com.jotter.notes.ui.theme.instantPress
@@ -123,7 +126,6 @@ fun SettingsScreen(
         .collectAsState(initial = 0)
     val trashedCount by remember(dao) { dao.observe(archived = false, deleted = true).map { it.size } }
         .collectAsState(initial = 0)
-    val sheetItemColors = ListItemDefaults.colors(containerColor = Color.Transparent)
     val summary = remember(currentTheme, isLockEnabled) {
         "Tema ${currentTheme.label} · ${if (isLockEnabled) "PIN aktif" else "Tanpa PIN"}"
     }
@@ -220,7 +222,7 @@ fun SettingsScreen(
                 }
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { ReliefSnackbarHost(snackbarHostState) }
     ) { padding ->
         BoxWithConstraints(Modifier.padding(padding).fillMaxSize()) {
             // Layar pendek / font besar: sembunyikan teks status sekunder alih-alih membuat tab bisa di-scroll.
@@ -312,13 +314,12 @@ fun SettingsScreen(
             ) {
                 Text("Keamanan", style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
-                ListItem(
-                    colors = sheetItemColors,
+                ReliefListItem(
                     headlineContent = { Text("Kunci Aplikasi (PIN)") },
                     supportingContent = { Text("Minta PIN setiap aplikasi dibuka") },
                     leadingContent = { Icon(Icons.Default.Lock, null) },
                     trailingContent = {
-                        Switch(checked = isLockEnabled, onCheckedChange = { v ->
+                        ReliefSwitch(checked = isLockEnabled, onCheckedChange = { v ->
                             activeSheet = null
                             if (v) {
                                 onOpenLockSetup()
@@ -329,13 +330,12 @@ fun SettingsScreen(
                     }
                 )
                 if (isLockEnabled) {
-                    ListItem(
-                        colors = sheetItemColors,
+                    ReliefListItem(
                         headlineContent = { Text("Gunakan Biometrik") },
                         supportingContent = { Text("Buka kunci dengan sidik jari atau wajah") },
                         leadingContent = { Icon(Icons.Default.Fingerprint, null) },
                         trailingContent = {
-                            Switch(checked = isBiometricEnabled, onCheckedChange = { v ->
+                            ReliefSwitch(checked = isBiometricEnabled, onCheckedChange = { v ->
                                 if (v) {
                                     val unavailableReason = auth.biometricUnavailableReason()
                                     if (unavailableReason == null) {
@@ -368,22 +368,20 @@ fun SettingsScreen(
             ) {
                 Text("Cadangan Data", style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
-                ListItem(
-                    colors = sheetItemColors,
+                ReliefListItem(
                     headlineContent = { Text("Backup Data") },
                     supportingContent = { Text("Simpan salinan semua catatan ke Documents/Jotter/backup (catatan terkunci disimpan tanpa isi asli, demi keamanan)") },
                     leadingContent = { Icon(Icons.Default.Backup, null) },
-                    modifier = Modifier.clickable(enabled = !isBackingUp) {
+                    enabled = !isBackingUp, onClick = {
                         activeSheet = null
                         showBackupConfirm = true
                     }
                 )
-                ListItem(
-                    colors = sheetItemColors,
+                ReliefListItem(
                     headlineContent = { Text("Pulihkan dari Backup") },
                     supportingContent = { Text("Ambil catatan dari file backup paling baru di Documents/Jotter/backup") },
                     leadingContent = { Icon(Icons.Default.Restore, null) },
-                    modifier = Modifier.clickable(enabled = !isRestoring) {
+                    enabled = !isRestoring, onClick = {
                         activeSheet = null
                         scope.launch {
                             val info = withContext(Dispatchers.IO) { BackupManager.findLatestBackup(context, "Jotter") }
@@ -398,23 +396,21 @@ fun SettingsScreen(
                         }
                     }
                 )
-                ListItem(
-                    colors = sheetItemColors,
+                ReliefListItem(
                     headlineContent = { Text("Pilih File Backup Manual") },
                     supportingContent = { Text("Kalau deteksi otomatis tidak menemukan file, pilih manual lewat file picker") },
                     leadingContent = { Icon(Icons.Default.FolderOpen, null) },
-                    modifier = Modifier.clickable(enabled = !isRestoring) {
+                    enabled = !isRestoring, onClick = {
                         activeSheet = null
                         restoreFilePicker.launch(arrayOf("application/json"))
                     }
                 )
-                ListItem(
-                    colors = sheetItemColors,
+                ReliefListItem(
                     headlineContent = { Text("Backup otomatis mingguan") },
                     supportingContent = { Text("Salinan ke Documents/Jotter/backup tiap 7 hari, 4 terakhir disimpan (terkunci tanpa isi asli)") },
                     leadingContent = { Icon(Icons.Default.Schedule, null) },
-                    trailingContent = { Switch(checked = autoBackupEnabled, onCheckedChange = null) },
-                    modifier = Modifier.clickable(role = Role.Switch) {
+                    trailingContent = { ReliefSwitch(checked = autoBackupEnabled, onCheckedChange = null) },
+                    role = Role.Switch, onClick = {
                         val enable = !autoBackupEnabled
                         if (enable) AutoBackupScheduler.enable(context) else AutoBackupScheduler.disable(context)
                         scope.launch {
@@ -424,52 +420,47 @@ fun SettingsScreen(
                         }
                     }
                 )
-                ListItem(
-                    colors = sheetItemColors,
+                ReliefListItem(
                     headlineContent = { Text("Impor dari Google Keep") },
                     supportingContent = { Text("Pilih ZIP Google Takeout (atau file .json Keep). Label jadi #tag, lampiran tidak ikut") },
                     leadingContent = { Icon(Icons.Default.FolderOpen, null) },
-                    modifier = Modifier.clickable(enabled = !isImporting) {
+                    enabled = !isImporting, onClick = {
                         activeSheet = null
                         importKeepPicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/json", "application/octet-stream"))
                     }
                 )
-                ListItem(
-                    colors = sheetItemColors,
+                ReliefListItem(
                     headlineContent = { Text("Impor dari ColorNote") },
                     supportingContent = { Text("Pilih file .backup ColorNote (atau ZIP-nya). Catatan sampah masuk ke Sampah Jotter; pengingat tidak ikut") },
                     leadingContent = { Icon(Icons.Default.FolderOpen, null) },
-                    modifier = Modifier.clickable(enabled = !isImporting) {
+                    enabled = !isImporting, onClick = {
                         activeSheet = null
                         importColorNotePicker.launch(arrayOf("*/*"))
                     }
                 )
-                ListItem(
-                    colors = sheetItemColors,
+                ReliefListItem(
                     headlineContent = { Text("Impor file teks / Markdown") },
                     supportingContent = { Text("Satu file .txt/.md = satu catatan; baris [ ] / [V] jadi checklist") },
                     leadingContent = { Icon(Icons.Default.Description, null) },
-                    modifier = Modifier.clickable(enabled = !isImporting) {
+                    enabled = !isImporting, onClick = {
                         activeSheet = null
                         importTextPicker.launch(arrayOf("text/*", "application/zip", "application/x-zip-compressed", "application/octet-stream"))
                     }
                 )
-                ListItem(
-                    colors = sheetItemColors,
+                ReliefListItem(
                     headlineContent = { Text("Ekspor ke Markdown (.md)") },
                     supportingContent = { Text("Simpan catatan aktif dan arsip jadi satu file .md untuk aplikasi lain (catatan terkunci dilewati)") },
                     leadingContent = { Icon(Icons.Default.Description, null) },
-                    modifier = Modifier.clickable(enabled = !isExporting) {
+                    enabled = !isExporting, onClick = {
                         activeSheet = null
                         exportMarkdownPicker.launch(NoteExporter.suggestedFileName(ExportFormat.MARKDOWN))
                     }
                 )
-                ListItem(
-                    colors = sheetItemColors,
+                ReliefListItem(
                     headlineContent = { Text("Ekspor ke Teks (.txt)") },
                     supportingContent = { Text("Sama seperti di atas, dalam teks biasa tanpa format Markdown") },
                     leadingContent = { Icon(Icons.Default.Description, null) },
-                    modifier = Modifier.clickable(enabled = !isExporting) {
+                    enabled = !isExporting, onClick = {
                         activeSheet = null
                         exportTextPicker.launch(NoteExporter.suggestedFileName(ExportFormat.TEXT))
                     }

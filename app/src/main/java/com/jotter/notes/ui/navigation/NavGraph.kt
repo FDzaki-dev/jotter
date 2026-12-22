@@ -75,6 +75,7 @@ private object Routes {
     const val EDITOR_REMINDER = "editor_new_reminder/{reminderAt}"
     const val ARCHIVE = "archive"
     const val TRASH = "trash"
+    const val GUIDE = "guide"
     const val LOCK_SETUP = "lock_setup"
     const val LOCK_VERIFY = "lock_verify"
     const val UNLOCKED_ROOT = "unlocked_root"
@@ -216,7 +217,8 @@ fun MainTabScaffold(rootNavController: androidx.navigation.NavHostController) {
                 else -> SettingsScreen(
                     onOpenLockSetup = { rootNavController.navigate(Routes.LOCK_SETUP) },
                     onOpenArchive = { rootNavController.navigate(Routes.ARCHIVE) },
-                    onOpenTrash = { rootNavController.navigate(Routes.TRASH) }
+                    onOpenTrash = { rootNavController.navigate(Routes.TRASH) },
+                    onOpenGuide = { rootNavController.navigate(Routes.GUIDE) }
                 )
             }
         }
@@ -369,6 +371,10 @@ fun JotterNavGraph() {
                 startAsChecklist = true,
                 onBack = { close(entry) }
             )
+        }
+
+        screen(Routes.GUIDE) {
+            GuideScreen(onBack = { rootNavController.popBackStack() })
         }
 
         screen(Routes.ARCHIVE) { entry ->

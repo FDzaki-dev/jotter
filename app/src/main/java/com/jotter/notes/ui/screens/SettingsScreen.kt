@@ -1,5 +1,6 @@
 package com.jotter.notes.ui.screens
 
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -73,7 +74,8 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = viewModel(),
     onOpenLockSetup: () -> Unit,
     onOpenArchive: () -> Unit,
-    onOpenTrash: () -> Unit
+    onOpenTrash: () -> Unit,
+    onOpenGuide: () -> Unit
 ) {
     val context = LocalContext.current
     val auth = remember { AuthManager(context) }
@@ -205,7 +207,15 @@ fun SettingsScreen(
 
     Scaffold(
         contentWindowInsets = NoWindowInsets,
-        topBar = { JotterHeader(title = "Pengaturan", subtitle = summary) },
+        topBar = {
+            JotterHeader(title = "Pengaturan", subtitle = summary) {
+                TextButton(onClick = onOpenGuide) {
+                    Icon(Icons.AutoMirrored.Filled.HelpOutline, null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Panduan")
+                }
+            }
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         BoxWithConstraints(Modifier.padding(padding).fillMaxSize()) {

@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## [v2_Batch133] - 2026-12-22
+### Added
+- Panduan penggunaan: tombol "Panduan" di Pengaturan membuka hub berisi 8 topik
+
 ## [v2_Batch132] - 2026-12-22
 ### Fixed
 - Tips di tab Catatan tidak lagi hilang permanen: bisa diurungkan dan dipanggil lagi dari sheet Tampilan

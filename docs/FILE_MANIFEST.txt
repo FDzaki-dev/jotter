@@ -43,6 +43,7 @@ app/src/main/java/com/jotter/notes/ui/components/UpdateDialog.kt
 app/src/main/java/com/jotter/notes/ui/navigation/NavGraph.kt
 app/src/main/java/com/jotter/notes/ui/screens/CalendarScreen.kt
 app/src/main/java/com/jotter/notes/ui/screens/FilteredNotesScreen.kt
+app/src/main/java/com/jotter/notes/ui/screens/GuideScreen.kt
 app/src/main/java/com/jotter/notes/ui/screens/HomeScreen.kt
 app/src/main/java/com/jotter/notes/ui/screens/LockScreen.kt
 app/src/main/java/com/jotter/notes/ui/screens/NoteEditorScreen.kt

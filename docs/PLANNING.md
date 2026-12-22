@@ -3,6 +3,19 @@
 Status dasar (terverifikasi): Batch77 → run13 = PASS (build debug+release, lint error=0 warning=0, guard 8/8). Tahap dependensi 1–4b selesai & terverifikasi CI. Belum ada konfirmasi DEVICE untuk Batch61 dan Batch70–77.
 Aturan: ZIP docs-only DILARANG (tiap ZIP wajib memuat perubahan kode). Satu tahap per batch, verifikasi lewat run CI berikutnya. Urutan di bawah = USULAN; user yang memilih (AI tidak boleh mengasumsikan).
 
+## Wishlist bertahap (permintaan user, dari gambar "Fitur Premium", Batch130)
+Satu tahap per batch, mulai hanya atas instruksi user. Jotter belum punya fitur di bawah ini.
+
+| Tahap | Fitur | Isi | Perlu diputuskan / risiko |
+|---|---|---|---|
+| W1 (Batch130, menunggu CI) | Mekanisme checklist | Mode lihat/sunting seperti video | — |
+| W2 | Format teks | Tebal, miring, garis bawah, coret; lalu H1, H2, tautan, stabilo | Format penyimpanan (markup di `content`); ekspor/pencarian ikut terdampak |
+| W3 | Folder | Buat/warnai folder, jumlah isi, pindahkan catatan | Kolom/tabel DB + migrasi + format backup |
+| W4 | Ikon | Stiker (bintang, hati, kue) pada tanggal kalender | Kolom DB + migrasi; aset gambar sendiri |
+| W5 | Tata bahasa & ejaan | Periksa dan perbaiki ejaan | Pemeriksa ejaan sistem (offline, terbatas) atau layanan daring |
+| W6 | Asisten penulisan AI | Sunting, tulis ulang, ubah gaya | Butuh internet, kunci API (dilarang hardcode), biaya, kebijakan privasi |
+| W7 | Buat item checklist dari tujuan (AI) | Hasil ditinjau lalu disunting | Bergantung pada W6 |
+
 ## Fase 0 — Verifikasi (tanpa kode, prioritas pertama)
 | # | Tugas | Pelaksana | Kriteria selesai |
 |---|---|---|---|

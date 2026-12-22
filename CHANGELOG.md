@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [v2_Batch130] - 2026-12-22
+### Changed
+- Checklist punya mode lihat dan mode sunting: Tambah Barang, seret untuk mengurutkan, hapus, urung/ulang
+### Verified
+- Run 62 (Batch129): semua LULUS (tes 60)
+
 ## [v2_Batch129] - 2026-12-22
 ### Changed
 - Pengingat berbunyi tepat waktu di Android 14+ tanpa perlu memberi izin manual

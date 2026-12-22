@@ -1,18 +1,15 @@
 package com.jotter.notes.ui.screens
 
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -49,6 +46,8 @@ import com.jotter.notes.data.NoteLabels
 import com.jotter.notes.data.NoteType
 import com.jotter.notes.data.ReminderRepeat
 import com.jotter.notes.notification.PinnedNotificationManager
+import com.jotter.notes.ui.components.ChecklistEditList
+import com.jotter.notes.ui.components.ChecklistViewList
 import com.jotter.notes.ui.components.JotterSheet
 import com.jotter.notes.ui.theme.NoteColors
 import com.jotter.notes.ui.theme.noteColorFor
@@ -82,7 +81,8 @@ fun NoteEditorScreen(
     var showColorPicker by remember { mutableStateOf(false) }
     var showReminderPicker by remember { mutableStateOf(false) }
     var showLabelSheet by remember { mutableStateOf(false) }
-    var newChecklistText by remember { mutableStateOf("") }
+    // Checklist lama dibuka di mode lihat; catatan baru langsung mode sunting.
+    var editingList by remember(noteId) { mutableStateOf(noteId == null) }
     val snackbarHostState = remember { SnackbarHostState() }
     // PIN/biometrik ulang WAJIB sebelum konten note terkunci dirender — sebelumnya TIDAK ADA
     // gerbang apapun di sini: isLocked cuma dipakai utk MASKING title/content di list (NoteCard,
@@ -106,6 +106,7 @@ fun NoteEditorScreen(
                 isNew = false
                 originalNote = stored
                 lockedAtOpen = stored.isLocked
+                editingList = stored.checklistItems.isEmpty()
                 loaded = true
             }
         }
@@ -125,18 +126,18 @@ fun NoteEditorScreen(
         }
     }
 
-    fun addChecklistItem() {
-        if (newChecklistText.isBlank()) return
-        note = note.copy(checklistItems = note.checklistItems + ChecklistItem(text = newChecklistText.trim()))
-        newChecklistText = ""
+    // Selesai menyunting checklist: simpan, kembali ke mode lihat.
+    fun finishEditing() {
+        val changed = note != originalNote
+        persist()
+        editingList = false
+        if (changed) Toast.makeText(context, "Disimpan", Toast.LENGTH_SHORT).show()
     }
 
     fun saveAndExit() {
         // Ketuk "kembali" dua kali cepat tidak boleh menutup dua layar.
         if (exiting) return
         exiting = true
-        // Teks item yang masih di kolom input ikut disimpan (sama seperti sheet label).
-        if (note.type == NoteType.CHECKLIST) addChecklistItem()
         persist()
         onBack()
     }
@@ -157,7 +158,15 @@ fun NoteEditorScreen(
     val requiresUnlock = lockedAtOpen
     // Selama gerbang PIN/biometrik belum lolos, konten note tidak pernah dirender -> tidak ada
     // yang perlu di-"save" kalau user batal (BackHandler cukup onBack() polos, bukan saveAndExit()).
-    BackHandler(enabled = true) { if (requiresUnlock && !unlocked) onBack() else saveAndExit() }
+    val isChecklist = note.type == NoteType.CHECKLIST
+    val viewingList = isChecklist && !editingList
+    BackHandler(enabled = true) {
+        when {
+            requiresUnlock && !unlocked -> onBack()
+            isChecklist && editingList && noteId != null && note.checklistItems.isNotEmpty() -> finishEditing()
+            else -> saveAndExit()
+        }
+    }
 
     if (!loaded) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -173,11 +182,19 @@ fun NoteEditorScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text("Catatan") },
+                title = { if (!isChecklist) Text("Catatan") },
                 navigationIcon = {
                     IconButton(onClick = { saveAndExit() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali") }
                 },
                 actions = {
+                    if (isChecklist) {
+                        IconButton(onClick = { if (editingList) finishEditing() else editingList = true }) {
+                            Icon(
+                                if (editingList) Icons.Default.Check else Icons.Default.Edit,
+                                if (editingList) "Selesai menyunting" else "Sunting checklist"
+                            )
+                        }
+                    }
                     IconButton(onClick = { showColorPicker = true }) {
                         Box(
                             Modifier
@@ -235,14 +252,25 @@ fun NoteEditorScreen(
         }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().padding(horizontal = 16.dp)) {
-            OutlinedTextField(
-                value = note.title,
-                onValueChange = { note = note.copy(title = it) },
-                placeholder = { Text("Judul") },
-                textStyle = MaterialTheme.typography.headlineLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
+            if (viewingList) {
+                val allDone = note.checklistItems.isNotEmpty() && note.checklistItems.all { it.isChecked }
+                Text(
+                    note.title,
+                    style = MaterialTheme.typography.headlineLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
+                    textDecoration = if (allDone) TextDecoration.LineThrough else null,
+                    modifier = Modifier.padding(vertical = 4.dp)
+                )
+            } else {
+                OutlinedTextField(
+                    value = note.title,
+                    onValueChange = { note = note.copy(title = it) },
+                    placeholder = { Text("Judul") },
+                    textStyle = MaterialTheme.typography.headlineLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+
+            }
             Spacer(Modifier.height(8.dp))
 
             LabelRow(
@@ -267,60 +295,12 @@ fun NoteEditorScreen(
                 Spacer(Modifier.height(8.dp))
             }
 
-            if (note.type == NoteType.CHECKLIST) {
-                Column(Modifier.weight(1f)) {
-                    LazyColumn(Modifier.weight(1f)) {
-                        items(note.checklistItems, key = { it.id }) { item ->
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth().animateItem(fadeInSpec = null, fadeOutSpec = null)
-                            ) {
-                                ChecklistToggle(
-                                    item = item,
-                                    modifier = Modifier.weight(1f),
-                                    onToggle = { checked ->
-                                        note = note.copy(checklistItems = note.checklistItems.map {
-                                            if (it.id == item.id) it.copy(isChecked = checked) else it
-                                        })
-                                    }
-                                )
-                                IconButton(onClick = {
-                                    // Feedback+undo (P1.9) - sebelumnya senyap total, item lenyap
-                                    // tanpa jejak. Pola identik archiveWithUndo/deleteWithUndo di
-                                    // HomeScreen: hapus dulu (biar responsif), tawarkan "Urungkan"
-                                    // yang masukin balik item PERSIS di posisi semula (bukan di-append
-                                    // ke akhir list, biar urutan checklist gak berantakan kalau di-undo).
-                                    val removedIndex = note.checklistItems.indexOfFirst { it.id == item.id }
-                                    note = note.copy(checklistItems = note.checklistItems.filter { it.id != item.id })
-                                    scope.launch {
-                                        val result = snackbarHostState.showSnackbar(
-                                            message = "Item dihapus",
-                                            actionLabel = "Urungkan",
-                                            duration = SnackbarDuration.Short
-                                        )
-                                        if (result == SnackbarResult.ActionPerformed) {
-                                            note = note.copy(checklistItems = note.checklistItems.toMutableList().apply {
-                                                add(removedIndex.coerceIn(0, size), item)
-                                            })
-                                        }
-                                    }
-                                }) { Icon(Icons.Default.Close, "Hapus item", modifier = Modifier.size(22.dp)) }
-                            }
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            value = newChecklistText,
-                            onValueChange = { newChecklistText = it },
-                            placeholder = { Text("Tambah item") },
-                            // Enter di keyboard menambah item; keyboard tetap terbuka untuk item berikutnya.
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                            keyboardActions = KeyboardActions(onDone = { addChecklistItem() }),
-                            modifier = Modifier.weight(1f),
-                            singleLine = true
-                        )
-                        IconButton(onClick = { addChecklistItem() }, enabled = newChecklistText.isNotBlank()) { Icon(Icons.Default.AddCircle, "Tambah item") }
-                    }
+            if (isChecklist) {
+                val onItems = { items: List<ChecklistItem> -> note = note.copy(checklistItems = items) }
+                if (editingList) {
+                    ChecklistEditList(note.checklistItems, onItems, Modifier.weight(1f))
+                } else {
+                    ChecklistViewList(note.checklistItems, onItems, Modifier.weight(1f))
                 }
             } else {
                 OutlinedTextField(
@@ -423,42 +403,6 @@ internal fun reminderFromPicker(dateUtcMillis: Long, hour: Int, minute: Int, zon
         clear()
         set(date.get(Calendar.YEAR), date.get(Calendar.MONTH), date.get(Calendar.DAY_OF_MONTH), hour, minute)
     }.timeInMillis
-}
-
-/** Seluruh baris item bisa diketuk (min 48dp); item selesai dicoret dan diredupkan. */
-@Composable
-private fun ChecklistToggle(item: ChecklistItem, onToggle: (Boolean) -> Unit, modifier: Modifier = Modifier) {
-    val haptic = LocalHapticFeedback.current
-    val interaction = remember { MutableInteractionSource() }
-    val dimmed = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
-        modifier
-            .heightIn(min = 48.dp)
-            .toggleable(
-                value = item.isChecked,
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Checkbox,
-                onValueChange = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onToggle(it)
-                }
-            )
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            if (item.isChecked) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-            contentDescription = null,
-            tint = if (item.isChecked) MaterialTheme.colorScheme.primary else dimmed
-        )
-        Spacer(Modifier.width(12.dp))
-        Text(
-            item.text,
-            color = if (item.isChecked) dimmed else Color.Unspecified,
-            textDecoration = if (item.isChecked) TextDecoration.LineThrough else null
-        )
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)

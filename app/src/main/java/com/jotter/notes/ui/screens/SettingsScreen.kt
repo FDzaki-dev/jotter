@@ -572,7 +572,7 @@ fun SettingsScreen(
         installedVersionName = currentVersionName,
         onDismiss = viewModel::dismissUpdaterDialog,
         onStartDownload = { asset, tagName -> viewModel.startDownload(asset, tagName) },
-        onInstall = { file, tagName ->
+        onInstall = { file, _ ->
             val apkUri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
             val installIntent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(apkUri, "application/vnd.android.package-archive")
@@ -580,7 +580,7 @@ fun SettingsScreen(
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(installIntent)
-            viewModel.markInstalled(tagName)
+            viewModel.dismissUpdaterDialog()
         }
     )
 }

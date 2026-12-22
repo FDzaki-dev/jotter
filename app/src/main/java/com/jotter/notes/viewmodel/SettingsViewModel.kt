@@ -90,18 +90,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /**
-     * Dipanggil SettingsScreen setelah install intent (ACTION_VIEW APK via FileProvider) SUKSES
-     * DIMULAI (`startActivity` tidak throw) — bukan menunggu instalasi benar2 selesai di OS
-     * (butuh broadcast receiver terpisah di luar scope batch ini). Konsisten dgn desain
-     * `markTagAsInstalled()` di UpdateChecker.kt: sengaja tidak dipanggil otomatis setelah
-     * download saja.
-     */
-    fun markInstalled(tagName: String) {
-        updateChecker.markTagAsInstalled(tagName)
-        _updaterState.value = UpdaterUiState.Idle
-    }
-
     /** Tutup dialog updater. Diabaikan selama Downloading (non-dismissable, sesuai UpdateDialog). */
     fun dismissUpdaterDialog() {
         if (_updaterState.value !is UpdaterUiState.Downloading) {

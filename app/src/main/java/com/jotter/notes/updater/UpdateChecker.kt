@@ -37,16 +37,11 @@ sealed class UpdateCheckResult {
 }
 
 /**
- * Cek rilis terbaru repo GitHub `FDzaki-dev/jotter`, lalu bandingkan `tag_name` vs tag rilis
- * TERAKHIR YANG SUKSES DI-INSTALL user (disimpan lokal via [markTagAsInstalled] — WAJIB dipanggil
- * dari UI Batch10 setelah install intent selesai, bukan otomatis setelah download saja).
- *
- * Perbandingan pakai EQUALITY, BUKAN ordering numerik — tag format `build-YYYYMMDD-runnumber`,
- * run_number gak zero-padded jadi perbandingan numerik/string biasa gak aman ("9" vs "10").
- * Kalau belum pernah ada tag tersimpan (fresh install fitur ini), otomatis dianggap ada update —
- * ini disengaja & benar, karena APK manapun sebelum fitur ini ada memang lebih lama dari rilis apa pun.
+ * Cek rilis terbaru repo GitHub `FDzaki-dev/jotter`, lalu bandingkan nomor build di `tag_name`
+ * (`build-YYYYMMDD-N`) dengan nomor build APK yang BENAR-BENAR terpasang (`versionName` `x.y.z-buildN`).
+ * Keduanya dari run_number release.yml. Membuka installer lalu batal tidak dianggap terpasang.
  */
-class UpdateChecker(context: Context) {
+class UpdateChecker(private val context: Context) {
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -54,8 +49,6 @@ class UpdateChecker(context: Context) {
         .followRedirects(true)
         .followSslRedirects(true)
         .build()
-
-    private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     suspend fun checkForUpdate(): UpdateCheckResult = withContext(Dispatchers.IO) {
         try {
@@ -85,8 +78,10 @@ class UpdateChecker(context: Context) {
                 }
                 val release = ReleaseInfo(tagName, assets, json.optString("body", ""))
 
-                val lastInstalledTag = prefs.getString(KEY_LAST_INSTALLED_TAG, null)
-                if (lastInstalledTag != null && lastInstalledTag == tagName) {
+                val installedVersion = runCatching {
+                    context.packageManager.getPackageInfo(context.packageName, 0).versionName
+                }.getOrNull()
+                if (isReleaseInstalled(installedVersion, tagName)) {
                     return@withContext UpdateCheckResult.UpToDate
                 }
 
@@ -100,14 +95,6 @@ class UpdateChecker(context: Context) {
         } catch (e: Exception) {
             UpdateCheckResult.Error(e.message ?: "Gagal memproses data rilis GitHub")
         }
-    }
-
-    /**
-     * Simpan tag rilis yang BARU SAJA sukses diinstal user. Dipanggil dari UI (Batch10) setelah
-     * install intent dikonfirmasi selesai — BUKAN otomatis dipanggil setelah download selesai.
-     */
-    fun markTagAsInstalled(tagName: String) {
-        prefs.edit { putString(KEY_LAST_INSTALLED_TAG, tagName) }
     }
 
     /**
@@ -126,7 +113,15 @@ class UpdateChecker(context: Context) {
         // Publik (bukan private lagi) — dipakai ulang SettingsScreen.kt utk shortcut manual ke
         // halaman GitHub Releases, biar 1 sumber kebenaran (bukan hardcode string repo di 2 tempat).
         const val REPO = "FDzaki-dev/jotter"
-        private const val PREFS_NAME = "jotter_updater_prefs"
-        private const val KEY_LAST_INSTALLED_TAG = "last_installed_tag"
     }
+}
+
+private val InstalledBuild = Regex("-build(\\d+)$")
+private val ReleaseBuild = Regex("^build-\\d+-(\\d+)$")
+
+/** True bila build terpasang sama atau lebih baru dari rilis. Format tak dikenal (mis. `-dev`) = false. */
+internal fun isReleaseInstalled(versionName: String?, tagName: String): Boolean {
+    val installed = InstalledBuild.find(versionName.orEmpty())?.groupValues?.get(1)?.toLongOrNull()
+    val release = ReleaseBuild.find(tagName)?.groupValues?.get(1)?.toLongOrNull()
+    return installed != null && release != null && installed >= release
 }

@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [v2_Batch126] - 2026-12-22
+### Fixed (debugging cacat bawaan, Fase 4: updater)
+- Membatalkan pemasangan tidak lagi membuat pembaruan dianggap sudah terpasang
+### Verified
+- Run 58 (Batch125): semua LULUS (tes 55)
+
 ## [v2_Batch125] - 2026-12-22
 ### Fixed (debugging cacat bawaan, Fase 4 bagian 2)
 - Garis warna di sisi kartu catatan kini tampil

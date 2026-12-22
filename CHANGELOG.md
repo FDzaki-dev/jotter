@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## [v2_Batch144] - 2026-12-22
+### Fixed
+- Menu editor kini selalu dua baris rapi
+
 ## [v2_Batch143] - 2026-12-22
 ### Fixed
 - Judul editor tidak lagi pecah per huruf

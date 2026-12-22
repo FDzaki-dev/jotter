@@ -1,5 +1,6 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.components.FitText
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -239,16 +240,24 @@ fun NoteEditorScreen(
     Scaffold(
         snackbarHost = { ReliefSnackbarHost(snackbarHostState) },
         topBar = {
-            // Pengaman 3: tanpa judul yang bisa terhimpit; di layar sempit tombol turun baris utuh.
-            FlowRow(
+            // Dua baris tetap: judul di atas, ubin menu di bawah (tidak ada tombol yang jatuh sendirian).
+            Column(
                 Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface)
                     .statusBarsPadding()
                     .padding(horizontal = 4.dp, vertical = 6.dp)
             ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     ReliefIconButton(onClick = { saveAndExit() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali") }
-                Spacer(Modifier.weight(1f))
+                    FitText(
+                        "Catatan",
+                        MaterialTheme.typography.titleLarge,
+                        Color.White,
+                        Modifier.weight(1f).padding(start = 12.dp)
+                    )
+                }
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     if (isChecklist) {
                         ReliefIconButton(onClick = {
                             if (editingList) {
@@ -324,6 +333,7 @@ fun NoteEditorScreen(
                         onArchive = { closeNote(toTrash = false) },
                         onTrash = { closeNote(toTrash = true) }
                     )
+                }
             }
         }
     ) { padding ->

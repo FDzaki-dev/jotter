@@ -1,5 +1,6 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.components.ReliefDialog
 import androidx.activity.compose.BackHandler
 import com.jotter.notes.ui.components.JotterHeader
 import com.jotter.notes.ui.components.SelectionAction
@@ -23,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jotter.notes.data.Note
 import com.jotter.notes.ui.components.NoteCard
-import com.jotter.notes.ui.theme.OpaqueSurfaceContainer
 import com.jotter.notes.viewmodel.NotesViewModel
 import kotlinx.coroutines.launch
 
@@ -131,9 +131,8 @@ fun FilteredNotesScreen(
     // boleh langsung jalan sekali ketuk. Judul note terkunci tetap disamarkan di sini,
     // konsisten dgn masking di NoteCard/CalendarScreen (tidak membocorkan isi lewat dialog).
     pendingPermanentDelete.takeIf { it.isNotEmpty() }?.let { doomed ->
-        AlertDialog(
+        ReliefDialog(
             onDismissRequest = { pendingPermanentDelete = emptyList() },
-            containerColor = OpaqueSurfaceContainer,
             title = { Text("Hapus Permanen?") },
             text = {
                 Text("${doomed.size} catatan akan dihapus permanen dan tidak bisa dipulihkan lagi.")

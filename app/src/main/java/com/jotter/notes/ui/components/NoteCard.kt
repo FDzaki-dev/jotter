@@ -16,7 +16,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import com.jotter.notes.ui.theme.OpaqueSurfaceContainer
 import com.jotter.notes.ui.theme.zClickable
 import com.jotter.notes.ui.theme.instantPress
 import com.jotter.notes.ui.theme.rememberPressState
@@ -284,7 +283,7 @@ fun SelectionBar(actions: List<SelectionAction>, more: List<SelectionAction> = e
         if (more.isNotEmpty()) {
             Box(Modifier.weight(1f)) {
                 SelectionTile(SelectionAction("Lainnya", Icons.Default.MoreVert) { open = true }, Modifier.fillMaxWidth())
-                DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = OpaqueSurfaceContainer) {
+                DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = LocalRelief.current.raised) {
                     more.forEach { item ->
                         ReliefMenuItem(item.label) {
                             open = false

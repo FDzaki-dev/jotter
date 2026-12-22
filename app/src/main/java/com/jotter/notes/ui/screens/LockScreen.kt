@@ -1,5 +1,6 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.components.JotterHeader
 import com.jotter.notes.ui.components.ReliefIconButton
 import com.jotter.notes.ui.theme.LocalRelief
 import com.jotter.notes.ui.theme.zRaised
@@ -141,7 +142,7 @@ fun LockScreen(
     val activePin = if (mode == LockMode.SETUP && isConfirming) confirmPin else pin
     val title = if (mode == LockMode.SETUP) (if (isConfirming) "Konfirmasi PIN" else "Buat PIN Baru") else "Masukkan PIN"
 
-    Scaffold(topBar = { TopAppBar(title = { Text(title) }) }) { padding ->
+    Scaffold(topBar = { JotterHeader(title = title) }) { padding ->
         Column(
             Modifier.padding(padding).fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,

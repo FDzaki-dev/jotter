@@ -71,7 +71,7 @@ run_guard() {
   fi
   # 7. Ratchet: AlertDialog/ModalBottomSheet tanpa containerColor opaque tidak boleh bertambah (baseline ${BASELINE}).
   total="$(grep -rhE '(AlertDialog|ModalBottomSheet)\(' app/src --include=*.kt | grep -vE '^\s*//' | wc -l)"
-  covered="$(grep -rh 'containerColor = OpaqueSurfaceContainer' app/src --include=*.kt | grep -vE '^\s*//' | wc -l)"
+  covered="$(grep -rhE 'containerColor = (OpaqueSurfaceContainer|LocalRelief\.current\.raised|relief\.raised)' app/src --include=*.kt | grep -vE '^\s*//' | wc -l)"
   uncovered=$((total - covered))
   note "dialog/sheet: total=${total} opaque=${covered} tanpa-opaque=${uncovered} (baseline ${BASELINE})"
   [ "$uncovered" -gt "$BASELINE" ] && { bad="${bad}dialog/sheet tanpa containerColor opaque bertambah (${uncovered} > ${BASELINE}); "; }

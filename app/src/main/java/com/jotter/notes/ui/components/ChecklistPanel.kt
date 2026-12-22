@@ -76,7 +76,6 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.jotter.notes.data.ChecklistItem
-import com.jotter.notes.ui.theme.OpaqueSurfaceContainer
 
 private val RowMinHeight = 52.dp
 private const val MAX_HISTORY = 50
@@ -177,7 +176,7 @@ private fun ItemMenu(
     onDismiss: () -> Unit,
     actions: List<Pair<String, () -> Unit>>
 ) {
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, containerColor = OpaqueSurfaceContainer) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, containerColor = LocalRelief.current.raised) {
         Text(
             title,
             modifier = Modifier.widthIn(max = 260.dp).padding(horizontal = 12.dp, vertical = 8.dp),

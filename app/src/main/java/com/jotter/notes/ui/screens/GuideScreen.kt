@@ -1,5 +1,6 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.components.JotterHeader
 import com.jotter.notes.ui.components.ReliefIconButton
 import com.jotter.notes.ui.theme.LocalRelief
 import com.jotter.notes.ui.theme.zClickable
@@ -33,7 +34,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -146,14 +146,11 @@ fun GuideScreen(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(topic?.title ?: "Panduan") },
-                navigationIcon = {
-                    ReliefIconButton(onClick = { if (topic != null) selected = NO_TOPIC else onBack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali")
-                    }
+            JotterHeader(title = topic?.title ?: "Panduan") {
+                ReliefIconButton(onClick = { if (topic != null) selected = NO_TOPIC else onBack() }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali")
                 }
-            )
+            }
         }
     ) { padding ->
         if (topic == null) {

@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## [v2_Batch150] - 2026-12-22
+### Changed
+- Pemilih tanggal dan jam baru bergaya relief
+- Kolom label, bar atas Panduan dan PIN, dialog hapus permanen, dan latar menu mengikuti tema
+
 ## [v2_Batch149] - 2026-12-22
 ### Added
 - Tema Midnight Regatta

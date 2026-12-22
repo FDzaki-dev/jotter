@@ -1,5 +1,9 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.components.ReliefDatePicker
+import com.jotter.notes.ui.components.ReliefTimePicker
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import com.jotter.notes.ui.components.FieldShape
 import com.jotter.notes.ui.components.reliefFieldColors
 import com.jotter.notes.ui.theme.LocalRelief
@@ -70,7 +74,6 @@ import com.jotter.notes.ui.components.ChecklistEditList
 import com.jotter.notes.ui.components.ChecklistViewList
 import com.jotter.notes.ui.components.JotterSheet
 import com.jotter.notes.ui.theme.NoteColors
-import com.jotter.notes.ui.theme.OpaqueSurfaceContainer
 import com.jotter.notes.ui.theme.noteColorFor
 import com.jotter.notes.viewmodel.NotesViewModel
 import java.util.Calendar
@@ -475,7 +478,7 @@ private fun EditorOverflow(
     var open by remember { mutableStateOf(false) }
     Box {
         ReliefIconButton(onClick = { open = true }) { Icon(Icons.Default.MoreVert, "Menu catatan") }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = OpaqueSurfaceContainer) {
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = LocalRelief.current.raised) {
             val pick: (() -> Unit) -> Unit = { action -> open = false; action() }
             if (canRevert) ReliefMenuItem("Kembalikan") { pick(onRevert) }
             ReliefMenuItem("Kirim") { pick(onSend) }
@@ -586,15 +589,18 @@ private fun LabelSheet(labels: List<String>, onChange: (List<String>) -> Unit, o
                 value = input,
                 onValueChange = { input = it },
                 placeholder = { Text("Nama label") },
-                supportingText = { Text("Maksimal 10 label, 30 karakter per label") },
                 trailingIcon = {
                     ReliefIconButton(onClick = { commit() }) { Icon(Icons.Default.AddCircle, "Tambah label") }
                 },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { commit() }),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().zRecessed(LocalRelief.current, FieldShape),
+                shape = FieldShape,
+                colors = reliefFieldColors(),
                 singleLine = true
             )
+            Spacer(Modifier.height(8.dp))
+            Text("Maksimal 10 label, 30 karakter per label", style = MaterialTheme.typography.labelSmall)
             Spacer(Modifier.height(8.dp))
             LabelRow(labels = labels, onRemove = { onChange(labels - it) }, onAdd = null)
             Spacer(Modifier.height(16.dp))
@@ -652,11 +658,9 @@ internal fun ReminderPickerSheet(
     var repeat by remember { mutableStateOf(ReminderRepeat.fromCode(initialRepeat)) }
     val cal = Calendar.getInstance()
     initial?.let { cal.timeInMillis = it }
-    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = pickerDateMillis(cal.timeInMillis))
-    val timePickerState = rememberTimePickerState(
-        initialHour = cal.get(Calendar.HOUR_OF_DAY),
-        initialMinute = cal.get(Calendar.MINUTE)
-    )
+    var dateMillis by remember { mutableLongStateOf(pickerDateMillis(cal.timeInMillis)) }
+    var hour by remember { mutableIntStateOf(cal.get(Calendar.HOUR_OF_DAY)) }
+    var minute by remember { mutableIntStateOf(cal.get(Calendar.MINUTE)) }
 
     JotterSheet(onDismiss = onDismiss) {
         Column(
@@ -666,13 +670,17 @@ internal fun ReminderPickerSheet(
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 ReliefTextButton(onClick = onClear) { Text("Hapus Pengingat") }
-                ReliefTextButton(onClick = {
-                    val date = datePickerState.selectedDateMillis ?: pickerDateMillis(System.currentTimeMillis())
-                    onConfirm(reminderFromPicker(date, timePickerState.hour, timePickerState.minute), repeat.code)
-                }) { Text("Selesai") }
+                ReliefTextButton(onClick = { onConfirm(reminderFromPicker(dateMillis, hour, minute), repeat.code) }) {
+                    Text("Selesai")
+                }
             }
-            DatePicker(state = datePickerState, showModeToggle = false)
-            TimePicker(state = timePickerState, modifier = Modifier.padding(16.dp))
+            ReliefDatePicker(dateMillis) { dateMillis = it }
+            Spacer(Modifier.height(16.dp))
+            ReliefTimePicker(hour, minute) { newHour, newMinute ->
+                hour = newHour
+                minute = newMinute
+            }
+            Spacer(Modifier.height(16.dp))
             Text("Ulangi", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 16.dp))
             Spacer(Modifier.height(8.dp))
             androidx.compose.foundation.layout.FlowRow(

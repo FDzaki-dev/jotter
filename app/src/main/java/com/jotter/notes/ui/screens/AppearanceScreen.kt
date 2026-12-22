@@ -56,6 +56,7 @@ private fun describe(theme: AppTheme): String = when (theme) {
     AppTheme.SUNSET -> "Gradasi ungu ke merah muda senja"
     AppTheme.OCEAN -> "Gradasi biru laut ke toska"
     AppTheme.BURGUNDY -> "Anggur tua, emas, huruf klasik"
+    AppTheme.REGATTA -> "Biru dongker, perak, merah bendera"
 }
 
 /** Layar penuh pemilih tema: satu kartu lega per tema, membagi tinggi layar tanpa gulir. */

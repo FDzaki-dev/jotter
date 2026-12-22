@@ -37,7 +37,8 @@ enum class AppTheme(val label: String, val previewSwatch: List<Color>) {
     AURORA("Aurora", listOf(Color(0xFF0F0C29), Color(0xFF302B63), Color(0xFF24243E))),
     SUNSET("Senja", listOf(Color(0xFF1A0B2E), Color(0xFF5C1A45), Color(0xFF8B2F5C))),
     OCEAN("Samudra", listOf(Color(0xFF001220), Color(0xFF063C4B), Color(0xFF0B5E6B))),
-    BURGUNDY("Burgundy", listOf(Color(0xFF6B1422), Color(0xFF4A0E17), Color(0xFF210509)))
+    BURGUNDY("Burgundy", listOf(Color(0xFF6B1422), Color(0xFF4A0E17), Color(0xFF210509))),
+    REGATTA("Regatta", listOf(Color(0xFF16304F), Color(0xFF0B1A2E), Color(0xFF9E2B32)))
 }
 
 // Singleton ringan (bukan ViewModel penuh) - state tema perlu diakses dari 2 tempat yang gak
@@ -101,7 +102,32 @@ private val BurgundyScheme = darkColorScheme(
     outlineVariant = Color(0x4DC5A059),
 )
 
-private fun colorSchemeFor(theme: AppTheme) = if (theme == AppTheme.BURGUNDY) {
+// Midnight Regatta: biru dongker, perak, merah bendera.
+internal val RegattaNavy = Color(0xFF0B1A2E)
+internal val RegattaDeep = Color(0xFF07111F)
+internal val RegattaSilver = Color(0xFFB8C2CC)
+internal val RegattaRed = Color(0xFF9E2B32)
+
+private val RegattaScheme = darkColorScheme(
+    primary = Color(0xFFD5DEE8),
+    onPrimary = RegattaNavy,
+    primaryContainer = RegattaRed,
+    onPrimaryContainer = Color.White,
+    secondary = RegattaSilver,
+    onSecondary = RegattaNavy,
+    background = Color.Transparent,
+    onBackground = Color(0xFFF2F5F8),
+    surface = Color(0xFF12243B),
+    onSurface = Color(0xFFF2F5F8),
+    surfaceVariant = Color(0xFF1B314E),
+    onSurfaceVariant = RegattaSilver,
+    surfaceContainer = Color(0xFF12243B),
+    outline = Color(0xFF34495F),
+)
+
+private fun colorSchemeFor(theme: AppTheme) = if (theme == AppTheme.REGATTA) {
+    RegattaScheme
+} else if (theme == AppTheme.BURGUNDY) {
     BurgundyScheme
 } else if (theme == AppTheme.AMOLED) {
     darkColorScheme(
@@ -145,6 +171,7 @@ internal fun gradientFor(theme: AppTheme): List<Color> =
     when (theme) {
         AppTheme.AMOLED -> List(2) { reliefFor(theme).canvas }
         AppTheme.BURGUNDY -> listOf(EspressoMahogany, ObsidianVelvet)
+        AppTheme.REGATTA -> listOf(RegattaNavy, RegattaDeep)
         else -> theme.previewSwatch
     }
 
@@ -215,6 +242,24 @@ private val BurgundyTypography = JotterTypography.copy(
     labelSmall = serif(11, 14, FontWeight.Normal, 0.5).copy(fontStyle = FontStyle.Italic),
 )
 
+private val RegattaShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(10.dp),
+    large = RoundedCornerShape(14.dp),
+    extraLarge = RoundedCornerShape(18.dp),
+)
+
+// Sans berjarak lebar pada judul dan label; isi catatan tetap rapat agar nyaman dibaca.
+private val RegattaTypography = JotterTypography.copy(
+    headlineSmall = JotterTypography.headlineSmall.copy(letterSpacing = 0.8.sp),
+    titleLarge = JotterTypography.titleLarge.copy(letterSpacing = 1.2.sp),
+    titleMedium = JotterTypography.titleMedium.copy(letterSpacing = 0.8.sp),
+    titleSmall = JotterTypography.titleSmall.copy(letterSpacing = 0.8.sp),
+    labelLarge = JotterTypography.labelLarge.copy(letterSpacing = 0.8.sp),
+    labelSmall = JotterTypography.labelSmall.copy(letterSpacing = 0.5.sp),
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JotterTheme(content: @Composable () -> Unit) {
@@ -224,8 +269,16 @@ fun JotterTheme(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalRelief provides reliefFor(theme)) {
         MaterialTheme(
             colorScheme = colorSchemeFor(theme),
-            shapes = if (theme == AppTheme.BURGUNDY) BurgundyShapes else JotterShapes,
-            typography = if (theme == AppTheme.BURGUNDY) BurgundyTypography else JotterTypography,
+            shapes = when (theme) {
+                AppTheme.BURGUNDY -> BurgundyShapes
+                AppTheme.REGATTA -> RegattaShapes
+                else -> JotterShapes
+            },
+            typography = when (theme) {
+                AppTheme.BURGUNDY -> BurgundyTypography
+                AppTheme.REGATTA -> RegattaTypography
+                else -> JotterTypography
+            },
         ) {
             // Aturan user: tanpa riak dan tanpa efek regang gulir bawaan, di seluruh app.
             CompositionLocalProvider(LocalRippleConfiguration provides null, LocalOverscrollFactory provides null) {

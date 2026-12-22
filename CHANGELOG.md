@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## [v2_Batch149] - 2026-12-22
+### Added
+- Tema Midnight Regatta
+
 ## [v2_Batch148] - 2026-12-22
 ### Changed
 - Pemilih tema pindah ke layar Tampilan tersendiri yang lebih lega

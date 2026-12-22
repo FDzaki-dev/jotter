@@ -1,5 +1,6 @@
 package com.jotter.notes.ui.components
 
+import com.jotter.notes.ui.theme.Ornament
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.geometry.Offset
@@ -87,7 +88,11 @@ fun JotterHeader(
             }
             actions()
         }
-        if (LocalRelief.current.ornament) OrnamentDivider()
+        when (LocalRelief.current.ornament) {
+            Ornament.DIAMOND -> OrnamentDivider()
+            Ornament.DOUBLE_LINE -> DoubleLineDivider()
+            Ornament.NONE -> Unit
+        }
     }
 }
 
@@ -142,5 +147,17 @@ private fun OrnamentDivider() {
         drawLine(faded, Offset(center.x + gap, mid), Offset(size.width, mid), line)
         val half = 4.dp.toPx()
         rotate(DiamondDegrees) { drawRect(color, Offset(center.x - half, center.y - half), Size(half * 2, half * 2)) }
+    }
+}
+
+/** Pemisah bahari: garis perak tebal di atas garis merah tipis. */
+@Composable
+private fun DoubleLineDivider() {
+    val relief = LocalRelief.current
+    Canvas(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(10.dp)) {
+        val top = 3.dp.toPx()
+        val bottom = 7.dp.toPx()
+        drawLine(relief.accentRim, Offset(0f, top), Offset(size.width, top), 1.5.dp.toPx())
+        drawLine(relief.accent, Offset(0f, bottom), Offset(size.width, bottom), 1.dp.toPx())
     }
 }

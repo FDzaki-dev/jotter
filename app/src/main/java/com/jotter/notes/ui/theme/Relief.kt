@@ -65,8 +65,11 @@ data class ReliefPalette(
     val corner: Dp = Dp.Unspecified,
     /** Bingkai dalam (garis ganda) pada lempeng besar; Unspecified = tanpa bingkai. */
     val frame: Color = Color.Unspecified,
-    val ornament: Boolean = false,
+    val ornament: Ornament = Ornament.NONE,
 )
+
+/** Pemisah di bawah judul layar. */
+enum class Ornament { NONE, DIAMOND, DOUBLE_LINE }
 
 private val BurgundyRelief = ReliefPalette(
     cavity = Color(0xFF070304),
@@ -81,7 +84,23 @@ private val BurgundyRelief = ReliefPalette(
     accentRim = ChampagneGold,
     corner = 6.dp,
     frame = ChampagneGold.copy(alpha = 0.25f),
-    ornament = true,
+    ornament = Ornament.DIAMOND,
+)
+
+private val RegattaRelief = ReliefPalette(
+    cavity = Color(0xFF030810),
+    recessed = Color(0xFF07111F),
+    canvas = RegattaNavy,
+    raised = Color(0xFF142740),
+    bevel = lerp(Color(0xFF142740), RegattaSilver, 0.55f),
+    rim = lerp(Color(0xFF142740), RegattaSilver, 0.25f),
+    wall = Color(0xFF040B15),
+    accent = RegattaRed,
+    accentWall = Color(0xFF5E171D),
+    accentRim = RegattaSilver,
+    corner = 10.dp,
+    frame = RegattaSilver.copy(alpha = 0.22f),
+    ornament = Ornament.DOUBLE_LINE,
 )
 
 private fun ReliefPalette.shapeFor(shape: Shape): Shape =
@@ -117,6 +136,7 @@ private val Palettes = AppTheme.entries.associateWith {
     when (it) {
         AppTheme.AMOLED -> NeutralRelief
         AppTheme.BURGUNDY -> BurgundyRelief
+        AppTheme.REGATTA -> RegattaRelief
         else -> tinted(it.previewSwatch)
     }
 }

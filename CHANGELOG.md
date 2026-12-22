@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [v2_Batch125] - 2026-12-22
+### Fixed (debugging cacat bawaan, Fase 4 bagian 2)
+- Garis warna di sisi kartu catatan kini tampil
+- Membuka aplikasi dari Recents tidak lagi mengimpor ulang teks yang pernah dibagikan
+### Verified
+- Run 57 (Batch124): semua LULUS (tes 55)
+
 ## [v2_Batch124] - 2026-12-22
 ### Fixed (debugging cacat bawaan, Fase 4 bagian 1)
 - Menyimpan dari editor tidak lagi menimpa pin atau pengingat yang berubah dari notifikasi

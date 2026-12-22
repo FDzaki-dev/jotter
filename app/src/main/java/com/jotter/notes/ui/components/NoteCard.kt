@@ -1,5 +1,7 @@
 package com.jotter.notes.ui.components
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -41,6 +43,7 @@ enum class CardDensity { COMPACT, DETAIL, GRID, GRID_LARGE }
 
 private const val ArmedFraction = 0.45f
 private const val PressedScale = 0.97f
+private val AccentWidth = 4.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 private fun SwipeToDismissBoxState?.dragOffsetOrZero(): Float {
@@ -184,6 +187,8 @@ private fun NoteCardContent(note: Note, onTap: () -> Unit, onLongPress: (() -> U
             }
             .clip(RoundedCornerShape(16.dp))
             .background(cardBackground)
+            // Digambar (bukan Box fillMaxHeight): di daftar, tinggi Row tak terbatas sehingga Box setinggi 0.
+            .drawBehind { drawRect(accentColor, size = Size(AccentWidth.toPx(), size.height)) }
             // v2_Batch86: long-press = sematkan ke status bar (onLongPress null di layar lain = perilaku lama).
             .combinedClickable(
                 interactionSource = interaction,
@@ -197,7 +202,7 @@ private fun NoteCardContent(note: Note, onTap: () -> Unit, onLongPress: (() -> U
                 }
             )
     ) {
-        Box(Modifier.width(4.dp).fillMaxHeight().background(accentColor))
+        Spacer(Modifier.width(AccentWidth))
         Column(modifier = Modifier.weight(1f).padding(contentPadding)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (note.isLocked) Icon(Icons.Default.Lock, null, tint = secondaryColor, modifier = Modifier.size(14.dp))

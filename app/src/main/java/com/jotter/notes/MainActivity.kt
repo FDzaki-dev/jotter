@@ -43,7 +43,8 @@ object LaunchActions {
     val pending = MutableStateFlow<LaunchAction?>(null)
 
     fun from(intent: Intent?): LaunchAction? {
-        if (intent == null) return null
+        // Dibuka lagi dari Recents membawa intent lama: aksinya (share, shortcut, buka catatan) tidak diulang.
+        if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
         val openId = intent.getStringExtra(EXTRA_OPEN_NOTE_ID)
         if (!openId.isNullOrEmpty()) return LaunchAction.OpenNote(openId)
         return when (intent.action) {

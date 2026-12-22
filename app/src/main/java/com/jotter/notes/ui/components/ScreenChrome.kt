@@ -1,5 +1,9 @@
 package com.jotter.notes.ui.components
 
+import androidx.compose.foundation.layout.width
+import com.jotter.notes.ui.theme.LocalRelief
+import com.jotter.notes.ui.theme.zExtruded
+import com.jotter.notes.ui.theme.zGroove
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +30,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.jotter.notes.ui.theme.AppTheme
 import com.jotter.notes.ui.theme.JotterSecondaryLabel
-import com.jotter.notes.ui.theme.OpaqueSurfaceContainer
 import com.jotter.notes.ui.theme.ThemeManager
 import com.jotter.notes.ui.theme.gradientFor
 
@@ -66,7 +69,7 @@ fun JotterHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleLarge)
+            Text(title, style = MaterialTheme.typography.titleLarge.zExtruded(LocalRelief.current))
             if (subtitle != null) {
                 Text(subtitle, style = MaterialTheme.typography.labelSmall, color = JotterSecondaryLabel)
             }
@@ -84,5 +87,12 @@ fun JotterHeader(
 @Composable
 fun JotterSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = OpaqueSurfaceContainer, content = content)
+    val relief = LocalRelief.current
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = relief.raised,
+        dragHandle = { Box(Modifier.padding(vertical = 16.dp).width(40.dp).zGroove(relief)) },
+        content = content
+    )
 }

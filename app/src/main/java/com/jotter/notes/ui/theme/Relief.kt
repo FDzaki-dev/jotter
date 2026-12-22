@@ -1,5 +1,17 @@
 package com.jotter.notes.ui.theme
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -174,3 +186,30 @@ fun TextStyle.zExtruded(palette: ReliefPalette): TextStyle =
 /** [6] Teks pahat tenggelam; kontrasnya rendah, hanya untuk hiasan, bukan informasi. */
 fun TextStyle.zEtched(palette: ReliefPalette): TextStyle =
     copy(color = palette.cavity, shadow = Shadow(palette.bevel, Offset(2f, 2f), 0.1f))
+
+private const val PressHoldMillis = 120L
+
+@Composable
+fun rememberPressState(): MutableState<Boolean> = remember { mutableStateOf(false) }
+
+/**
+ * Efek tekan INSTAN: menyala sejak jari menyentuh. `clickable` di dalam daftar/pager menunda status
+ * tekan, jadi sentuhan dibaca langsung di sini (tanpa mengonsumsi event). Setelah dilepas efek
+ * ditahan sebentar agar ketukan cepat tetap terlihat; geseran membatalkannya.
+ */
+fun Modifier.instantPress(state: MutableState<Boolean>): Modifier = pointerInput(state) {
+    coroutineScope {
+        val scope = this
+        var release: Job? = null
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            release?.cancel()
+            state.value = true
+            val up = waitForUpOrCancellation()
+            release = scope.launch {
+                if (up != null) delay(PressHoldMillis)
+                state.value = false
+            }
+        }
+    }
+}

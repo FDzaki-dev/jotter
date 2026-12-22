@@ -1,10 +1,11 @@
 package com.jotter.notes.ui.components
 
+import com.jotter.notes.ui.theme.instantPress
+import com.jotter.notes.ui.theme.rememberPressState
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -176,12 +177,13 @@ private fun NoteCardContent(note: Note, onTap: () -> Unit, onLongPress: (() -> U
 
     // Ditekan = kartu masuk jadi cekung (pengganti ripple). State dibaca saat menggambar.
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
+    val press = rememberPressState()
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .zRaised(relief, CardShape, face = cardBackground, pressed = { pressed })
+            .instantPress(press)
+            .zRaised(relief, CardShape, face = cardBackground, pressed = { press.value })
             // Digambar (bukan Box fillMaxHeight): di daftar, tinggi Row tak terbatas sehingga Box setinggi 0.
             .drawBehind { drawRect(accentColor, size = Size(AccentWidth.toPx(), size.height)) }
             // v2_Batch86: long-press = sematkan ke status bar (onLongPress null di layar lain = perilaku lama).

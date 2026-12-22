@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [v2_Batch136] - 2026-12-22
+### Fixed
+- Efek tekan langsung muncul saat disentuh, tidak perlu ditahan
+### Changed
+- Tombol PIN, header, dan panel bawah bergaya relief
+
 ## [v2_Batch135] - 2026-12-22
 ### Added
 - Mesin relief 3D (timbul/cekung) bersama untuk semua tema

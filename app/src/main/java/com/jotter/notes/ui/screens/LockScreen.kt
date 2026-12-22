@@ -1,5 +1,9 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.theme.LocalRelief
+import com.jotter.notes.ui.theme.zRaised
+import com.jotter.notes.ui.theme.instantPress
+import com.jotter.notes.ui.theme.rememberPressState
 import android.content.Context
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
@@ -154,6 +158,7 @@ fun LockScreen(
             error?.let { Text(it, color = Color.Red) }
             Spacer(Modifier.height(24.dp))
 
+            val relief = LocalRelief.current
             val canRetryBiometric = mode == LockMode.VERIFY && auth.isBiometricPreferenceEnabled() && auth.canUseBiometrics()
             val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "biometric", "0", "⌫")
             LazyVerticalGrid(columns = GridCells.Fixed(3), modifier = Modifier.width(260.dp)) {
@@ -178,10 +183,16 @@ fun LockScreen(
                             }
                         }
                     } else {
+                        val press = rememberPressState()
                         Box(
-                            Modifier.size(64.dp).clip(CircleShape).clickable {
-                                if (k == "⌫") onDelete() else onDigit(k)
-                            },
+                            Modifier
+                                .padding(4.dp)
+                                .size(68.dp)
+                                .instantPress(press)
+                                .zRaised(relief, CircleShape, depth = 4.dp, pressed = { press.value })
+                                .clickable(interactionSource = null, indication = null) {
+                                    if (k == "⌫") onDelete() else onDigit(k)
+                                },
                             contentAlignment = Alignment.Center
                         ) { Text(k, style = MaterialTheme.typography.headlineLarge) }
                     }

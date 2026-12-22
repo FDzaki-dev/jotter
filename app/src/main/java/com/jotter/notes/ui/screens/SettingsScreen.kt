@@ -1,12 +1,13 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.theme.instantPress
+import com.jotter.notes.ui.theme.rememberPressState
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -632,11 +633,12 @@ private fun HubTile(
     modifier: Modifier = Modifier
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
+    val press = rememberPressState()
     val relief = LocalRelief.current
     Column(
         modifier
-            .zRaised(relief, TileShape, depth = 4.dp, pressed = { pressed })
+            .instantPress(press)
+            .zRaised(relief, TileShape, depth = 4.dp, pressed = { press.value })
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .padding(16.dp)
     ) {

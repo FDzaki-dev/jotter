@@ -1,5 +1,8 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.components.ReliefSnackbarHost
+import com.jotter.notes.ui.components.ReliefChip
+import com.jotter.notes.ui.components.ReliefMenuItem
 import com.jotter.notes.ui.components.ReliefTextButton
 import com.jotter.notes.ui.components.ReliefIconButton
 import android.content.Context
@@ -26,7 +29,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.*
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -231,7 +233,7 @@ fun NoteEditorScreen(
     }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { ReliefSnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { if (!isChecklist) Text("Catatan") },
@@ -453,11 +455,11 @@ private fun EditorOverflow(
         ReliefIconButton(onClick = { open = true }) { Icon(Icons.Default.MoreVert, "Menu catatan") }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = OpaqueSurfaceContainer) {
             val pick: (() -> Unit) -> Unit = { action -> open = false; action() }
-            if (canRevert) DropdownMenuItem(text = { Text("Kembalikan") }, onClick = { pick(onRevert) })
-            DropdownMenuItem(text = { Text("Kirim") }, onClick = { pick(onSend) })
+            if (canRevert) ReliefMenuItem("Kembalikan") { pick(onRevert) }
+            ReliefMenuItem("Kirim") { pick(onSend) }
             if (isSaved) {
-                DropdownMenuItem(text = { Text("Arsip") }, onClick = { pick(onArchive) })
-                DropdownMenuItem(text = { Text("Hapus") }, onClick = { pick(onTrash) })
+                ReliefMenuItem("Arsip") { pick(onArchive) }
+                ReliefMenuItem("Hapus") { pick(onTrash) }
             }
         }
     }
@@ -520,7 +522,7 @@ private fun LabelRow(labels: List<String>, onRemove: (String) -> Unit, onAdd: ((
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         labels.forEach { label ->
-            InputChip(
+            ReliefChip(
                 selected = false,
                 onClick = { onRemove(label) },
                 label = { Text(label) },
@@ -530,7 +532,7 @@ private fun LabelRow(labels: List<String>, onRemove: (String) -> Unit, onAdd: ((
             )
         }
         if (onAdd != null) {
-            AssistChip(
+            ReliefChip(
                 onClick = onAdd,
                 label = { Text("Label") },
                 leadingIcon = { Icon(Icons.Default.Add, contentDescription = "Tambah label", modifier = Modifier.size(AssistChipDefaults.IconSize)) }
@@ -651,7 +653,7 @@ private fun ReminderPickerSheet(
             ) {
                 ReminderRepeat.entries.forEach { option ->
                     val selected = option == repeat
-                    FilterChip(
+                    ReliefChip(
                         selected = selected,
                         onClick = { repeat = option },
                         label = { Text(option.label) },

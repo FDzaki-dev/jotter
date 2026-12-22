@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## [v2_Batch140] - 2026-12-22
+### Changed
+- Chip, menu editor, tombol "Hari Ini", dan tombol Urungkan bergaya relief
+
 ## [v2_Batch139] - 2026-12-22
 ### Changed
 - Tombol di checklist, Sampah/Arsip, layar kunci, panduan, dan menu item checklist bergaya relief

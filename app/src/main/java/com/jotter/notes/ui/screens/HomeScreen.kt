@@ -1,5 +1,7 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.components.ReliefSnackbarHost
+import com.jotter.notes.ui.components.ReliefChip
 import com.jotter.notes.ui.components.ReliefTextButton
 import com.jotter.notes.ui.components.ReliefIconButton
 import com.jotter.notes.ui.components.ReliefFab
@@ -73,7 +75,6 @@ private var restoreCheckDoneThisProcess = false
 // v2_Batch86: konstanta visual Home dihitung SEKALI di top-level (bukan dalam @Composable).
 private val SearchShape = RoundedCornerShape(28.dp)
 private val SearchContainer = Color.White.copy(alpha = 0.10f)
-private val ChipContainer = Color.White.copy(alpha = 0.10f)
 private val EmptyIconBackdrop = Color.White.copy(alpha = 0.08f)
 private val ListBottomPadding = 96.dp // ruang agar kartu terakhir tidak tertutup FAB
 
@@ -251,7 +252,7 @@ fun HomeScreen(
 
     Scaffold(
         contentWindowInsets = NoWindowInsets,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { ReliefSnackbarHost(snackbarHostState) },
         // v2_Batch87: JotterHeader (tinggi mengikuti isi) menggantikan TopAppBar 64dp + inset ganda.
         topBar = {
             JotterHeader(title = "Catatan", subtitle = summary) {
@@ -301,7 +302,7 @@ fun HomeScreen(
                     modifier = Modifier.padding(bottom = 8.dp)
                 ) {
                     items(chipFilters, key = { it.name }) { f ->
-                        FilterChip(
+                        ReliefChip(
                             selected = filter == f,
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -314,14 +315,6 @@ fun HomeScreen(
                             } else {
                                 null
                             },
-                            border = null,
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = ChipContainer,
-                                labelColor = JotterSecondaryLabel,
-                                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = Color.White,
-                                selectedLeadingIconColor = Color.White
-                            )
                         )
                     }
                 }
@@ -335,7 +328,7 @@ fun HomeScreen(
                 ) {
                     items(labels, key = { it.lowercase() }) { label ->
                         val selected = label == activeLabel
-                        FilterChip(
+                        ReliefChip(
                             selected = selected,
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -348,14 +341,6 @@ fun HomeScreen(
                             } else {
                                 null
                             },
-                            border = null,
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = ChipContainer,
-                                labelColor = JotterSecondaryLabel,
-                                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = Color.White,
-                                selectedLeadingIconColor = Color.White
-                            )
                         )
                     }
                 }

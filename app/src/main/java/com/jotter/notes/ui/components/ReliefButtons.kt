@@ -1,5 +1,12 @@
 package com.jotter.notes.ui.components
 
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import com.jotter.notes.ui.theme.JotterSecondaryLabel
+import com.jotter.notes.ui.theme.OpaqueSurfaceContainer
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -110,4 +117,48 @@ fun ReliefMenuItem(label: String, onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp)
     ) { Text(label) }
+}
+
+/** Pengganti FilterChip / InputChip / AssistChip. Terpilih = warna aksen. */
+@Composable
+fun ReliefChip(
+    onClick: () -> Unit,
+    label: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null
+) {
+    val face = if (selected) MaterialTheme.colorScheme.primary else LocalRelief.current.raised
+    Row(
+        modifier
+            .semantics { this.selected = selected }
+            .heightIn(min = 40.dp)
+            .reliefButton(ButtonShape, true, onClick, face)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CompositionLocalProvider(LocalContentColor provides if (selected) Color.White else JotterSecondaryLabel) {
+            ProvideTextStyle(MaterialTheme.typography.labelLarge) {
+                leadingIcon?.invoke()
+                label()
+                trailingIcon?.invoke()
+            }
+        }
+    }
+}
+
+/** SnackbarHost dengan tombol aksi (mis. "Urungkan") bergaya relief. */
+@Composable
+fun ReliefSnackbarHost(state: SnackbarHostState) {
+    SnackbarHost(state) { data ->
+        Snackbar(
+            containerColor = OpaqueSurfaceContainer,
+            contentColor = Color.White,
+            action = data.visuals.actionLabel?.let { label ->
+                { ReliefTextButton(onClick = data::performAction) { Text(label) } }
+            }
+        ) { Text(data.visuals.message) }
+    }
 }

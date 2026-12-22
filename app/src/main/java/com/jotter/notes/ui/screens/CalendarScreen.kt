@@ -1,5 +1,6 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.components.ReliefTextButton
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.jotter.notes.ui.theme.LocalRelief
 import com.jotter.notes.ui.theme.instantPress
@@ -79,9 +80,8 @@ fun CalendarScreen(
                     val isCurrentMonth = monthCursor.get(Calendar.YEAR) == today.get(Calendar.YEAR) &&
                         monthCursor.get(Calendar.MONTH) == today.get(Calendar.MONTH)
                     if (!isCurrentMonth || !sameDay(selectedDay, System.currentTimeMillis())) {
-                        TextButton(
-                            onClick = { monthCursor = Calendar.getInstance(); selectedDay = Calendar.getInstance() },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                        ReliefTextButton(
+                            onClick = { monthCursor = Calendar.getInstance(); selectedDay = Calendar.getInstance() }
                         ) { Text("Hari Ini", style = MaterialTheme.typography.labelMedium) }
                     }
                 }

@@ -1,5 +1,6 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.components.ReliefSnackbarHost
 import com.jotter.notes.ui.components.ReliefTextButton
 import com.jotter.notes.ui.components.ReliefIconButton
 import androidx.compose.foundation.layout.*
@@ -51,7 +52,7 @@ fun FilteredNotesScreen(
     }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { ReliefSnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(if (isArchive) "Arsip" else "Sampah") },

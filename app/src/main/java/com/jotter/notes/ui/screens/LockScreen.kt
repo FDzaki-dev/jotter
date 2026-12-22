@@ -1,5 +1,6 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.components.ReliefIconButton
 import com.jotter.notes.ui.theme.LocalRelief
 import com.jotter.notes.ui.theme.zRaised
 import com.jotter.notes.ui.theme.instantPress
@@ -166,7 +167,7 @@ fun LockScreen(
                     if (k == "biometric") {
                         Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
                             if (canRetryBiometric) {
-                                IconButton(
+                                ReliefIconButton(
                                     modifier = Modifier.size(64.dp),
                                     onClick = {
                                         scope.launch {

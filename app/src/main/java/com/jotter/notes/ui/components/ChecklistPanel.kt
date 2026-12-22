@@ -41,14 +41,11 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -141,7 +138,7 @@ private fun ViewRow(
             if (item.isChecked) {
                 Icon(Icons.Default.Check, "Selesai", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
-                IconButton(onClick = { menuOpen = true }) { Icon(Icons.Default.MoreVert, "Menu item") }
+                ReliefIconButton(onClick = { menuOpen = true }) { Icon(Icons.Default.MoreVert, "Menu item") }
                 ItemMenu(
                     expanded = menuOpen,
                     title = item.text,
@@ -187,7 +184,7 @@ private fun ItemMenu(
             fontWeight = FontWeight.Bold
         )
         actions.forEach { (label, action) ->
-            DropdownMenuItem(text = { Text(label) }, onClick = { onDismiss(); action() })
+            ReliefMenuItem(label) { onDismiss(); action() }
         }
     }
 }
@@ -273,7 +270,7 @@ fun ChecklistEditList(
             item(key = "tambah_bawah") { AddRow { dialog = ItemDialog(insertAt = latestItems.size) } }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            IconButton(
+            ReliefIconButton(
                 enabled = history.undo.isNotEmpty(),
                 onClick = {
                     val previous = history.undo.last()
@@ -282,7 +279,7 @@ fun ChecklistEditList(
                 }
             ) { Icon(Icons.AutoMirrored.Filled.Undo, "Urungkan") }
             Spacer(Modifier.width(32.dp))
-            IconButton(
+            ReliefIconButton(
                 enabled = history.redo.isNotEmpty(),
                 onClick = {
                     val next = history.redo.last()
@@ -364,7 +361,7 @@ private fun EditRow(
                 )
             )
         }
-        IconButton(onClick = onDelete) {
+        ReliefIconButton(onClick = onDelete) {
             Icon(Icons.Default.Close, "Hapus item", tint = MaterialTheme.colorScheme.error)
         }
     }
@@ -431,11 +428,11 @@ private fun ChecklistItemDialog(
             )
             LaunchedEffect(Unit) { focus.requestFocus() }
         },
-        confirmButton = { TextButton(onClick = { done() }) { Text("Oke") } },
+        confirmButton = { ReliefTextButton(onClick = { done() }) { Text("Oke") } },
         dismissButton = {
             Row {
-                if (adding) TextButton(onClick = { next() }) { Text("Selanjutnya") }
-                TextButton(onClick = { onDialog(null) }) { Text("Batal") }
+                if (adding) ReliefTextButton(onClick = { next() }) { Text("Selanjutnya") }
+                ReliefTextButton(onClick = { onDialog(null) }) { Text("Batal") }
             }
         }
     )

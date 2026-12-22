@@ -1,5 +1,7 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.components.ReliefTextButton
+import com.jotter.notes.ui.components.ReliefIconButton
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -53,7 +55,7 @@ fun FilteredNotesScreen(
         topBar = {
             TopAppBar(
                 title = { Text(if (isArchive) "Arsip" else "Sampah") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali") } }
+                navigationIcon = { ReliefIconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali") } }
             )
         }
     ) { padding ->
@@ -107,14 +109,14 @@ fun FilteredNotesScreen(
                 Text("\"$displayTitle\" akan dihapus permanen dan tidak bisa dipulihkan lagi.")
             },
             confirmButton = {
-                TextButton(onClick = {
+                ReliefTextButton(onClick = {
                     viewModel.permanentDelete(note.id)
                     pendingPermanentDelete = null
                     scope.launch { snackbarHostState.showSnackbar("Catatan dihapus permanen", duration = SnackbarDuration.Short) }
                 }) { Text("Hapus Permanen", color = Color(0xFFFF3B30)) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingPermanentDelete = null }) { Text("Batal") }
+                ReliefTextButton(onClick = { pendingPermanentDelete = null }) { Text("Batal") }
             }
         )
     }

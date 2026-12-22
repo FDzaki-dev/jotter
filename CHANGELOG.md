@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## [v2_Batch139] - 2026-12-22
+### Changed
+- Tombol di checklist, Sampah/Arsip, layar kunci, panduan, dan menu item checklist bergaya relief
+
 ## [v2_Batch138] - 2026-12-22
 ### Changed
 - Tombol di Beranda, editor, Pengaturan, dan dialog pembaruan bergaya relief dengan efek tekan instan

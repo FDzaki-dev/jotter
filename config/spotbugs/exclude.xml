@@ -41,4 +41,6 @@
   <Match><Bug pattern="EI_EXPOSE_STATIC_REP2"/><Class name="com.jotter.notes.data.AppDatabase$Companion"/><Method name="getInstance"/></Match>
   <!-- State machine coroutine: Boxing.boxInt disisipkan kompiler saat menyimpan variabel Int di loop suspend (run 37) -->
   <Match><Bug pattern="RV_RETURN_VALUE_IGNORED_NO_SIDE_EFFECT"/><Class name="com.jotter.notes.backup.NoteImporter"/><Or><Method name="importZip"/><Method name="importColorNote"/></Or></Match>
+  <!-- Kode inline LazyColumn itemsIndexed (LazyDsl.kt): List.get yang disisipkan inline, bukan kode aplikasi -->
+  <Match><Bug pattern="RV_RETURN_VALUE_IGNORED_NO_SIDE_EFFECT"/><Class name="~.*Kt\$.*\$\$inlined\$itemsIndexed\$.*"/></Match>
 </FindBugsFilter>

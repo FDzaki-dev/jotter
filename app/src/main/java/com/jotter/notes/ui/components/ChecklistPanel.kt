@@ -1,8 +1,16 @@
 package com.jotter.notes.ui.components
 
+import android.app.SearchManager
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -56,6 +65,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -85,12 +95,13 @@ fun ChecklistViewList(
 ) {
     var dialog by remember { mutableStateOf<ItemDialog?>(null) }
     LazyColumn(modifier.fillMaxWidth()) {
-        itemsIndexed(items, key = { _, item -> item.id }) { _, item ->
+        itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
             ViewRow(
                 item = item,
                 onToggle = { checked -> onChange(items.map { if (it.id == item.id) it.copy(isChecked = checked) else it }) },
                 onEdit = { dialog = ItemDialog(editId = item.id, text = item.text) },
-                onDelete = { onChange(items.filter { it.id != item.id }) }
+                onDelete = { onChange(items.filter { it.id != item.id }) },
+                onInsertBelow = { dialog = ItemDialog(insertAt = index + 1) }
             )
             HorizontalDivider()
         }
@@ -99,7 +110,14 @@ fun ChecklistViewList(
 }
 
 @Composable
-private fun ViewRow(item: ChecklistItem, onToggle: (Boolean) -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun ViewRow(
+    item: ChecklistItem,
+    onToggle: (Boolean) -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onInsertBelow: () -> Unit
+) {
+    val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     var menuOpen by remember { mutableStateOf(false) }
     Row(
@@ -124,10 +142,18 @@ private fun ViewRow(item: ChecklistItem, onToggle: (Boolean) -> Unit, onEdit: ()
                 Icon(Icons.Default.Check, "Selesai", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 IconButton(onClick = { menuOpen = true }) { Icon(Icons.Default.MoreVert, "Menu item") }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, containerColor = OpaqueSurfaceContainer) {
-                    DropdownMenuItem(text = { Text("Ubah") }, onClick = { menuOpen = false; onEdit() })
-                    DropdownMenuItem(text = { Text("Hapus") }, onClick = { menuOpen = false; onDelete() })
-                }
+                ItemMenu(
+                    expanded = menuOpen,
+                    title = item.text,
+                    onDismiss = { menuOpen = false },
+                    actions = listOf(
+                        "Sunting" to onEdit,
+                        "Hapus" to onDelete,
+                        "Sisipkan item di bawah" to onInsertBelow,
+                        "Pencarian Web" to { searchWeb(context, item.text) },
+                        "Salin ke papan klip" to { copyText(context, item.text) }
+                    )
+                )
             }
         }
     }
@@ -143,6 +169,40 @@ private fun ItemText(item: ChecklistItem, modifier: Modifier = Modifier) {
         color = if (item.isChecked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
         textDecoration = if (item.isChecked) TextDecoration.LineThrough else null
     )
+}
+
+/** Menu satu item: baris pertama = teks item sebagai judul. */
+@Composable
+private fun ItemMenu(
+    expanded: Boolean,
+    title: String,
+    onDismiss: () -> Unit,
+    actions: List<Pair<String, () -> Unit>>
+) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, containerColor = OpaqueSurfaceContainer) {
+        Text(
+            title,
+            modifier = Modifier.widthIn(max = 260.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold
+        )
+        actions.forEach { (label, action) ->
+            DropdownMenuItem(text = { Text(label) }, onClick = { onDismiss(); action() })
+        }
+    }
+}
+
+private fun searchWeb(context: Context, query: String) {
+    runCatching { context.startActivity(Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, query)) }
+        .onFailure { Toast.makeText(context, "Tidak ada aplikasi pencarian web", Toast.LENGTH_SHORT).show() }
+}
+
+private fun copyText(context: Context, text: String) {
+    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Jotter", text))
+    // Android 13+ sudah menampilkan konfirmasi salin sendiri.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        Toast.makeText(context, "Disalin", Toast.LENGTH_SHORT).show()
+    }
 }
 
 /** Riwayat urung/ulang selama satu sesi sunting. */
@@ -173,7 +233,7 @@ fun ChecklistEditList(
     Column(modifier.fillMaxWidth()) {
         LazyColumn(Modifier.weight(1f), state = listState) {
             item(key = "tambah_atas") { AddRow { dialog = ItemDialog(insertAt = 0) } }
-            itemsIndexed(items, key = { _, item -> item.id }) { _, item ->
+            itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
                 val dragged = draggingId == item.id
                 Column(
                     if (dragged) {
@@ -204,7 +264,8 @@ fun ChecklistEditList(
                             }
                         },
                         onEdit = { dialog = ItemDialog(editId = item.id, text = item.text) },
-                        onDelete = { commit(latestItems.filter { it.id != item.id }) }
+                        onDelete = { commit(latestItems.filter { it.id != item.id }) },
+                        onInsertBelow = { dialog = ItemDialog(insertAt = index + 1) }
                     )
                     HorizontalDivider()
                 }
@@ -263,7 +324,16 @@ private fun AddRow(onClick: () -> Unit) {
 }
 
 @Composable
-private fun EditRow(item: ChecklistItem, modifier: Modifier, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun EditRow(
+    item: ChecklistItem,
+    modifier: Modifier,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onInsertBelow: () -> Unit
+) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    var menuOpen by remember { mutableStateOf(false) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().heightIn(min = RowMinHeight)
@@ -272,7 +342,28 @@ private fun EditRow(item: ChecklistItem, modifier: Modifier, onEdit: () -> Unit,
             modifier.size(48.dp).semantics { contentDescription = "Seret untuk mengurutkan" },
             contentAlignment = Alignment.Center
         ) { Icon(Icons.Default.UnfoldMore, null) }
-        ItemText(item, Modifier.weight(1f).clickable(onClick = onEdit))
+        // Ketuk = sunting teks; tahan = menu item.
+        Box(Modifier.weight(1f)) {
+            ItemText(
+                item,
+                Modifier.fillMaxWidth().combinedClickable(
+                    onClick = onEdit,
+                    onLongClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        menuOpen = true
+                    }
+                )
+            )
+            ItemMenu(
+                expanded = menuOpen,
+                title = item.text,
+                onDismiss = { menuOpen = false },
+                actions = listOf(
+                    "Sisipkan item di bawah" to onInsertBelow,
+                    "Salin ke papan klip" to { copyText(context, item.text) }
+                )
+            )
+        }
         IconButton(onClick = onDelete) {
             Icon(Icons.Default.Close, "Hapus item", tint = MaterialTheme.colorScheme.error)
         }
@@ -328,7 +419,7 @@ private fun ChecklistItemDialog(
     AlertDialog(
         onDismissRequest = { onDialog(null) },
         containerColor = OpaqueSurfaceContainer,
-        title = { Text(if (adding) "Tambah Barang" else "Ubah Barang") },
+        title = { Text(if (adding) "Tambah Barang" else "Sunting") },
         text = {
             OutlinedTextField(
                 value = dialog.text,

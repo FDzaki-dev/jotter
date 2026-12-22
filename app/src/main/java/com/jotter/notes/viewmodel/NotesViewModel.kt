@@ -111,6 +111,22 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
         repo.archive(id)
         PinnedNotificationManager.setPinned(getApplication(), id, false)
     }
+    /** Arsip/buang dari editor: antre SETELAH simpan (mutex sama) dan tidak ikut batal saat editor ditutup. */
+    fun closeNoteAfterSave(id: String, toTrash: Boolean) {
+        val ctx = getApplication<Application>()
+        saveScope.launch {
+            saveMutex.withLock {
+                if (toTrash) {
+                    repo.trash(id)
+                    ReminderScheduler.cancel(ctx, id)
+                } else {
+                    repo.archive(id)
+                }
+                PinnedNotificationManager.setPinned(ctx, id, false)
+            }
+        }
+    }
+
     fun unarchiveNote(id: String) = viewModelScope.launch { repo.unarchive(id) }
     fun trashNote(id: String) = viewModelScope.launch {
         repo.trash(id)

@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [v2_Batch131] - 2026-12-22
+### Fixed
+- Pratinjau Recents tidak lagi disembunyikan di seluruh app; hanya saat catatan terkunci sedang dibuka
+- SpotBugs: 2 temuan dari kode inline LazyColumn difilter
+### Added
+- Menu item checklist: Sunting, Hapus, Sisipkan item di bawah, Pencarian Web, Salin; tahan item di mode sunting: Sisipkan di bawah, Salin
+- Menu catatan di editor: Kembalikan, Kirim, Arsip, Hapus
+### Verified
+- Run 63 (Batch130): semua LULUS kecuali SpotBugs 2
+
 ## [v2_Batch130] - 2026-12-22
 ### Changed
 - Checklist punya mode lihat dan mode sunting: Tambah Barang, seret untuk mengurutkan, hapus, urung/ulang

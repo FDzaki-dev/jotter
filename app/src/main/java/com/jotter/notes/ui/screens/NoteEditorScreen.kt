@@ -1,5 +1,8 @@
 package com.jotter.notes.ui.screens
 
+import android.content.Context
+import android.content.Intent
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -17,8 +20,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.*
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,8 +33,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -50,11 +57,12 @@ import com.jotter.notes.ui.components.ChecklistEditList
 import com.jotter.notes.ui.components.ChecklistViewList
 import com.jotter.notes.ui.components.JotterSheet
 import com.jotter.notes.ui.theme.NoteColors
+import com.jotter.notes.ui.theme.OpaqueSurfaceContainer
 import com.jotter.notes.ui.theme.noteColorFor
 import com.jotter.notes.viewmodel.NotesViewModel
-import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.TimeZone
+import kotlinx.coroutines.launch
 
 // Uses BackHandler (native Android predictive-back integration via OnBackPressedDispatcher) -
 // this REPLACES Flutter's PopScope+onPopInvoked, which had a confirmed framework bug where the
@@ -94,6 +102,8 @@ fun NoteEditorScreen(
     var lockedAtOpen by remember(noteId) { mutableStateOf(false) }
     var autoSaved by remember(noteId) { mutableStateOf(false) }
     var exiting by remember(noteId) { mutableStateOf(false) }
+    // Keadaan sebelum sesi sunting sekarang, untuk menu "Kembalikan".
+    var beforeEdit by remember(noteId) { mutableStateOf<Note?>(if (noteId == null) note else null) }
 
     LaunchedEffect(noteId) {
         if (noteId != null) {
@@ -105,6 +115,7 @@ fun NoteEditorScreen(
                 note = stored
                 isNew = false
                 originalNote = stored
+                beforeEdit = stored
                 lockedAtOpen = stored.isLocked
                 editingList = stored.checklistItems.isEmpty()
                 loaded = true
@@ -130,6 +141,7 @@ fun NoteEditorScreen(
     fun finishEditing() {
         val changed = note != originalNote
         persist()
+        beforeEdit = note
         editingList = false
         if (changed) Toast.makeText(context, "Disimpan", Toast.LENGTH_SHORT).show()
     }
@@ -153,6 +165,44 @@ fun NoteEditorScreen(
         }
         activity?.lifecycle?.addObserver(observer)
         onDispose { activity?.lifecycle?.removeObserver(observer) }
+    }
+
+    // Pratinjau Recents disembunyikan HANYA selama catatan terkunci sedang dibuka (Android 13+).
+    DisposableEffect(activity, note.isLocked) {
+        if (note.isLocked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            activity?.setRecentsScreenshotEnabled(false)
+        }
+        onDispose {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) activity?.setRecentsScreenshotEnabled(true)
+        }
+    }
+
+    // Arsip / buang dari editor: simpan dulu, lalu pindahkan.
+    fun closeNote(toTrash: Boolean) {
+        if (exiting) return
+        exiting = true
+        persist()
+        viewModel.closeNoteAfterSave(note.id, toTrash)
+        Toast.makeText(context, if (toTrash) "Dipindah ke Sampah" else "Diarsipkan", Toast.LENGTH_SHORT).show()
+        onBack()
+    }
+
+    // Kembalikan isi ke keadaan sebelum disunting; kunci/pin/pengingat tidak ikut diubah.
+    fun revert() {
+        val base = beforeEdit ?: return
+        val current = note
+        note = note.copy(
+            title = base.title,
+            content = base.content,
+            type = base.type,
+            checklistItems = base.checklistItems,
+            colorIndex = base.colorIndex,
+            labels = base.labels
+        )
+        scope.launch {
+            val result = snackbarHostState.showSnackbar("Perubahan dikembalikan", actionLabel = "Urungkan")
+            if (result == SnackbarResult.ActionPerformed) note = current
+        }
     }
 
     val requiresUnlock = lockedAtOpen
@@ -188,7 +238,14 @@ fun NoteEditorScreen(
                 },
                 actions = {
                     if (isChecklist) {
-                        IconButton(onClick = { if (editingList) finishEditing() else editingList = true }) {
+                        IconButton(onClick = {
+                            if (editingList) {
+                                finishEditing()
+                            } else {
+                                beforeEdit = note
+                                editingList = true
+                            }
+                        }) {
                             Icon(
                                 if (editingList) Icons.Default.Check else Icons.Default.Edit,
                                 if (editingList) "Selesai menyunting" else "Sunting checklist"
@@ -247,6 +304,14 @@ fun NoteEditorScreen(
                     }) {
                         Icon(if (note.isLocked) Icons.Default.Lock else Icons.Default.LockOpen, "Kunci")
                     }
+                    EditorOverflow(
+                        canRevert = !viewingList && beforeEdit?.let { it != note } == true,
+                        isSaved = !isNew,
+                        onRevert = { revert() },
+                        onSend = { sendNote(context, note) },
+                        onArchive = { closeNote(toTrash = false) },
+                        onTrash = { closeNote(toTrash = true) }
+                    )
                 }
             )
         }
@@ -370,6 +435,45 @@ fun NoteEditorScreen(
             onDismiss = { showReminderPicker = false }
         )
     }
+}
+
+@Composable
+private fun EditorOverflow(
+    canRevert: Boolean,
+    isSaved: Boolean,
+    onRevert: () -> Unit,
+    onSend: () -> Unit,
+    onArchive: () -> Unit,
+    onTrash: () -> Unit
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) { Icon(Icons.Default.MoreVert, "Menu catatan") }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = OpaqueSurfaceContainer) {
+            val pick: (() -> Unit) -> Unit = { action -> open = false; action() }
+            if (canRevert) DropdownMenuItem(text = { Text("Kembalikan") }, onClick = { pick(onRevert) })
+            DropdownMenuItem(text = { Text("Kirim") }, onClick = { pick(onSend) })
+            if (isSaved) {
+                DropdownMenuItem(text = { Text("Arsip") }, onClick = { pick(onArchive) })
+                DropdownMenuItem(text = { Text("Hapus") }, onClick = { pick(onTrash) })
+            }
+        }
+    }
+}
+
+private fun sendNote(context: Context, note: Note) {
+    val body = if (note.type == NoteType.CHECKLIST) {
+        note.checklistItems.joinToString("\n") { (if (it.isChecked) "[x] " else "[ ] ") + it.text }
+    } else {
+        note.content
+    }
+    val text = listOf(note.title, body).filter { it.isNotBlank() }.joinToString("\n\n")
+    if (text.isEmpty()) {
+        Toast.makeText(context, "Catatan masih kosong", Toast.LENGTH_SHORT).show()
+        return
+    }
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+    context.startActivity(Intent.createChooser(send, "Kirim catatan"))
 }
 
 /** Ganti jenis tanpa menyembunyikan isi: baris teks menjadi item checklist, dan sebaliknya. */

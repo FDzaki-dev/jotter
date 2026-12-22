@@ -42,6 +42,7 @@ app/src/main/java/com/jotter/notes/ui/components/ReliefButtons.kt
 app/src/main/java/com/jotter/notes/ui/components/ScreenChrome.kt
 app/src/main/java/com/jotter/notes/ui/components/UpdateDialog.kt
 app/src/main/java/com/jotter/notes/ui/navigation/NavGraph.kt
+app/src/main/java/com/jotter/notes/ui/screens/AppearanceScreen.kt
 app/src/main/java/com/jotter/notes/ui/screens/CalendarScreen.kt
 app/src/main/java/com/jotter/notes/ui/screens/FilteredNotesScreen.kt
 app/src/main/java/com/jotter/notes/ui/screens/GuideScreen.kt

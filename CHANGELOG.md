@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## [v2_Batch148] - 2026-12-22
+### Changed
+- Pemilih tema pindah ke layar Tampilan tersendiri yang lebih lega
+
 ## [v2_Batch147] - 2026-12-22
 ### Added
 - Tema Burgundy: anggur tua dan emas, huruf serif, bingkai ganda, garis ornamen

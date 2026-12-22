@@ -1,6 +1,5 @@
 package com.jotter.notes.ui.screens
 
-import com.jotter.notes.ui.components.FitText
 import com.jotter.notes.ui.components.ReliefDialog
 import com.jotter.notes.ui.components.ReliefListItem
 import com.jotter.notes.ui.components.ReliefSwitch
@@ -29,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalContext
@@ -61,7 +59,6 @@ import com.jotter.notes.ui.components.JotterHeader
 import com.jotter.notes.ui.components.JotterSheet
 import com.jotter.notes.ui.components.NoWindowInsets
 import com.jotter.notes.ui.components.UpdateDialog
-import com.jotter.notes.ui.theme.AppTheme
 import com.jotter.notes.ui.theme.OpaqueSurfaceContainer
 import com.jotter.notes.ui.theme.ThemeManager
 import com.jotter.notes.updater.UpdateChecker
@@ -84,7 +81,8 @@ fun SettingsScreen(
     onOpenLockSetup: () -> Unit,
     onOpenArchive: () -> Unit,
     onOpenTrash: () -> Unit,
-    onOpenGuide: () -> Unit
+    onOpenGuide: () -> Unit,
+    onOpenAppearance: () -> Unit
 ) {
     val context = LocalContext.current
     val auth = remember { AuthManager(context) }
@@ -233,7 +231,15 @@ fun SettingsScreen(
                 Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                ThemeCard(current = currentTheme, onSelect = { ThemeManager.setTheme(context, it) })
+                HubTile(
+                    accent = AccentAppearance,
+                    icon = Icons.Default.Palette,
+                    title = "Tampilan",
+                    status = "Tema ${currentTheme.label}",
+                    compact = compact,
+                    onClick = onOpenAppearance,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 // Tinggi ubin mengikuti isi (IntrinsicSize.Min menyamakan tinggi 2 ubin sebaris), BUKAN
                 // dipaksa weight: teks status tidak pernah terpotong.
@@ -593,14 +599,13 @@ fun SettingsScreen(
 private enum class HubSheet { SECURITY, BACKUP }
 
 private val TileShape = RoundedCornerShape(20.dp)
-private val SwatchShape = RoundedCornerShape(16.dp)
 private val CompactHeight = 520.dp
-private val SwatchBrushes = AppTheme.entries.associateWith { Brush.verticalGradient(it.previewSwatch) }
 
 private class HubAccent(val solid: Color) {
     val tint: Color = solid.copy(alpha = 0.18f)
 }
 
+private val AccentAppearance = HubAccent(Color(0xFFC5A059))
 private val AccentSecurity = HubAccent(Color(0xFF34C759))
 private val AccentBackup = HubAccent(Color(0xFF0A84FF))
 private val AccentArchive = HubAccent(Color(0xFFFF9500))
@@ -643,57 +648,6 @@ private fun HubTile(
         Text(title, style = MaterialTheme.typography.titleMedium, color = Color.White)
         if (!compact) {
             Text(status, style = MaterialTheme.typography.labelSmall, color = JotterSecondaryLabel)
-        }
-    }
-}
-
-@Composable
-private fun ThemeCard(current: AppTheme, onSelect: (AppTheme) -> Unit) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .zRaised(LocalRelief.current, TileShape, depth = 4.dp)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text("TAMPILAN", style = MaterialTheme.typography.labelSmall, color = JotterSecondaryLabel)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-            AppTheme.entries.forEach { theme ->
-                val isSelected = theme == current
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            role = Role.RadioButton,
-                            onClick = { onSelect(theme) }
-                        ),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth(0.8f)
-                            .aspectRatio(1f)
-                            .clip(SwatchShape)
-                            .background(SwatchBrushes.getValue(theme))
-                            .then(
-                                if (isSelected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, SwatchShape)
-                                else Modifier
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isSelected) Icon(Icons.Default.Check, "Aktif", tint = Color.White)
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    // Lima tema sebaris: nama mengecil, tidak pernah pecah di tengah kata.
-                    FitText(
-                        theme.label,
-                        MaterialTheme.typography.labelSmall,
-                        if (isSelected) Color.White else JotterSecondaryLabel
-                    )
-                }
-            }
         }
     }
 }

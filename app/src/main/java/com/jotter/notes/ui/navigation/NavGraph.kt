@@ -213,8 +213,7 @@ fun MainTabScaffold(rootNavController: androidx.navigation.NavHostController) {
             when (page) {
                 PAGE_HOME -> HomeScreen(onOpenNote = { id -> rootNavController.navigate("editor/${id ?: "new"}") })
                 PAGE_CALENDAR -> CalendarScreen(
-                    onOpenNote = { id -> rootNavController.navigate("editor/$id") },
-                    onNewReminder = { at -> rootNavController.navigate("editor_new_reminder/$at") }
+                    onOpenNote = { id -> rootNavController.navigate("editor/$id") }
                 )
                 else -> SettingsScreen(
                     onOpenLockSetup = { rootNavController.navigate(Routes.LOCK_SETUP) },

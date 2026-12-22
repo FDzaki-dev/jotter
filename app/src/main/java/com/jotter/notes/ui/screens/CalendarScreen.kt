@@ -1,5 +1,10 @@
 package com.jotter.notes.ui.screens
 
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.OutlinedTextField
+import com.jotter.notes.ui.components.FieldShape
+import com.jotter.notes.ui.components.reliefFieldColors
 import com.jotter.notes.ui.components.ReliefListItem
 import com.jotter.notes.ui.components.ReliefTextButton
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,9 +45,11 @@ import java.util.Calendar
 @Composable
 fun CalendarScreen(
     viewModel: NotesViewModel = viewModel(),
-    onOpenNote: (String) -> Unit,
-    onNewReminder: (Long) -> Unit = {}
+    onOpenNote: (String) -> Unit
 ) {
+    val context = LocalContext.current
+    var newReminderAt by remember { mutableStateOf<Long?>(null) }
+    var newReminderTitle by remember { mutableStateOf("") }
     val reminders by viewModel.reminderNotes.collectAsState()
     var monthCursor by remember { mutableStateOf(Calendar.getInstance()) }
     var selectedDay by remember { mutableStateOf(Calendar.getInstance()) }
@@ -58,6 +65,40 @@ fun CalendarScreen(
 
     val summary = remember(dayEntries.size) {
         if (dayEntries.isEmpty()) "Tidak ada pengingat di tanggal ini" else "${dayEntries.size} pengingat di tanggal ini"
+    }
+
+    // Pasang pengingat langsung: tanpa membuka editor; judul boleh dikosongkan.
+    newReminderAt?.let { initial ->
+        ReminderPickerSheet(
+            initial = initial,
+            initialRepeat = ReminderRepeat.NONE.code,
+            onClear = { newReminderAt = null },
+            onConfirm = { millis, repeat ->
+                if (repeat == ReminderRepeat.NONE.code && millis <= System.currentTimeMillis()) {
+                    Toast.makeText(context, "Waktu itu sudah lewat", Toast.LENGTH_SHORT).show()
+                } else {
+                    val title = newReminderTitle.trim().ifEmpty { "Pengingat" }
+                    viewModel.saveNote(Note(title = title, reminderAt = millis, reminderRepeat = repeat), null)
+                    newReminderAt = null
+                    Toast.makeText(context, "Pengingat diatur", Toast.LENGTH_SHORT).show()
+                }
+            },
+            onDismiss = { newReminderAt = null },
+            titleField = {
+                OutlinedTextField(
+                    value = newReminderTitle,
+                    onValueChange = { newReminderTitle = it },
+                    placeholder = { Text("Ingatkan apa? (opsional)") },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp)
+                        .zRecessed(LocalRelief.current, FieldShape),
+                    shape = FieldShape,
+                    colors = reliefFieldColors(),
+                    singleLine = true
+                )
+            }
+        )
     }
 
     Scaffold(
@@ -156,7 +197,8 @@ fun CalendarScreen(
                         .fillMaxWidth()
                         .heightIn(min = 52.dp)
                         .zClickable(RoundedCornerShape(16.dp), {
-                            onNewReminder(calendarDefaultReminder(selectedDay, System.currentTimeMillis()))
+                            newReminderTitle = ""
+                            newReminderAt = calendarDefaultReminder(selectedDay, System.currentTimeMillis())
                         }),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically

@@ -144,10 +144,13 @@ fun NoteEditorScreen(
     // edit apapun tetap memicu save -> modifiedAt ke-bump padahal isinya identik.
     fun persist() {
         val isEmptyNew = isNew && !autoSaved &&
-            note.title.isBlank() && note.content.isBlank() && note.checklistItems.isEmpty() && note.labels.isEmpty()
+            note.title.isBlank() && note.content.isBlank() && note.checklistItems.isEmpty() && note.labels.isEmpty() && note.reminderAt == null
         val hasChanges = originalNote != null && note != originalNote
         if (!isEmptyNew && hasChanges) {
-            viewModel.saveNote(note.copy(), originalNote)
+            // Pengingat tanpa teks tetap disimpan, diberi judul bawaan.
+            val reminderOnly = note.reminderAt != null && note.title.isBlank() &&
+                note.content.isBlank() && note.checklistItems.isEmpty()
+            viewModel.saveNote(if (reminderOnly) note.copy(title = "Pengingat") else note.copy(), originalNote)
             originalNote = note
             autoSaved = true
         }
@@ -653,7 +656,8 @@ internal fun ReminderPickerSheet(
     initialRepeat: Int,
     onClear: () -> Unit,
     onConfirm: (Long, Int) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    titleField: (@Composable () -> Unit)? = null
 ) {
     var repeat by remember { mutableStateOf(ReminderRepeat.fromCode(initialRepeat)) }
     val cal = Calendar.getInstance()
@@ -674,6 +678,7 @@ internal fun ReminderPickerSheet(
                     Text("Selesai")
                 }
             }
+            titleField?.invoke()
             ReliefDatePicker(dateMillis) { dateMillis = it }
             Spacer(Modifier.height(16.dp))
             ReliefTimePicker(hour, minute) { newHour, newMinute ->

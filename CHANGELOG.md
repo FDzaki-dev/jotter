@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [v2_Batch151] - 2026-12-22
+### Changed
+- Pengingat bisa dipasang langsung dari Kalender tanpa menulis catatan
+### Fixed
+- Pengingat pada catatan kosong tidak lagi hilang
+
 ## [v2_Batch150] - 2026-12-22
 ### Changed
 - Pemilih tanggal dan jam baru bergaya relief

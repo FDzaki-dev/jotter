@@ -1,5 +1,7 @@
 package com.jotter.notes.ui.components
 
+import com.jotter.notes.ui.theme.LocalRelief
+import com.jotter.notes.ui.theme.zRecessed
 import android.app.SearchManager
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -419,7 +421,9 @@ private fun ChecklistItemDialog(
             OutlinedTextField(
                 value = dialog.text,
                 onValueChange = { onDialog(dialog.copy(text = it)) },
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus).zRecessed(LocalRelief.current, FieldShape),
+                shape = FieldShape,
+                colors = reliefFieldColors(),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = if (adding) ImeAction.Next else ImeAction.Done),
                 keyboardActions = KeyboardActions(onNext = { next() }, onDone = { done() })

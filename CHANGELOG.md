@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## [v2_Batch146] - 2026-12-22
+### Changed
+- Dialog pembaruan dirapikan: kartu versi, catatan rilis bersih, bar unduhan
+- Kolom teks editor dan checklist serta pilihan Teks/Checklist bergaya relief
+
 ## [v2_Batch145] - 2026-12-22
 ### Changed
 - Geser kartu dihapus; tahan kartu untuk memilih lalu Arsip, Hapus, Warna, Pengingat, atau Lainnya

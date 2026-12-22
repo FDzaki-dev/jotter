@@ -1,5 +1,7 @@
 package com.jotter.notes.ui.components
 
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -72,17 +74,19 @@ fun ReliefTextButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    primary: Boolean = false,
     content: @Composable RowScope.() -> Unit
 ) {
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier
             .heightIn(min = 48.dp)
-            .reliefButton(ButtonShape, enabled, onClick)
+            .reliefButton(ButtonShape, enabled, onClick, if (primary) scheme.primary else LocalRelief.current.raised)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) {
+        CompositionLocalProvider(LocalContentColor provides if (primary) Color.White else scheme.primary) {
             ProvideTextStyle(MaterialTheme.typography.labelLarge) { content() }
         }
     }
@@ -266,3 +270,12 @@ fun ReliefDialog(
         }
     }
 }
+
+val FieldShape = RoundedCornerShape(14.dp)
+
+/** Kolom teks cekung: garis tepi hanya muncul saat fokus. Pasangkan dengan `zRecessed(FieldShape)`. */
+@Composable
+fun reliefFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = MaterialTheme.colorScheme.primary,
+    unfocusedBorderColor = Color.Transparent
+)

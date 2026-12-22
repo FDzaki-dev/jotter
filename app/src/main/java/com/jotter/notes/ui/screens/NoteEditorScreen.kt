@@ -1,5 +1,9 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.components.FieldShape
+import com.jotter.notes.ui.components.reliefFieldColors
+import com.jotter.notes.ui.theme.LocalRelief
+import com.jotter.notes.ui.theme.zRecessed
 import com.jotter.notes.ui.components.FitText
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -352,10 +356,11 @@ fun NoteEditorScreen(
                     onValueChange = { note = note.copy(title = it) },
                     placeholder = { Text("Judul") },
                     textStyle = MaterialTheme.typography.headlineLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().zRecessed(LocalRelief.current, FieldShape),
+                    shape = FieldShape,
+                    colors = reliefFieldColors(),
                     singleLine = true
                 )
-
             }
             Spacer(Modifier.height(8.dp))
 
@@ -366,17 +371,15 @@ fun NoteEditorScreen(
             )
 
             if (isNew) {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = note.type == NoteType.TEXT,
-                        onClick = { note = note.asType(NoteType.TEXT) },
-                        shape = SegmentedButtonDefaults.itemShape(0, 2)
-                    ) { Text("Teks") }
-                    SegmentedButton(
-                        selected = note.type == NoteType.CHECKLIST,
-                        onClick = { note = note.asType(NoteType.CHECKLIST) },
-                        shape = SegmentedButtonDefaults.itemShape(1, 2)
-                    ) { Text("Checklist") }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Teks" to NoteType.TEXT, "Checklist" to NoteType.CHECKLIST).forEach { (label, type) ->
+                        ReliefChip(
+                            onClick = { note = note.asType(type) },
+                            label = { Text(label) },
+                            modifier = Modifier.weight(1f),
+                            selected = note.type == type
+                        )
+                    }
                 }
                 Spacer(Modifier.height(8.dp))
             }
@@ -393,7 +396,9 @@ fun NoteEditorScreen(
                     value = note.content,
                     onValueChange = { note = note.copy(content = it) },
                     placeholder = { Text("Tulis catatan...") },
-                    modifier = Modifier.fillMaxWidth().weight(1f)
+                    modifier = Modifier.fillMaxWidth().weight(1f).zRecessed(LocalRelief.current, FieldShape),
+                    shape = FieldShape,
+                    colors = reliefFieldColors()
                 )
             }
         }

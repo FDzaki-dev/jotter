@@ -1,16 +1,33 @@
 package com.jotter.notes.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import com.jotter.notes.ui.theme.JotterSecondaryLabel
+import com.jotter.notes.ui.theme.LocalRelief
+import com.jotter.notes.ui.theme.zAccentWell
+import com.jotter.notes.ui.theme.zRecessed
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.jotter.notes.ui.theme.OpaqueSurfaceContainer
 import com.jotter.notes.updater.ReleaseAsset
@@ -39,30 +56,12 @@ fun UpdateDialog(
     when (state) {
         is UpdaterUiState.Available -> ReliefDialog(
             onDismissRequest = onDismiss,
-            title = { Text("Pembaruan Tersedia") },
-            text = {
-                Column(Modifier.fillMaxWidth()) {
-                    // Komparasi versi (P.next: sebelumnya cuma nampilin tag mentah rilis baru,
-                    // 0 info versi yang lagi dipakai user - gak ada dasar pembanding sama sekali).
-                    Text(
-                        "Build #${buildNumberOf(installedVersionName) ?: installedVersionName}  →  Build #${buildNumberOf(state.release.tagName) ?: state.release.tagName}",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Text(
-                        "Terpasang: $installedVersionName · Ukuran unduhan: ${formatSize(state.asset.size)}",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    HorizontalDivider(Modifier.padding(vertical = 10.dp))
-                    // Ringkasan (bukan "lihat log selengkapnya") - diambil dari body rilis GitHub
-                    // yang MEMANG sudah ditulis per-rilis sejak release.yml Batch18 (commit message
-                    // + build info), dipotong SEBELUM bagian daftar APK/changelog otomatis biar
-                    // yang tampil di dialog cuma bagian "apa yang berubah", bukan detail teknis file.
-                    Text("Yang baru:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                    Text(summaryOf(state.release.body), style = MaterialTheme.typography.bodyMedium)
-                }
-            },
+            title = { Text("Pembaruan tersedia") },
+            text = { ReleaseOverview(installedVersionName, state.release.tagName, state.release.body, state.asset.size) },
             confirmButton = {
-                ReliefTextButton(onClick = { onStartDownload(state.asset, state.release.tagName) }) { Text("Unduh & Pasang") }
+                ReliefTextButton(onClick = { onStartDownload(state.asset, state.release.tagName) }, primary = true) {
+                    Text("Unduh & pasang")
+                }
             },
             dismissButton = { ReliefTextButton(onClick = onDismiss) { Text("Nanti") } }
         )
@@ -80,12 +79,7 @@ fun UpdateDialog(
             text = {
                 Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                     if (state.totalBytes > 0) {
-                        val percent = ((state.bytesRead * 100) / state.totalBytes).toInt()
-                        LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
-                        Text(
-                            "$percent% · ${formatSize(state.bytesRead)} / ${formatSize(state.totalBytes)}",
-                            modifier = Modifier.padding(top = 8.dp)
-                        )
+                        DownloadProgress(state.bytesRead, state.totalBytes)
                     } else {
                         CircularProgressIndicator()
                     }
@@ -129,24 +123,72 @@ fun UpdateDialog(
     }
 }
 
-/** Ekstrak angka build (run_number) dari format `2.0.0-build54` (versionName terpasang) ATAU
- * `build-20260828-56` (tag_name rilis GitHub) - dua pola beda yg sama2 diakhiri `-<digit>`.
- * Null kalau formatnya gak dikenali (fallback: tampilkan string aslinya apa adanya). */
-private fun buildNumberOf(versionOrTag: String): String? =
-    Regex("-(\\d+)$").find(versionOrTag)?.groupValues?.get(1)
-
-/** Ambil bagian body rilis SEBELUM heading "### APK per arsitektur" (lihat template body di
- * release.yml Batch18/19) - itu berisi commit message + build info, cukup buat "apa yang
- * berubah" TANPA ikut nyeret daftar APK & changelog otomatis GitHub yang lebih teknis/panjang.
- * Kalau markernya gak ketemu (rilis lama sebelum Batch18, atau format body berubah di masa
- * depan), fallback tampilkan body apa adanya (dipotong) drpd kosong total. */
-private fun summaryOf(body: String): String {
-    val marker = "### APK per arsitektur"
-    val idx = body.indexOf(marker)
-    val raw = if (idx >= 0) body.substring(0, idx) else body
-    val cleaned = raw.trim()
-    return cleaned.ifBlank { "Tidak ada ringkasan untuk rilis ini." }
+@Composable
+private fun ReleaseOverview(installed: String, tag: String, body: String, size: Long) {
+    val notes = remember(body) { releaseNotes(body) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            VersionTile("Terpasang", buildLabel(installed), false, Modifier.weight(1f))
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "menjadi", tint = JotterSecondaryLabel)
+            VersionTile("Terbaru", buildLabel(tag), true, Modifier.weight(1f))
+        }
+        Text("Ukuran unduhan ${formatSize(size)}", style = MaterialTheme.typography.labelSmall, color = JotterSecondaryLabel)
+        Text("Yang baru", style = MaterialTheme.typography.titleSmall)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .zRecessed(LocalRelief.current, FieldShape)
+                .verticalScroll(rememberScrollState())
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            notes.forEach { Text(if (notes.size > 1) "•  $it" else it, style = MaterialTheme.typography.bodyMedium) }
+        }
+    }
 }
+
+@Composable
+private fun VersionTile(caption: String, value: String, highlight: Boolean, modifier: Modifier) {
+    val relief = LocalRelief.current
+    val well = if (highlight) Modifier.zAccentWell(relief, FieldShape) else Modifier.zRecessed(relief, FieldShape)
+    Column(modifier.then(well).padding(vertical = 10.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        FitText(caption, MaterialTheme.typography.labelSmall, Color.White)
+        FitText(value, MaterialTheme.typography.titleLarge, Color.White)
+    }
+}
+
+@Composable
+private fun DownloadProgress(read: Long, total: Long) {
+    val fraction = (read.toFloat() / total).coerceIn(0f, 1f)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FitText("${(fraction * 100).toInt()}%", MaterialTheme.typography.titleLarge, Color.White)
+        Box(Modifier.fillMaxWidth().height(16.dp).zRecessed(LocalRelief.current, CircleShape, inset = 2.dp).padding(3.dp)) {
+            Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(LocalRelief.current.accent, CircleShape))
+        }
+        Text("${formatSize(read)} dari ${formatSize(total)}", style = MaterialTheme.typography.labelSmall, color = JotterSecondaryLabel)
+    }
+}
+
+/** Nomor build dari `2.0.0-build160` (terpasang) atau `build-20261222-161` (tag rilis). */
+internal fun buildLabel(versionOrTag: String): String =
+    Regex("(?:build|-)(\\d+)$").find(versionOrTag)?.let { "#" + it.groupValues[1] } ?: versionOrTag
+
+/** Body rilis GitHub -> catatan bersih: tanpa markdown, hash commit, awalan Batch, dan daftar APK. */
+internal fun releaseNotes(body: String): List<String> = body
+    .substringBefore("### APK per arsitektur")
+    .lines()
+    .map { it.trim() }
+    .filterNot { it.startsWith("#") || it.startsWith("**Build:**") }
+    .map {
+        it.replace(Regex("^\\*\\*Commit:\\*\\*\\s*`[0-9a-f]+`\\s*—\\s*"), "")
+            .replace("**", "")
+            .replace("`", "")
+            .replace(Regex("^Batch\\s+\\S+:\\s*"), "")
+            .replace(Regex("^[-*]\\s+"), "")
+    }
+    .filter { it.isNotEmpty() }
+    .ifEmpty { listOf("Tidak ada catatan rilis.") }
 
 private fun formatSize(bytes: Long): String {
     if (bytes <= 0) return "0 B"

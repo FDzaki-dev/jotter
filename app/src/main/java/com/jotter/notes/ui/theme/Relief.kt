@@ -1,5 +1,7 @@
 package com.jotter.notes.ui.theme
 
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -212,4 +214,13 @@ fun Modifier.instantPress(state: MutableState<Boolean>): Modifier = pointerInput
             }
         }
     }
+}
+
+/** Tombol relief siap pakai: timbul saat diam, langsung cekung saat disentuh, tanpa riak. */
+@Composable
+fun Modifier.zClickable(shape: Shape, onClick: () -> Unit, depth: Dp = 4.dp): Modifier {
+    val press = rememberPressState()
+    return instantPress(press)
+        .zRaised(LocalRelief.current, shape, depth = depth, pressed = { press.value })
+        .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
 }

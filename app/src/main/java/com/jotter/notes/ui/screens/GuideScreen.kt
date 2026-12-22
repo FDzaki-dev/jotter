@@ -1,8 +1,9 @@
 package com.jotter.notes.ui.screens
 
+import com.jotter.notes.ui.theme.LocalRelief
+import com.jotter.notes.ui.theme.zClickable
+import com.jotter.notes.ui.theme.zRaised
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,7 +40,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -178,9 +178,7 @@ private fun TopicHub(modifier: Modifier, onOpen: (Int) -> Unit) {
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 112.dp)
-                    .clip(CardShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .clickable { onOpen(index) }
+                    .zClickable(CardShape, { onOpen(index) })
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -202,8 +200,7 @@ private fun TopicDetail(topic: GuideTopic, modifier: Modifier) {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .clip(CardShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .zRaised(LocalRelief.current, CardShape)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {

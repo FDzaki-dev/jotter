@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## [v2_Batch137] - 2026-12-22
+### Changed
+- Efek riak dan regang gulir bawaan dimatikan di seluruh app
+- Panduan dan Kalender bergaya relief
+
 ## [v2_Batch136] - 2026-12-22
 ### Fixed
 - Efek tekan langsung muncul saat disentuh, tidak perlu ditahan

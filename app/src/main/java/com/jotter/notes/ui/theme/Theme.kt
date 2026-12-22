@@ -1,5 +1,8 @@
 package com.jotter.notes.ui.theme
 
+import androidx.compose.foundation.LocalOverscrollFactory
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -143,6 +146,7 @@ val JotterTypography = Typography(
     labelMedium = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium),
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JotterTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
@@ -154,16 +158,19 @@ fun JotterTheme(content: @Composable () -> Unit) {
             shapes = JotterShapes,
             typography = JotterTypography,
         ) {
-            // Gradient (atau solid hitam utk AMOLED) digambar SEKALI di sini, di root - semua
-            // screen anak otomatis "tembus" lihat ini krn Scaffold mereka pakai
-            // colorScheme.background apa adanya (transparent utk tema gradasi), 0 screen lain
-            // perlu disentuh satu2.
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(Brush.verticalGradient(gradientFor(theme)))
-            ) {
-                content()
+            // Aturan user: tanpa riak dan tanpa efek regang gulir bawaan, di seluruh app.
+            CompositionLocalProvider(LocalRippleConfiguration provides null, LocalOverscrollFactory provides null) {
+                // Gradient (atau solid hitam utk AMOLED) digambar SEKALI di sini, di root - semua
+                // screen anak otomatis "tembus" lihat ini krn Scaffold mereka pakai
+                // colorScheme.background apa adanya (transparent utk tema gradasi), 0 screen lain
+                // perlu disentuh satu2.
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Brush.verticalGradient(gradientFor(theme)))
+                ) {
+                    content()
+                }
             }
         }
     }

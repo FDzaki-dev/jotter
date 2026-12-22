@@ -1,5 +1,12 @@
 package com.jotter.notes.ui.screens
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.jotter.notes.ui.theme.LocalRelief
+import com.jotter.notes.ui.theme.instantPress
+import com.jotter.notes.ui.theme.rememberPressState
+import com.jotter.notes.ui.theme.zAccentWell
+import com.jotter.notes.ui.theme.zClickable
+import com.jotter.notes.ui.theme.zRecessed
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -57,7 +64,12 @@ fun CalendarScreen(
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { monthCursor = (monthCursor.clone() as Calendar).apply { add(Calendar.MONTH, -1) } }) {
+                Box(
+                    Modifier
+                        .size(52.dp)
+                        .zClickable(CircleShape, { monthCursor = (monthCursor.clone() as Calendar).apply { add(Calendar.MONTH, -1) } }),
+                    contentAlignment = Alignment.Center
+                ) {
                     Icon(Icons.Default.ChevronLeft, "Bulan sebelumnya")
                 }
                 val monthFmt = java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.forLanguageTag("id-ID"))
@@ -73,7 +85,12 @@ fun CalendarScreen(
                         ) { Text("Hari Ini", style = MaterialTheme.typography.labelMedium) }
                     }
                 }
-                IconButton(onClick = { monthCursor = (monthCursor.clone() as Calendar).apply { add(Calendar.MONTH, 1) } }) {
+                Box(
+                    Modifier
+                        .size(52.dp)
+                        .zClickable(CircleShape, { monthCursor = (monthCursor.clone() as Calendar).apply { add(Calendar.MONTH, 1) } }),
+                    contentAlignment = Alignment.Center
+                ) {
                     Icon(Icons.Default.ChevronRight, "Bulan berikutnya")
                 }
             }
@@ -102,12 +119,20 @@ fun CalendarScreen(
                                     val cal = (monthCursor.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, day) }
                                     val isSelected = sameDay(selectedDay, cal.timeInMillis)
                                     val hasReminder = day in markedDays
+                                    val press = rememberPressState()
+                                    val relief = LocalRelief.current
                                     Box(
                                         Modifier
                                             .fillMaxSize()
-                                            .clip(CircleShape)
-                                            .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
-                                            .clickable { selectedDay = cal },
+                                            .instantPress(press)
+                                            .then(
+                                                when {
+                                                    isSelected -> Modifier.zAccentWell(relief, CircleShape)
+                                                    press.value -> Modifier.zRecessed(relief, CircleShape, inset = 3.dp)
+                                                    else -> Modifier
+                                                }
+                                            )
+                                            .clickable(interactionSource = null, indication = null) { selectedDay = cal },
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -124,9 +149,16 @@ fun CalendarScreen(
 
             Spacer(Modifier.height(8.dp))
             if (!calendarDayIsPast(selectedDay, System.currentTimeMillis())) {
-                FilledTonalButton(
-                    onClick = { onNewReminder(calendarDefaultReminder(selectedDay, System.currentTimeMillis())) },
-                    modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().heightIn(min = 48.dp)
+                Row(
+                    Modifier
+                        .padding(horizontal = 16.dp)
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .zClickable(RoundedCornerShape(16.dp), {
+                            onNewReminder(calendarDefaultReminder(selectedDay, System.currentTimeMillis()))
+                        }),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
@@ -150,7 +182,9 @@ fun CalendarScreen(
                                 val suffix = if (repeat == ReminderRepeat.NONE) "" else " · ${repeat.label}"
                                 Text("%02d:%02d".format(c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE)) + suffix)
                             },
-                            modifier = Modifier.clickable { onOpenNote(n.id) }
+                            modifier = Modifier
+                                .padding(horizontal = 12.dp, vertical = 4.dp)
+                                .zClickable(RoundedCornerShape(16.dp), { onOpenNote(n.id) })
                         )
                     }
                 }

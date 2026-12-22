@@ -66,6 +66,7 @@ app/src/main/res/xml/data_extraction_rules.xml
 app/src/main/res/xml/file_paths.xml
 app/src/main/res/xml/note_widget_info.xml
 app/src/test/java/com/jotter/notes/ArchitectureTest.kt
+app/src/test/java/com/jotter/notes/NoteMergeTest.kt
 app/src/test/java/com/jotter/notes/backup/NoteExporterTest.kt
 app/src/test/java/com/jotter/notes/backup/ColorNoteBackupTest.kt
 app/src/test/java/com/jotter/notes/backup/NoteImporterTest.kt

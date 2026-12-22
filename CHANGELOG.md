@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [v2_Batch124] - 2026-12-22
+### Fixed (debugging cacat bawaan, Fase 4 bagian 1)
+- Menyimpan dari editor tidak lagi menimpa pin atau pengingat yang berubah dari notifikasi
+- Penyimpanan tidak lagi terpotong saat layar editor ditutup
+### Verified
+- Run 56 (Batch123): semua LULUS (tes 52)
+
 ## [v2_Batch123] - 2026-12-22
 ### Fixed (debugging cacat bawaan, Fase 3/4: kunci dan privasi)
 - PIN diminta lagi setelah aplikasi ditinggalkan lebih dari 30 detik (juga setelah proses dipulihkan sistem)

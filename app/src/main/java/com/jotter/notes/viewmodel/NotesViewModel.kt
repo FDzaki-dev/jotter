@@ -11,12 +11,17 @@ import com.jotter.notes.data.NoteRepository
 import com.jotter.notes.data.SortMode
 import com.jotter.notes.notification.PinnedNotificationManager
 import com.jotter.notes.notification.ReminderScheduler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 // v2_Batch54: 2 -> 4 mode (parity dgn menu "Lihat" ColorNote dari video showcase user: Daftar/
 // Detail/Petak/Petak Besar). Nama LIST/GRID sengaja TIDAK diubah (cuma nambah DETAIL & GRID_LARGE)
@@ -77,15 +82,23 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
     }
     fun setSearchQuery(q: String) { searchQuery.value = q }
 
-    fun saveNote(note: Note) {
-        viewModelScope.launch {
-            repo.save(note)
-            val ctx = getApplication<Application>()
-            if (note.reminderAt != null) ReminderScheduler.schedule(ctx, note)
-            else ReminderScheduler.cancel(ctx, note.id)
-            // Sinkronkan notifikasi pin dengan state note yang baru disimpan (judul/isi/kunci/pin).
-            if (note.isPinned) PinnedNotificationManager.post(ctx, note)
-            else PinnedNotificationManager.cancel(ctx, note.id)
+    /**
+     * Simpan hasil editor. [base] = isi catatan saat dibuka / terakhir disimpan editor; dipakai agar
+     * perubahan dari luar (notifikasi) tidak tertimpa. Berjalan di [saveScope], bukan `viewModelScope`,
+     * karena layar editor langsung ditutup setelah memanggil ini.
+     */
+    fun saveNote(note: Note, base: Note?) {
+        val ctx = getApplication<Application>()
+        saveScope.launch {
+            saveMutex.withLock {
+                val merged = mergeWithStored(note, base, repo.getById(note.id))
+                repo.save(merged)
+                if (merged.reminderAt != null) ReminderScheduler.schedule(ctx, merged)
+                else ReminderScheduler.cancel(ctx, merged.id)
+                // Sinkronkan notifikasi pin dengan state note yang baru disimpan (judul/isi/kunci/pin).
+                if (merged.isPinned) PinnedNotificationManager.post(ctx, merged)
+                else PinnedNotificationManager.cancel(ctx, merged.id)
+            }
         }
     }
 
@@ -115,4 +128,26 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
     /** Dipakai HomeScreen sekali per app-open utk deteksi kandidat "app baru di-uninstall+instal
      * ulang / DB corrupt" (lihat backup/BackupManager.kt) — 0 filter, beda dari activeNotes. */
     suspend fun isEmpty(): Boolean = repo.count() == 0
+
+    private companion object {
+        // Seumur proses: penyimpanan tidak boleh ikut batal saat layar (dan ViewModel-nya) ditutup.
+        val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        val saveMutex = Mutex()
+    }
+}
+
+/**
+ * Gabung tiga arah untuk field yang bisa berubah di luar editor: bila editor tidak mengubahnya sejak
+ * [base], nilai [stored] (database) yang menang. Waktu dan pengulangan pengingat diperlakukan satu paket.
+ */
+internal fun mergeWithStored(edited: Note, base: Note?, stored: Note?): Note {
+    if (base == null || stored == null) return edited
+    val keepReminder = edited.reminderAt == base.reminderAt && edited.reminderRepeat == base.reminderRepeat
+    return edited.copy(
+        isPinned = if (edited.isPinned == base.isPinned) stored.isPinned else edited.isPinned,
+        reminderAt = if (keepReminder) stored.reminderAt else edited.reminderAt,
+        reminderRepeat = if (keepReminder) stored.reminderRepeat else edited.reminderRepeat,
+        isArchived = if (edited.isArchived == base.isArchived) stored.isArchived else edited.isArchived,
+        isDeleted = if (edited.isDeleted == base.isDeleted) stored.isDeleted else edited.isDeleted,
+    )
 }

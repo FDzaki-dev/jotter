@@ -119,7 +119,7 @@ fun NoteEditorScreen(
             note.title.isBlank() && note.content.isBlank() && note.checklistItems.isEmpty() && note.labels.isEmpty()
         val hasChanges = originalNote != null && note != originalNote
         if (!isEmptyNew && hasChanges) {
-            viewModel.saveNote(note.copy())
+            viewModel.saveNote(note.copy(), originalNote)
             originalNote = note
             autoSaved = true
         }

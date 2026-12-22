@@ -131,7 +131,7 @@ private val Topics = listOf(
             GuideStep("Tombol widget", "Buat catatan atau checklist baru langsung dari widget."),
             GuideStep("Pintasan ikon", "Tahan ikon Jotter: Catatan baru atau Checklist baru."),
             GuideStep("Bagikan ke Jotter", "Dari app lain pilih Bagikan, lalu Jotter. Teks jadi catatan baru."),
-            GuideStep("Pembaruan", "Pengaturan > Cek Pembaruan (perlu internet).")
+            GuideStep("Pembaruan", "Pengaturan > Pembaruan > Cek (perlu internet).")
         )
     )
 )

@@ -1,5 +1,6 @@
 package com.jotter.notes.ui.navigation
 
+import com.jotter.notes.ui.components.FitText
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -160,10 +161,10 @@ private fun CompactTabBar(selectedPage: Int, onSelect: (Int) -> Unit) {
                             tint = if (selected) Color.White else JotterSecondaryLabel
                         )
                     }
-                    Text(
+                    FitText(
                         tab.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (selected) Color.White else JotterSecondaryLabel
+                        MaterialTheme.typography.labelSmall,
+                        if (selected) Color.White else JotterSecondaryLabel
                     )
                 }
             }

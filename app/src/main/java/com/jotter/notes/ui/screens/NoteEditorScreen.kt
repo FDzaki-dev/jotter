@@ -1,5 +1,9 @@
 package com.jotter.notes.ui.screens
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.fillMaxWidth
 import com.jotter.notes.ui.components.ReliefSnackbarHost
 import com.jotter.notes.ui.components.ReliefChip
 import com.jotter.notes.ui.components.ReliefMenuItem
@@ -73,7 +77,7 @@ import kotlinx.coroutines.launch
 // callback never fired for gesture-triggered back when canPop=false. BackHandler has no such
 // issue: it hooks directly into the system back callback, works identically for gesture AND
 // button/system-bar back, since Android itself (not a cross-platform shim) owns the mechanism.
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun NoteEditorScreen(
     noteId: String?,
@@ -235,12 +239,16 @@ fun NoteEditorScreen(
     Scaffold(
         snackbarHost = { ReliefSnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = { if (!isChecklist) Text("Catatan") },
-                navigationIcon = {
+            // Pengaman 3: tanpa judul yang bisa terhimpit; di layar sempit tombol turun baris utuh.
+            FlowRow(
+                Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .statusBarsPadding()
+                    .padding(horizontal = 4.dp, vertical = 6.dp)
+            ) {
                     ReliefIconButton(onClick = { saveAndExit() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali") }
-                },
-                actions = {
+                Spacer(Modifier.weight(1f))
                     if (isChecklist) {
                         ReliefIconButton(onClick = {
                             if (editingList) {
@@ -316,8 +324,7 @@ fun NoteEditorScreen(
                         onArchive = { closeNote(toTrash = false) },
                         onTrash = { closeNote(toTrash = true) }
                     )
-                }
-            )
+            }
         }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().padding(horizontal = 16.dp)) {

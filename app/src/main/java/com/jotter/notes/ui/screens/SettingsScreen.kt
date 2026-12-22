@@ -708,10 +708,9 @@ private fun UpdateCard(
         Modifier
             .fillMaxWidth()
             .zRaised(LocalRelief.current, TileShape, depth = 4.dp)
-            .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(40.dp).clip(CircleShape).background(AccentUpdate.tint), contentAlignment = Alignment.Center) {
                 Icon(Icons.Default.SystemUpdate, null, tint = AccentUpdate.solid)
             }
@@ -719,21 +718,16 @@ private fun UpdateCard(
                 Text("Pembaruan", style = MaterialTheme.typography.titleMedium, color = Color.White)
                 Text("Terpasang: $versionName", style = MaterialTheme.typography.labelSmall, color = JotterSecondaryLabel)
             }
+            // Sebaris dengan judul agar kartu tidak pernah menggencet tombol di layar pendek / font besar.
+            ReliefTextButton(onClick = onCheck, enabled = !isChecking) {
+                if (isChecking) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                } else {
+                    Text("Cek", softWrap = false)
+                }
+            }
             ReliefIconButton(onClick = onOpenReleases) {
                 Icon(Icons.AutoMirrored.Filled.OpenInNew, "Buka halaman rilis di GitHub")
-            }
-        }
-        ReliefTextButton(
-            onClick = onCheck,
-            enabled = !isChecking,
-            modifier = Modifier.fillMaxWidth().padding(end = 8.dp)
-        ) {
-            if (isChecking) {
-                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(8.dp))
-                Text("Memeriksa…")
-            } else {
-                Text("Cek Pembaruan")
             }
         }
     }

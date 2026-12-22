@@ -1,5 +1,10 @@
 package com.jotter.notes.ui.components
 
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.width
 import com.jotter.notes.ui.theme.LocalRelief
 import com.jotter.notes.ui.theme.zExtruded
@@ -69,9 +74,9 @@ fun JotterHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleLarge.zExtruded(LocalRelief.current))
+            FitText(title, MaterialTheme.typography.titleLarge.zExtruded(LocalRelief.current), Color.White)
             if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.labelSmall, color = JotterSecondaryLabel)
+                Text(keepSegments(subtitle), style = MaterialTheme.typography.labelSmall, color = JotterSecondaryLabel)
             }
         }
         actions()
@@ -96,3 +101,20 @@ fun JotterSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Un
         content = content
     )
 }
+
+/** Pengaman 1: teks satu baris yang mengecil sampai muat; kata tidak pernah pecah atau diberi elipsis. */
+@Composable
+fun FitText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+    BasicText(
+        text = text,
+        modifier = modifier,
+        style = style.copy(color = color),
+        softWrap = false,
+        maxLines = 1,
+        autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp)
+    )
+}
+
+/** Pengaman 2: baris hanya boleh turun di pemisah " · ", bukan di tengah frasa. */
+private fun keepSegments(text: String): String =
+    text.split(" · ").joinToString(" · ") { it.replace(' ', '\u00A0') }

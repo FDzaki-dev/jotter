@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [v2_Batch143] - 2026-12-22
+### Fixed
+- Judul editor tidak lagi pecah per huruf
+- Tombol cek pembaruan tidak lagi terpotong
+- Judul layar dan label tab menyesuaikan ukuran agar tidak turun baris
+
 ## [v2_Batch142] - 2026-12-22
 ### Changed
 - Dialog di Beranda, Pengaturan, checklist, dan pembaruan bergaya relief

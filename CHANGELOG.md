@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [v2_Batch132] - 2026-12-22
+### Fixed
+- Tips di tab Catatan tidak lagi hilang permanen: bisa diurungkan dan dipanggil lagi dari sheet Tampilan
+### Changed
+- Umpan balik kecil: animasi saat tips ditutup, haptic pada pilihan urutan/tampilan, pemberitahuan saat ganti tampilan
+### Verified
+- Run 64 (Batch131): semua LULUS (tes 60, SpotBugs 0)
+
 ## [v2_Batch131] - 2026-12-22
 ### Fixed
 - Pratinjau Recents tidak lagi disembunyikan di seluruh app; hanya saat catatan terkunci sedang dibuka

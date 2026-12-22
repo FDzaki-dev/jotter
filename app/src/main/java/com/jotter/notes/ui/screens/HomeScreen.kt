@@ -1,5 +1,8 @@
 package com.jotter.notes.ui.screens
 
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedVisibility
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -183,6 +186,33 @@ fun HomeScreen(
         }
     }
 
+    // Tips bisa ditutup, diurungkan, dan dipanggil lagi dari sheet "Tampilan".
+    fun setHintVisible(visible: Boolean) {
+        showSwipeHint = visible
+        uiPrefs.edit { putBoolean("gesture_hint_dismissed_v2", !visible) }
+    }
+
+    fun announce(message: String) {
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(message, duration = SnackbarDuration.Short)
+        }
+    }
+
+    fun dismissHint() {
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        setHintVisible(false)
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = "Tips disembunyikan — buka lagi lewat tombol Tampilan",
+                actionLabel = "Urungkan",
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) setHintVisible(true)
+        }
+    }
+
     var filter by rememberSaveable { mutableStateOf(HomeFilter.ALL) }
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
@@ -332,7 +362,11 @@ fun HomeScreen(
                 }
             }
 
-            if (showSwipeHint && notes.isNotEmpty()) {
+            AnimatedVisibility(
+                visible = showSwipeHint && notes.isNotEmpty(),
+                enter = expandVertically(),
+                exit = shrinkVertically()
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -351,10 +385,7 @@ fun HomeScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
                     )
-                    IconButton(onClick = {
-                        showSwipeHint = false
-                        uiPrefs.edit { putBoolean("gesture_hint_dismissed_v2", true) }
-                    }) {
+                    IconButton(onClick = { dismissHint() }) {
                         Icon(Icons.Default.Close, "Tutup", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                     }
                 }
@@ -487,6 +518,7 @@ fun HomeScreen(
                         headlineContent = { Text(label) },
                         trailingContent = { if (isActive) Icon(Icons.Default.Check, "Aktif") },
                         modifier = Modifier.clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             viewModel.setSortMode(mode)
                             showSortSheet = false
                             scope.launch {
@@ -518,11 +550,28 @@ fun HomeScreen(
                         headlineContent = { Text(label) },
                         trailingContent = { if (isActive) Icon(Icons.Default.Check, "Aktif") },
                         modifier = Modifier.clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             viewModel.setViewMode(mode)
                             showViewSheet = false
+                            if (!isActive) announce("Tampilan: $label")
                         }
                     )
                 }
+                HorizontalDivider()
+                ListItem(
+                    leadingContent = { Icon(Icons.Default.Info, null) },
+                    headlineContent = { Text(if (showSwipeHint) "Sembunyikan tips" else "Tampilkan tips") },
+                    modifier = Modifier.clickable {
+                        showViewSheet = false
+                        if (showSwipeHint) {
+                            dismissHint()
+                        } else {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            setHintVisible(true)
+                            announce(if (notes.isEmpty()) "Tips tampil setelah ada catatan" else "Tips ditampilkan lagi")
+                        }
+                    }
+                )
             }
         }
     }

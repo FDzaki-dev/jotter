@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [v2_Batch129] - 2026-12-22
+### Changed
+- Pengingat berbunyi tepat waktu di Android 14+ tanpa perlu memberi izin manual
+- Pratinjau Recents disembunyikan saat PIN aktif (Android 13+); screenshot tetap bisa
+### Verified
+- Run 61 (Batch128): semua LULUS (tes 60)
+
 ## [v2_Batch128] - 2026-12-22
 ### Fixed (debugging cacat bawaan: privasi dan pin)
 - Catatan terkunci tidak lagi muncul di hasil pencarian

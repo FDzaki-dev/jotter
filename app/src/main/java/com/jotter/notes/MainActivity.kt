@@ -15,6 +15,7 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import com.jotter.notes.auth.AuthManager
 import com.jotter.notes.data.AppDatabase
 import com.jotter.notes.notification.PinnedNotificationManager
 import com.jotter.notes.notification.ReminderScheduler
@@ -70,6 +71,8 @@ object LaunchActions {
 // host correctly - same lesson learned from the Flutter build (FlutterFragmentActivity), still
 // applies at the native layer.
 class MainActivity : FragmentActivity() {
+    private val auth by lazy { AuthManager(applicationContext) }
+
     // Android 13+: izin notifikasi harus diminta saat berjalan; tanpa ini pengingat dan pin tidak pernah tampil.
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) lifecycleScope.launch { runCatching { PinnedNotificationManager.restoreMissing(applicationContext) } }
@@ -91,6 +94,24 @@ class MainActivity : FragmentActivity() {
             JotterTheme {
                 JotterNavGraph()
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateRecentsPreview()
+    }
+
+    // Diperbarui lagi saat ditinggalkan: PIN bisa baru dibuat/dimatikan selama app terbuka.
+    override fun onPause() {
+        updateRecentsPreview()
+        super.onPause()
+    }
+
+    // Android 13+: pratinjau Recents disembunyikan saat PIN aktif; screenshot tetap bisa.
+    private fun updateRecentsPreview() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(!auth.hasPinSet())
         }
     }
 

@@ -1,5 +1,6 @@
 package com.jotter.notes.ui.screens
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jotter.notes.ui.components.ReliefDialog
 import com.jotter.notes.ui.components.ReliefListItem
 import com.jotter.notes.ui.components.ReliefSwitch
@@ -86,9 +87,9 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val auth = remember { AuthManager(context) }
-    val isLockEnabled by viewModel.isLockEnabled.collectAsState()
-    val isBiometricEnabled by viewModel.isBiometricEnabled.collectAsState()
-    val updaterState by viewModel.updaterState.collectAsState()
+    val isLockEnabled by viewModel.isLockEnabled.collectAsStateWithLifecycle()
+    val isBiometricEnabled by viewModel.isBiometricEnabled.collectAsStateWithLifecycle()
+    val updaterState by viewModel.updaterState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val currentVersionName = remember {
@@ -104,7 +105,7 @@ fun SettingsScreen(
     var isExporting by remember { mutableStateOf(false) }
     var isImporting by remember { mutableStateOf(false) }
     // v2_Batch102 (B2): status backup otomatis = ada tidaknya pekerjaan unik WorkManager (tanpa pref sendiri).
-    val autoBackupEnabled by remember(context) { AutoBackupScheduler.isEnabledFlow(context) }.collectAsState(initial = false)
+    val autoBackupEnabled by remember(context) { AutoBackupScheduler.isEnabledFlow(context) }.collectAsStateWithLifecycle(initialValue = false)
     var pendingRestore by remember { mutableStateOf<BackupFileInfo?>(null) }
     // [Batch46] Guard aksi konsekuensial dari touch gak sengaja (senggol dikit → langsung jalan,
     // 0 konfirmasi). 3 titik ini SEBELUMNYA eksekusi langsung di dalam clickable/onCheckedChange:
@@ -118,14 +119,14 @@ fun SettingsScreen(
     // v2_Batch87: hub Pengaturan = tab TANPA scroll vertikal. Kontrol cepat (Keamanan, Cadangan)
     // dibuka lewat ModalBottomSheet; Arsip/Sampah = layar penuh; Pembaruan = kartu aksi langsung.
     var activeSheet by remember { mutableStateOf<HubSheet?>(null) }
-    val currentTheme by ThemeManager.flow(context).collectAsState()
+    val currentTheme by ThemeManager.flow(context).collectAsStateWithLifecycle()
     // Jumlah Arsip/Sampah dibaca langsung dari DAO (pola sama BootReceiver/PinnedNotificationManager),
     // BUKAN dari NotesViewModel: aliran VM ikut terfilter query pencarian Home.
     val dao = remember { AppDatabase.getInstance(context).noteDao() }
     val archivedCount by remember(dao) { dao.observe(archived = true, deleted = false).map { it.size } }
-        .collectAsState(initial = 0)
+        .collectAsStateWithLifecycle(initialValue = 0)
     val trashedCount by remember(dao) { dao.observe(archived = false, deleted = true).map { it.size } }
-        .collectAsState(initial = 0)
+        .collectAsStateWithLifecycle(initialValue = 0)
     val summary = remember(currentTheme, isLockEnabled) {
         "Tema ${currentTheme.label} · ${if (isLockEnabled) "PIN aktif" else "Tanpa PIN"}"
     }

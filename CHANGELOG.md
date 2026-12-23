@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [v2_Batch154] - 2026-12-23
+### Changed
+- Beranda dan Pengaturan berhenti mengamati data saat aplikasi tidak terlihat
+### Fixed
+- Temuan detekt dan lint dari run 86
+
 ## [v2_Batch153] - 2026-12-23
 ### Changed
 - Jarak antar tombol, menu, chip, dan isi dialog dibuat lebih lega

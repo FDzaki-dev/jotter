@@ -1,5 +1,6 @@
 package com.jotter.notes.ui.screens
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -46,6 +47,7 @@ import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -126,10 +128,10 @@ fun HomeScreen(
     viewModel: NotesViewModel = viewModel(),
     onOpenNote: (String?) -> Unit
 ) {
-    val notes by viewModel.activeNotes.collectAsState()
-    val sortMode by viewModel.sortMode.collectAsState()
-    val viewMode by viewModel.viewMode.collectAsState()
-    val searchQuery by viewModel.searchQuery.collectAsState()
+    val notes by viewModel.activeNotes.collectAsStateWithLifecycle()
+    val sortMode by viewModel.sortMode.collectAsStateWithLifecycle()
+    val viewMode by viewModel.viewMode.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     var showSortSheet by remember { mutableStateOf(false) }
     // v2_Batch54: dulu toggle langsung (1 tap = ganti ke mode lawan, cuma 2 kemungkinan). Sekarang
     // 4 mode (parity video showcase ColorNote "Lihat": Daftar/Detail/Petak/Petak Besar) gak muat
@@ -162,16 +164,18 @@ fun HomeScreen(
     }
 
     // Mode pilih (pola ColorNote): tekan lama memilih, ketuk menambah/mengurangi.
-    var selectedIds by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    var selectedIds by rememberSaveable(stateSaver = listSaver<List<String>, String>(save = { it }, restore = { it })) {
+        mutableStateOf(emptyList<String>())
+    }
     var showColorDialog by remember { mutableStateOf(false) }
     var showReminder by remember { mutableStateOf(false) }
     val selecting = selectedIds.isNotEmpty()
     val chosen = remember(notes, selectedIds) { notes.filter { it.id in selectedIds } }
     fun toggle(id: String) {
-        selectedIds = ArrayList(if (id in selectedIds) selectedIds - id else selectedIds + id)
+        selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id
     }
     fun clearSelection() {
-        selectedIds = arrayListOf()
+        selectedIds = emptyList()
     }
     BackHandler(enabled = selecting) { clearSelection() }
 
@@ -324,7 +328,7 @@ fun HomeScreen(
                     count = chosen.size,
                     total = visibleNotes.size,
                     onClose = { clearSelection() },
-                    onSelectAll = { selectedIds = ArrayList(visibleNotes.map { it.id }) }
+                    onSelectAll = { selectedIds = visibleNotes.map { it.id } }
                 )
             } else JotterHeader(title = "Catatan", subtitle = summary) {
                 ReliefIconButton(onClick = { showSortSheet = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Urutkan") }

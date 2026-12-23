@@ -6,6 +6,8 @@
 > Prioritas sumber: source terbaru > file ini > README > CHANGELOG. Status fitur per-item → `docs/MAIN_GOALS.md`.
 
 ## [RESUME POINT]
+- FEAT/BUG: v2_Batch158 — audit tahap 5: format tanggal kartu catatan dan pemilih tanggal tidak lagi dibuat ulang tiap komposisi (`NoteCard.kt`, `ReliefPickers.kt`). 2 file kode. Hasil CI Batch156/157 belum dilaporkan. TIDAK dikompilasi. → STATUS: NOT_VERIFIED sampai run CI + device (cek tanggal di kartu Daftar/Detail).
+- NEXT: `LockScreen` (`items(keys)` tanpa key), `ChecklistPanel` (parameter `List` mentah).
 - FEAT/BUG: v2_Batch157 — audit tahap 4: `collectAsStateWithLifecycle` di `ScreenChrome.kt` dan `AppearanceScreen.kt`; tidak ada lagi `collectAsState` di source. 2 file kode. Hasil CI Batch156 belum dilaporkan. TIDAK dikompilasi. → STATUS: NOT_VERIFIED sampai run CI + device.
 - NEXT: `SimpleDateFormat` tanpa `remember` di `ReliefPickers`, `NoteCard`; lalu `LockScreen` (`items(keys)` tanpa key).
 - FEAT/BUG: v2_Batch156 — user melaporkan Batch155 nol temuan baru (laporan tidak dilampirkan, device belum dikonfirmasi). Audit tahap 3: `collectAsStateWithLifecycle` di `NavGraph.kt` dan `FilteredNotesScreen.kt`. 2 file kode. TIDAK dikompilasi. → STATUS: NOT_VERIFIED sampai run CI + device.

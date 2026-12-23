@@ -81,9 +81,11 @@ fun ReliefDatePicker(selectedMillis: Long, onSelect: (Long) -> Unit) {
         set(Calendar.DAY_OF_MONTH, 1)
         add(Calendar.MONTH, monthOffset)
     }
-    val title = SimpleDateFormat("MMMM yyyy", Locale.forLanguageTag("id-ID"))
-        .apply { timeZone = TimeZone.getTimeZone("UTC") }
-        .format(month.time)
+    val title = remember(month.get(Calendar.YEAR), month.get(Calendar.MONTH)) {
+        SimpleDateFormat("MMMM yyyy", Locale.forLanguageTag("id-ID"))
+            .apply { timeZone = TimeZone.getTimeZone("UTC") }
+            .format(month.time)
+    }
     val lead = (month.get(Calendar.DAY_OF_WEEK) + MondayOffset) % DaysPerWeek
     val cells = List<Int?>(lead) { null } + (1..month.getActualMaximum(Calendar.DAY_OF_MONTH)).toList()
 

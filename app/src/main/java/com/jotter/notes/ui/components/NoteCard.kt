@@ -51,6 +51,10 @@ import com.jotter.notes.ui.theme.LocalRelief
 import com.jotter.notes.ui.theme.zRaised
 import com.jotter.notes.ui.theme.noteColorFor
 import java.util.Calendar
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlin.math.abs
 
 // v2_Batch61: local `OpaqueCardBase` (nilai 0xFF1C1C1E, alasan lengkap kenapa harus opaque - lihat
@@ -230,6 +234,13 @@ fun NoteCard(
     }
 }
 
+// DateTimeFormatter immutable: aman dibuat sekali, tidak dialokasikan per kartu.
+private val DayMonthFormat = DateTimeFormatter.ofPattern("d MMM", Locale.forLanguageTag("id-ID"))
+private val DayMonthYearFormat = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("id-ID"))
+
+private fun DateTimeFormatter.formatMillis(millis: Long): String =
+    format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()))
+
 /** "14:30" kalau hari ini, "26 Agu 14:30" kalau bukan — dipakai di Daftar/Detail (grid cuma pakai icon). */
 private fun formatReminderBadge(reminderAt: Long): String {
     val cal = Calendar.getInstance().apply { timeInMillis = reminderAt }
@@ -238,8 +249,7 @@ private fun formatReminderBadge(reminderAt: Long): String {
     val isToday = cal.get(Calendar.YEAR) == now.get(Calendar.YEAR) &&
         cal.get(Calendar.DAY_OF_YEAR) == now.get(Calendar.DAY_OF_YEAR)
     if (isToday) return timeStr
-    val dateFmt = java.text.SimpleDateFormat("d MMM", java.util.Locale.forLanguageTag("id-ID"))
-    return "${dateFmt.format(cal.time)} $timeStr"
+    return "${DayMonthFormat.formatMillis(reminderAt)} $timeStr"
 }
 
 /** Tanggal terakhir diubah di footer kartu (Daftar/Detail doang) - "10 Sep" tahun berjalan, "26 Mei 2025" beda tahun. */
@@ -247,8 +257,8 @@ private fun formatCardDate(modifiedAt: Long): String {
     val cal = Calendar.getInstance().apply { timeInMillis = modifiedAt }
     val now = Calendar.getInstance()
     val sameYear = cal.get(Calendar.YEAR) == now.get(Calendar.YEAR)
-    val pattern = if (sameYear) "d MMM" else "d MMM yyyy"
-    return java.text.SimpleDateFormat(pattern, java.util.Locale.forLanguageTag("id-ID")).format(cal.time)
+    val formatter = if (sameYear) DayMonthFormat else DayMonthYearFormat
+    return formatter.formatMillis(modifiedAt)
 }
 
 private const val SelectedTint = 0.22f

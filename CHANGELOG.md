@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## [v2_Batch158] - 2026-12-23
+### Changed
+- Daftar catatan dan pemilih tanggal lebih hemat saat digambar ulang
+
 ## [v2_Batch157] - 2026-12-23
 ### Changed
 - Latar layar dan layar Tampilan berhenti mengamati tema saat aplikasi tidak terlihat

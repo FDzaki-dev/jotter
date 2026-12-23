@@ -34,11 +34,12 @@ interface NoteDao {
     @Update
     suspend fun update(note: Note)
 
-    @Query("UPDATE notes SET isArchived = :value, modifiedAt = :now WHERE id = :id")
-    suspend fun setArchived(id: String, value: Boolean, now: Long = System.currentTimeMillis())
+    // Arsip/sampah/pulihkan bukan suntingan: modifiedAt tetap, jadi catatan kembali ke posisi semula.
+    @Query("UPDATE notes SET isArchived = :value WHERE id = :id")
+    suspend fun setArchived(id: String, value: Boolean)
 
-    @Query("UPDATE notes SET isDeleted = :value, modifiedAt = :now WHERE id = :id")
-    suspend fun setDeleted(id: String, value: Boolean, now: Long = System.currentTimeMillis())
+    @Query("UPDATE notes SET isDeleted = :value WHERE id = :id")
+    suspend fun setDeleted(id: String, value: Boolean)
 
     @Query("UPDATE notes SET isLocked = :value WHERE id = :id")
     suspend fun setLocked(id: String, value: Boolean)

@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## [v2_Batch161] - 2026-12-23
+### Fixed
+- Catatan yang dipulihkan dari Arsip/Sampah kembali ke posisi semula, tidak melompat ke paling atas
+
 ## [v2_Batch160] - 2026-12-23
 ### Changed
 - Checklist lebih hemat saat digambar ulang

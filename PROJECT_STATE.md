@@ -6,6 +6,7 @@
 > Prioritas sumber: source terbaru > file ini > README > CHANGELOG. Status fitur per-item → `docs/MAIN_GOALS.md`.
 
 ## [RESUME POINT]
+- FEAT/BUG: v2_Batch161 — keluhan user: catatan yang dipulihkan dari Arsip/Sampah pindah ke paling atas. Sebab: `setArchived`/`setDeleted` menaikkan `modifiedAt`. Sekarang `modifiedAt` tidak diubah (`NoteDao.kt`). 1 file kode. Akibat: daftar Arsip/Sampah urut waktu ubah terakhir, bukan waktu dipindahkan; catatan yang sudah diarsip/dibuang SEBELUM batch ini masih memakai waktu saat dipindahkan. Hasil CI Batch160 belum dilaporkan. TIDAK dikompilasi. → STATUS: NOT_VERIFIED sampai run CI + device.
 - FEAT/BUG: v2_Batch160 — run 92 (Batch159) LULUS penuh: build debug+release, lint 0/0, detekt 0 baru, 62 tes. Audit tahap 7: daftar checklist menerima `ImmutableList`, `ChecklistItem` jadi `val` (tidak ada kode yang memutasinya). 4 file kode (`app/build.gradle.kts`, `ChecklistPanel.kt`, `NoteEditorScreen.kt`, `Note.kt`); alasan >2: kontrak antarmuka berubah. TIDAK dikompilasi. → STATUS: NOT_VERIFIED sampai run CI + device (centang, sunting, seret, undo checklist).
 - NEXT (butuh keputusan user): sisa audit = Baseline Profile, `detektDebug`/`--no-build-cache` di CI (menyentuh CI), `readText()` saat restore, target sentuh ~43dp.
 - FEAT/BUG: v2_Batch159 — audit tahap 6: papan PIN memakai key tetap, daftar tombol dibuat sekali (`LockScreen.kt`). 1 file kode. Hasil CI Batch156-158 belum dilaporkan. TIDAK dikompilasi. → STATUS: NOT_VERIFIED sampai run CI + device (buka kunci dengan PIN).

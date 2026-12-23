@@ -1,5 +1,6 @@
 package com.jotter.notes.ui.components
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jotter.notes.ui.theme.Ornament
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.height
@@ -32,7 +33,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,7 +60,7 @@ private val ScreenBrushes = AppTheme.entries.associateWith { Brush.verticalGradi
 @Composable
 fun JotterScreenBackground(content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val theme by ThemeManager.flow(context).collectAsState()
+    val theme by ThemeManager.flow(context).collectAsStateWithLifecycle()
     Box(Modifier.fillMaxSize().background(ScreenBrushes.getValue(theme))) { content() }
 }
 

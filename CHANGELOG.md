@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## [v2_Batch157] - 2026-12-23
+### Changed
+- Latar layar dan layar Tampilan berhenti mengamati tema saat aplikasi tidak terlihat
+
 ## [v2_Batch156] - 2026-12-23
 ### Changed
 - Navigasi, Arsip, dan Sampah berhenti mengamati data saat aplikasi tidak terlihat

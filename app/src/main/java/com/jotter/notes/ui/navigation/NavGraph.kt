@@ -1,5 +1,6 @@
 package com.jotter.notes.ui.navigation
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jotter.notes.ui.components.FitText
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
@@ -302,7 +303,7 @@ fun JotterNavGraph() {
     // v2_Batch91: aksi dari share sheet / shortcut ikon app. Ditahan selama layar kunci (PIN) aktif;
     // dikonsumsi sekali begitu rute berpindah ke layar yang sudah terbuka. Share disimpan LANGSUNG ke DB
     // (suspend, selesai sebelum editor dibuka) supaya teks yang dibagikan tidak hilang walau editor ditutup.
-    val pendingAction by LaunchActions.pending.collectAsState()
+    val pendingAction by LaunchActions.pending.collectAsStateWithLifecycle()
     val currentRoute = rootNavController.currentBackStackEntryAsState().value?.destination?.route
     LaunchedEffect(pendingAction, currentRoute, relocked) {
         val action = pendingAction?.takeUnless { relocked } ?: return@LaunchedEffect

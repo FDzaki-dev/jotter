@@ -1,5 +1,6 @@
 package com.jotter.notes.ui.screens
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jotter.notes.ui.components.ReliefDialog
 import androidx.activity.compose.BackHandler
 import com.jotter.notes.ui.components.JotterHeader
@@ -38,7 +39,7 @@ fun FilteredNotesScreen(
     onBack: () -> Unit
 ) {
     val isArchive = mode == FilteredMode.ARCHIVE
-    val notes by (if (isArchive) viewModel.archivedNotes else viewModel.trashedNotes).collectAsState()
+    val notes by (if (isArchive) viewModel.archivedNotes else viewModel.trashedNotes).collectAsStateWithLifecycle()
     var pendingPermanentDelete by remember { mutableStateOf<List<Note>>(emptyList()) }
     var selectedIds by remember { mutableStateOf(emptySet<String>()) }
     val chosen = notes.filter { it.id in selectedIds }

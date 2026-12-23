@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## [v2_Batch156] - 2026-12-23
+### Changed
+- Navigasi, Arsip, dan Sampah berhenti mengamati data saat aplikasi tidak terlihat
+
 ## [v2_Batch155] - 2026-12-23
 ### Changed
 - Tema dan Kalender lebih hemat saat digambar ulang atau tidak terlihat

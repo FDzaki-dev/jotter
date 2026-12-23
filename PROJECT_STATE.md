@@ -6,6 +6,8 @@
 > Prioritas sumber: source terbaru > file ini > README > CHANGELOG. Status fitur per-item → `docs/MAIN_GOALS.md`.
 
 ## [RESUME POINT]
+- FEAT/BUG: v2_Batch156 — user melaporkan Batch155 nol temuan baru (laporan tidak dilampirkan, device belum dikonfirmasi). Audit tahap 3: `collectAsStateWithLifecycle` di `NavGraph.kt` dan `FilteredNotesScreen.kt`. 2 file kode. TIDAK dikompilasi. → STATUS: NOT_VERIFIED sampai run CI + device.
+- NEXT: `collectAsState` sisa di `ScreenChrome`, `AppearanceScreen`; `SimpleDateFormat` di `ReliefPickers`, `NoteCard`.
 - FEAT/BUG: v2_Batch155 — user melaporkan Batch154 hijau (CI; laporan tidak dilampirkan, device belum dikonfirmasi). Audit tahap 2: `Theme.kt` (collect lifecycle-aware + brush root di-cache) dan `CalendarScreen.kt` (collect lifecycle-aware + `SimpleDateFormat` di-remember). 2 file kode. TIDAK dikompilasi. → STATUS: NOT_VERIFIED sampai run CI + device.
 - NEXT: `collectAsState` sisa di `NavGraph`, `ScreenChrome`, `FilteredNotesScreen`, `AppearanceScreen`; `SimpleDateFormat` di `ReliefPickers`, `NoteCard`.
 - FEAT/BUG: v2_Batch154 — run 86 (Batch153): build + tes 62 LULUS, detekt 1 (MaxLineLength, `ReliefButtons.kt`), lint 1 warning (`selectedIds`). Keduanya dibereskan; audit standar Pipeline tahap 1: `collectAsStateWithLifecycle` di Beranda + Pengaturan. 4 file kode (`ReliefButtons.kt`, `HomeScreen.kt`, `SettingsScreen.kt`, `app/build.gradle.kts`); alasan >2: dependensi `lifecycle-runtime-compose` (Protected). TIDAK dikompilasi. → STATUS: NOT_VERIFIED sampai run CI + device.

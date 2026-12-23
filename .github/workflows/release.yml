@@ -97,7 +97,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v6
         with:
-          name: logs_fail_Jotter_batch${{ steps.ver.outputs.batch }}_run${{ github.run_number }}
+          name: JTR_batch${{ steps.ver.outputs.batch }}_run${{ github.run_number }}
           path: |
             build_output.log
             app/build/reports/

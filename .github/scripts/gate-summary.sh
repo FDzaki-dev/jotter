@@ -34,9 +34,10 @@ for p in $BLOCKING; do
   esac
 done
 
-# Nama artifact tunggal: PASS -> laporan biasa; selain PASS (FAIL / NOT_VERIFIED) -> LogFail.
+# Nama artifact tunggal: JTR_batch<B>_run<N> (status gerbang ada di isi laporan, bukan di nama).
 RUN_N="${GITHUB_RUN_NUMBER:-0}"
-if [ "$GATE" = "PASS" ]; then ART_NAME="Jotter_laporan-untuk-claude_run${RUN_N}"; else ART_NAME="LogFail_Jotter_debug_run${RUN_N}"; fi
+BATCH="$(grep -oP '^## \[v2_Batch\K[0-9]+' CHANGELOG.md 2>/dev/null | head -n 1)"
+ART_NAME="JTR_batch${BATCH:-NA}_run${RUN_N}"
 
 # Ringkasan gaya "Laporan untuk Claude": satu baris per pemeriksaan, status LULUS / GAGAL / BELUM TERVERIFIKASI.
 lbl() { case "$1" in PASS) printf '✅ LULUS' ;; FAIL) printf '❌ GAGAL' ;; *) printf '⚠️ BELUM TERVERIFIKASI' ;; esac; }

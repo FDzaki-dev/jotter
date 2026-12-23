@@ -102,7 +102,7 @@ fun ReliefIconButton(
 ) {
     Box(
         modifier
-            .padding(2.dp)
+            .padding(4.dp)
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .reliefButton(CircleShape, enabled, onClick),
         contentAlignment = Alignment.Center
@@ -131,7 +131,7 @@ fun ReliefFab(onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
 fun ReliefMenuItem(label: String, onClick: () -> Unit) {
     ReliefTextButton(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp)
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp)
     ) { Text(label) }
 }
 
@@ -148,6 +148,7 @@ fun ReliefChip(
     val face = if (selected) LocalRelief.current.accent else LocalRelief.current.raised
     Row(
         modifier
+            .padding(vertical = 3.dp)
             .semantics { this.selected = selected }
             .heightIn(min = 40.dp)
             .reliefButton(ButtonShape, true, onClick, face)
@@ -228,7 +229,7 @@ fun ReliefListItem(
     val pressable = if (onClick == null) {
         Modifier
     } else {
-        Modifier.padding(vertical = 4.dp).reliefButton(ButtonShape, enabled, onClick, role = role)
+        Modifier.padding(vertical = 7.dp).reliefButton(ButtonShape, enabled, onClick, role = role)
     }
     ListItem(
         headlineContent = headlineContent,
@@ -254,8 +255,8 @@ fun ReliefDialog(
         Column(
             Modifier
                 .zRaised(LocalRelief.current, MaterialTheme.shapes.extraLarge)
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             CompositionLocalProvider(LocalContentColor provides Color.White) {
                 title?.let { ProvideTextStyle(MaterialTheme.typography.headlineSmall, it) }
@@ -263,7 +264,7 @@ fun ReliefDialog(
                     Box(Modifier.weight(1f, fill = false)) { ProvideTextStyle(MaterialTheme.typography.bodyMedium, it) }
                 }
             }
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 dismissButton?.invoke()
                 confirmButton()
             }

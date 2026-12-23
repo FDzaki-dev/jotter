@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## [v2_Batch153] - 2026-12-23
+### Changed
+- Jarak antar tombol, menu, chip, dan isi dialog dibuat lebih lega
+- Nama artifact CI menjadi `JTR_batch<B>_run<N>`
+
 ## [v2_Batch152] - 2026-12-23
 ### Changed
 - Seluruh tampilan diperkecil 10%, dan pembesaran font sistem dibatasi 1,15x di dalam app

@@ -1,8 +1,10 @@
 package com.jotter.notes
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -25,6 +27,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+// Skala tampilan app: satu-satunya tempat untuk menyetel besar-kecilnya UI.
+private const val UI_DENSITY_SCALE = 0.9f
+private const val MAX_FONT_SCALE = 1.15f
 
 // v2_Batch91: aksi masuk dari luar app (share sheet, shortcut ikon app). Ditahan di [LaunchActions.pending]
 // dan baru dikonsumsi `JotterNavGraph` SETELAH gerbang PIN lolos (konten share tidak disimpan sebelum unlock).
@@ -74,6 +81,16 @@ class MainActivity : FragmentActivity() {
     // Android 13+: izin notifikasi harus diminta saat berjalan; tanpa ini pengingat dan pin tidak pernah tampil.
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) lifecycleScope.launch { runCatching { PinnedNotificationManager.restoreMissing(applicationContext) } }
+    }
+
+    // Dipasang di level Context (bukan LocalDensity) agar dialog, sheet, dan menu ikut mengecil.
+    override fun attachBaseContext(newBase: Context) {
+        val base = newBase.resources.configuration
+        val compact = Configuration().apply {
+            densityDpi = (base.densityDpi * UI_DENSITY_SCALE).roundToInt()
+            fontScale = base.fontScale.coerceAtMost(MAX_FONT_SCALE)
+        }
+        super.attachBaseContext(newBase.createConfigurationContext(compact))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

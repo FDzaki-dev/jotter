@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## [v2_Batch152] - 2026-12-23
+### Changed
+- Seluruh tampilan diperkecil 10%, dan pembesaran font sistem dibatasi 1,15x di dalam app
+
 ## [v2_Batch151] - 2026-12-22
 ### Changed
 - Pengingat bisa dipasang langsung dari Kalender tanpa menulis catatan

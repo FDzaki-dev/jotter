@@ -6,6 +6,8 @@
 > Prioritas sumber: source terbaru > file ini > README > CHANGELOG. Status fitur per-item → `docs/MAIN_GOALS.md`.
 
 ## [RESUME POINT]
+- FEAT/BUG: v2_Batch159 — audit tahap 6: papan PIN memakai key tetap, daftar tombol dibuat sekali (`LockScreen.kt`). 1 file kode. Hasil CI Batch156-158 belum dilaporkan. TIDAK dikompilasi. → STATUS: NOT_VERIFIED sampai run CI + device (buka kunci dengan PIN).
+- NEXT: `ChecklistPanel` ke `ImmutableList` (perlu dependensi `kotlinx-collections-immutable` + `NoteEditorScreen.kt`); dikerjakan setelah CI Batch156-159 hijau.
 - FEAT/BUG: v2_Batch158 — audit tahap 5: format tanggal kartu catatan dan pemilih tanggal tidak lagi dibuat ulang tiap komposisi (`NoteCard.kt`, `ReliefPickers.kt`). 2 file kode. Hasil CI Batch156/157 belum dilaporkan. TIDAK dikompilasi. → STATUS: NOT_VERIFIED sampai run CI + device (cek tanggal di kartu Daftar/Detail).
 - NEXT: `LockScreen` (`items(keys)` tanpa key), `ChecklistPanel` (parameter `List` mentah).
 - FEAT/BUG: v2_Batch157 — audit tahap 4: `collectAsStateWithLifecycle` di `ScreenChrome.kt` dan `AppearanceScreen.kt`; tidak ada lagi `collectAsState` di source. 2 file kode. Hasil CI Batch156 belum dilaporkan. TIDAK dikompilasi. → STATUS: NOT_VERIFIED sampai run CI + device.

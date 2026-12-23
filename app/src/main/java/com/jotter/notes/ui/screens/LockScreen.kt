@@ -63,6 +63,9 @@ private class PinThrottle(context: Context) {
     fun reset() = prefs.edit { clear() }
 }
 
+// Tombol papan PIN: dibuat sekali, tiap tombol punya key tetap.
+private val PinKeys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "biometric", "0", "⌫")
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LockScreen(
@@ -162,9 +165,8 @@ fun LockScreen(
 
             val relief = LocalRelief.current
             val canRetryBiometric = mode == LockMode.VERIFY && auth.isBiometricPreferenceEnabled() && auth.canUseBiometrics()
-            val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "biometric", "0", "⌫")
             LazyVerticalGrid(columns = GridCells.Fixed(3), modifier = Modifier.width(260.dp)) {
-                items(keys) { k ->
+                items(PinKeys, key = { it }) { k ->
                     if (k == "biometric") {
                         Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
                             if (canRetryBiometric) {

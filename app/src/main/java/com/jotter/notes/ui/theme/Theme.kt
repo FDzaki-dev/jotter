@@ -19,7 +19,6 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -27,6 +26,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -260,11 +260,14 @@ private val RegattaTypography = JotterTypography.copy(
     labelSmall = JotterTypography.labelSmall.copy(letterSpacing = 0.5.sp),
 )
 
+// Brush latar dibuat sekali per tema, bukan di setiap komposisi.
+private val RootBrushes = AppTheme.entries.associateWith { Brush.verticalGradient(gradientFor(it)) }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JotterTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val theme by ThemeManager.flow(context).collectAsState()
+    val theme by ThemeManager.flow(context).collectAsStateWithLifecycle()
 
     CompositionLocalProvider(LocalRelief provides reliefFor(theme)) {
         MaterialTheme(
@@ -289,7 +292,7 @@ fun JotterTheme(content: @Composable () -> Unit) {
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .background(Brush.verticalGradient(gradientFor(theme)))
+                        .background(RootBrushes.getValue(theme))
                 ) {
                     content()
                 }

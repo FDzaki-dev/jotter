@@ -41,6 +41,7 @@ import com.jotter.notes.ui.theme.JotterSecondaryLabel
 import com.jotter.notes.ui.theme.noteColorFor
 import com.jotter.notes.viewmodel.NotesViewModel
 import java.util.Calendar
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun CalendarScreen(
@@ -50,7 +51,7 @@ fun CalendarScreen(
     val context = LocalContext.current
     var newReminderAt by remember { mutableStateOf<Long?>(null) }
     var newReminderTitle by remember { mutableStateOf("") }
-    val reminders by viewModel.reminderNotes.collectAsState()
+    val reminders by viewModel.reminderNotes.collectAsStateWithLifecycle()
     var monthCursor by remember { mutableStateOf(Calendar.getInstance()) }
     var selectedDay by remember { mutableStateOf(Calendar.getInstance()) }
 
@@ -115,7 +116,9 @@ fun CalendarScreen(
                 ) {
                     Icon(Icons.Default.ChevronLeft, "Bulan sebelumnya")
                 }
-                val monthFmt = java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.forLanguageTag("id-ID"))
+                val monthFmt = remember {
+                    java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.forLanguageTag("id-ID"))
+                }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(monthFmt.format(monthCursor.time), style = MaterialTheme.typography.titleLarge)
                     val today = Calendar.getInstance()

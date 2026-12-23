@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## [v2_Batch155] - 2026-12-23
+### Changed
+- Tema dan Kalender lebih hemat saat digambar ulang atau tidak terlihat
+
 ## [v2_Batch154] - 2026-12-23
 ### Changed
 - Beranda dan Pengaturan berhenti mengamati data saat aplikasi tidak terlihat

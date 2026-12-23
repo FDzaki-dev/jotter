@@ -78,6 +78,7 @@ import com.jotter.notes.ui.theme.noteColorFor
 import com.jotter.notes.viewmodel.NotesViewModel
 import java.util.Calendar
 import java.util.TimeZone
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 
 // Uses BackHandler (native Android predictive-back integration via OnBackPressedDispatcher) -
@@ -392,10 +393,11 @@ fun NoteEditorScreen(
 
             if (isChecklist) {
                 val onItems = { items: List<ChecklistItem> -> note = note.copy(checklistItems = items) }
+                val checklist = remember(note.checklistItems) { note.checklistItems.toImmutableList() }
                 if (editingList) {
-                    ChecklistEditList(note.checklistItems, onItems, Modifier.weight(1f))
+                    ChecklistEditList(checklist, onItems, Modifier.weight(1f))
                 } else {
-                    ChecklistViewList(note.checklistItems, onItems, Modifier.weight(1f))
+                    ChecklistViewList(checklist, onItems, Modifier.weight(1f))
                 }
             } else {
                 OutlinedTextField(

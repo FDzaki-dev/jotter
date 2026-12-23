@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## [v2_Batch160] - 2026-12-23
+### Changed
+- Checklist lebih hemat saat digambar ulang
+
 ## [v2_Batch159] - 2026-12-23
 ### Changed
 - Papan PIN lebih hemat saat digambar ulang

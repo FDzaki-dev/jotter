@@ -101,8 +101,8 @@ object NoteLabels {
 
 data class ChecklistItem(
     val id: String = UUID.randomUUID().toString(),
-    var text: String,
-    var isChecked: Boolean = false
+    val text: String,
+    val isChecked: Boolean = false
 )
 
 class Converters {

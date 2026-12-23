@@ -30,6 +30,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import kotlinx.collections.immutable.ImmutableList
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -86,7 +87,7 @@ private data class ItemDialog(val insertAt: Int = 0, val editId: String? = null,
 /** Mode lihat: ketuk baris untuk mencentang; urutan tidak berubah. */
 @Composable
 fun ChecklistViewList(
-    items: List<ChecklistItem>,
+    items: ImmutableList<ChecklistItem>,
     onChange: (List<ChecklistItem>) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -210,7 +211,7 @@ private data class History(val undo: List<List<ChecklistItem>> = emptyList(), va
 /** Mode sunting: tambah (atas/bawah), seret untuk mengurutkan, hapus, ketuk teks untuk mengubah, urung/ulang. */
 @Composable
 fun ChecklistEditList(
-    items: List<ChecklistItem>,
+    items: ImmutableList<ChecklistItem>,
     onChange: (List<ChecklistItem>) -> Unit,
     modifier: Modifier = Modifier
 ) {
